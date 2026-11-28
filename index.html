@@ -1680,7 +1680,7 @@ function mrgP3EspelhoCalcular(rosa){
 }
 // Conferência histórica: rosa real prioritária; pagamento baixo confirmado após quatro rodadas adicionais.
 function mrgP3EspelhoConferencias(rodadas){
-  let referencia=null,candidato=-1,extras=0,encerrada=false;
+  let referencia=null,candidato=-1,extraCandidato=-1,extras=0,encerrada=false;
   const resultados=[],adaptativos=[];
   for(let i=0;i<rodadas.length;i++){
     const r=rodadas[i];
@@ -1689,15 +1689,19 @@ function mrgP3EspelhoConferencias(rodadas){
     const dentro=r.ms>=inicio&&r.ms<fim;
     if(r.mult>=10){
       if(!encerrada){resultados.push(dentro);adaptativos.push(false);}
-      referencia=r;candidato=-1;extras=0;encerrada=false;continue;
+      referencia=r;candidato=-1;extraCandidato=-1;extras=0;encerrada=false;continue;
     }
     if(encerrada)continue;
-    if(dentro&&r.mult>=7&&(candidato<0||r.mult>=rodadas[candidato].mult))candidato=i;
+    // Maior valor elegível na janela; em empate, conserva a primeira ocorrência.
+    if(dentro&&r.mult>=7&&(candidato<0||r.mult>rodadas[candidato].mult))candidato=i;
     if(r.ms>=fim){
       if(candidato<0){resultados.push(false);adaptativos.push(false);encerrada=true;continue;}
+      // Quatro rodadas fechadas após a janela: a última elegível substitui a candidata.
+      if(r.mult>=7)extraCandidato=i;
       if(++extras>=4){
         resultados.push(false);adaptativos.push(true);
-        referencia=rodadas[candidato];i=candidato;candidato=-1;extras=0;encerrada=false;
+        const escolha=extraCandidato>=0?extraCandidato:candidato;
+        referencia=rodadas[escolha];i=escolha;candidato=-1;extraCandidato=-1;extras=0;encerrada=false;
       }
     }
   }
