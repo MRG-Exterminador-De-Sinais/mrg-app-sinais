@@ -5377,7 +5377,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   function renderInfo(){
     if(mode!=="info")return;
     body.replaceChildren();
-    for(const id of infoIds){const source=$(id);if(!source)continue;const block=el("section","a5-info"),title=el("h3","",({ativosTopo:"Sinais ativos",resumoFechados:"Últimos 5 fechados",historicoRecente:"Histórico recente"})[id]||"Detalhes");block.append(title);for(const child of source.children){const p=el("p","",child.innerText||child.textContent);block.append(p)}body.append(block)}
+    for(const id of infoIds){const source=$(id);if(!source)continue;const block=el("section","a5-info"),title=el("h3","",({ativosTopo:"Sinais ativos",resumoFechados:"Últimos 5 fechados",historicoRecente:"Histórico recente"})[id]||"Detalhes");block.append(title);for(const child of source.children){if(id==="historicoRecente"){const card=child.cloneNode(true);if(card.classList.contains("hist-item")){const result=card.querySelector(".hist-result");const status=["ok","prot","bad","hold"].find(c=>result?.classList.contains(c));if(status)card.classList.add("a5-hist-"+status)}block.append(card)}else{const p=el("p","",child.innerText||child.textContent);block.append(p)}}body.append(block)}
   }
   function openInfo(title,...ids){begin(title,"info");infoIds=ids;renderInfo()}
   function settings(norteOnly){
@@ -5491,6 +5491,18 @@ html.mrg-a5-p3 #mrgA5Dialog .a5-option input{width:18px;height:18px;accent-color
 html.mrg-a5-p3 #mrgA5Dialog .a5-info{border:1px solid #394a59;border-radius:6px;padding:8px;white-space:pre-line}
 html.mrg-a5-p3 #mrgA5Dialog .a5-info h3{margin:0 0 5px;font-size:14px;color:#a9e9b8}
 html.mrg-a5-p3 #mrgA5Dialog .a5-info p{margin:0;padding:6px 0;border-bottom:1px solid #29343d}
+/* Android: reutiliza o cartão do histórico online e colore a linha pelo resultado oficial. */
+html.mrg-a5-p3 #mrgA5Dialog .a5-info .hist-item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:5px;padding:6px;margin-bottom:5px;align-items:center;white-space:normal;border-color:currentColor}
+html.mrg-a5-p3 #mrgA5Dialog .a5-info .hist-item .hist-icon{width:26px;height:26px;color:inherit;border-color:currentColor}
+html.mrg-a5-p3 #mrgA5Dialog .a5-info .hist-item .hist-main{min-width:0;overflow-wrap:anywhere}
+html.mrg-a5-p3 #mrgA5Dialog .a5-info .hist-item .hist-main b{font-size:13px;color:inherit}
+html.mrg-a5-p3 #mrgA5Dialog .a5-info .hist-item .hist-main small{font-size:10px;color:inherit}
+html.mrg-a5-p3 #mrgA5Dialog .a5-info .hist-item .hist-result{font-size:13px;font-weight:900;white-space:nowrap;color:inherit}
+html.mrg-a5-p3 #mrgA5Dialog .a5-info .a5-hist-ok{color:var(--g,#72ee91)}
+html.mrg-a5-p3 #mrgA5Dialog .a5-info .a5-hist-prot{color:var(--y,#ffdf50)}
+html.mrg-a5-p3 #mrgA5Dialog .a5-info .a5-hist-bad{color:#ff5555}
+html.mrg-a5-p3 #mrgA5Dialog .a5-info .a5-hist-hold{color:var(--o,#ffa64d)}
+html.mrg-a5-p3 #mrgA5Dialog .a5-info .hist-item .hist-main b span{color:inherit}
 html.mrg-a5-p3 #mrgA5Dialog .p3-history{display:flex!important;flex-direction:column;width:100%!important;max-height:none!important;overflow:visible!important}
 html.mrg-a5-p3 #mrgA5Dialog #p3HistoricoGrid{display:grid!important;max-height:none!important;overflow:visible!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px}
 html.mrg-a5-p3 #mrgA5Dialog #p3HistoricoGrid .mrg-vela-card{min-width:0;min-height:45px;overflow:hidden}
