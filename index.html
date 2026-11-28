@@ -1678,7 +1678,7 @@ function mrgP3EspelhoCalcular(rosa){
   if(!rosa||!Number.isFinite(rosa.ms)||!Number.isSafeInteger(rosa.round))return null;
   return Math.floor(rosa.ms/60000)*60000+(rosa.round%10||1)*60000;
 }
-// Conferência histórica: rosa real prioritária; pagamento baixo confirmado após quatro rodadas adicionais.
+// Conferência histórica: rosa real prioritária; referência alternativa após uma rodada adicional.
 function mrgP3EspelhoConferencias(rodadas){
   let referencia=null,candidato=-1,extraCandidato=-1,extras=0,encerrada=false;
   const resultados=[],adaptativos=[];
@@ -1696,9 +1696,9 @@ function mrgP3EspelhoConferencias(rodadas){
     if(dentro&&r.mult>=7&&(candidato<0||r.mult>rodadas[candidato].mult))candidato=i;
     if(r.ms>=fim){
       if(candidato<0){resultados.push(false);adaptativos.push(false);encerrada=true;continue;}
-      // Quatro rodadas fechadas após a janela: a última elegível substitui a candidata.
+      // Uma rodada fechada após a janela: se elegível, substitui a candidata.
       if(r.mult>=7)extraCandidato=i;
-      if(++extras>=4){
+      if(++extras>=1){
         resultados.push(false);adaptativos.push(true);
         const escolha=extraCandidato>=0?extraCandidato:candidato;
         referencia=rodadas[escolha];i=escolha;candidato=-1;extraCandidato=-1;extras=0;encerrada=false;
@@ -5350,7 +5350,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   const cells=Array.from({length:40},()=>{const x=el("div","a5-candle"),m=el("b"),h=el("span"),r=el("small");x.append(m,h,r);candles.append(x);return{x,m,h,r}});
   const compactMain=el("div","a5-main");
   const frame=el("div","a5-analyst-frame");
-  const watermark=el("div","a5-watermark");watermark.setAttribute("aria-hidden","true");watermark.append(el("strong","","MRG"),el("span","","EXTERMINADOR DE SINAIS"));frame.append(watermark);
+  const watermark=el("div","a5-watermark");watermark.setAttribute("aria-hidden","true");const art=window.MRG_P3_IMAGEM_OFICIAL||$("mrgPagina3")?.querySelector(".mrg-identidade-arte img")?.getAttribute("src");if(art){const img=el("img");img.src=art;img.alt="";watermark.append(img)}frame.append(watermark);
   compactMain.append(live,norte,shortcuts,actions);
   frame.append(compactMain,legal,candles);
   panel.append(nav,maint,signals,stats,frame);
@@ -5603,9 +5603,8 @@ html.mrg-a5-p3 #mrgModalProjecoes .mrg-modal-topo{flex:0 0 auto;min-width:0;max-
 html.mrg-a5-p3 #mrgModalProjecoes #mrgProjecoesConteudo{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-x:none!important;touch-action:pan-y!important}
 /* Android R06: contador da hora, marca d'água, moldura e modais nativos. */
 html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame{position:relative;isolation:isolate;border:3px solid var(--mrg-analista-cor,#fff)!important;padding:1px!important;background:linear-gradient(150deg,rgba(var(--mrg-analista-rgb,255,255,255),.12),#080808 48%,rgba(var(--mrg-analista-rgb,255,255,255),.08));box-shadow:inset 0 0 5px rgba(var(--mrg-analista-rgb,255,255,255),.19)!important}
-html.mrg-a5-p3 #mrgA5Panel .a5-watermark{position:absolute;inset:0;z-index:-1;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-12deg);color:rgba(200,213,230,.19);font-family:Roboto,Arial,sans-serif;font-weight:800;line-height:1;white-space:nowrap}
-html.mrg-a5-p3 #mrgA5Panel .a5-watermark strong{font-size:44px;letter-spacing:5px}
-html.mrg-a5-p3 #mrgA5Panel .a5-watermark span{font-size:10px;letter-spacing:1px}
+html.mrg-a5-p3 #mrgA5Panel .a5-watermark{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+html.mrg-a5-p3 #mrgA5Panel .a5-watermark img{display:block;width:100%;height:100%;max-width:none;object-fit:contain;object-position:center;opacity:.43;filter:none}
 html.mrg-a5-p3 #mrgA5Panel .a5-main{position:relative;background:transparent!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-live button,html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-metric,html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-actions button{background:rgba(8,8,8,.55)!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-actions .a5-minuto{background:rgba(24,11,19,.70)!important}
