@@ -5328,8 +5328,8 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   }
   const norte=el("div","a5-norte"),nh=btn("NORTE DO ANALISTA  ⚙",()=>settings(true),"a5-nhead"),metrics=el("div","a5-metrics"),nr=btn("",()=>settings(true),"a5-nstat"),np=el("b"),ns=el("span"),track=el("span","a5-track"),fill=el("i");
   track.append(fill);nr.append(np,ns,track);norte.append(nh,metrics,nr);
-  const shortcuts=el("div","a5-actions"),clock=el("div","a5-clock"),rosas=btn("🌹 Rosas 24h",()=>window.mrgAbrirRosas()),minuto=btn("Minuto bom",()=>window.mrgAbrirMinutoBom());shortcuts.append(clock,rosas,minuto);
-  const actions=el("div","a5-actions"),history=btn("Hist. sinais",()=>openInfo("Histórico dos sinais","resumoFechados","historicoRecente")),projecoes=btn("Projeções",()=>window.mrgAbrirProjecoes()),config=btn("⚙ Ajustes",()=>settings(false));actions.append(history,projecoes,config);
+  const shortcuts=el("div","a5-actions"),clock=el("div","a5-clock"),rosas=btn("🌹 Rosas 24h",()=>window.mrgAbrirRosas()),minuto=btn("Minuto bom",()=>window.mrgAbrirMinutoBom());rosas.classList.add("a5-rosas");
+  const actions=el("div","a5-actions"),history=btn("Hist. sinais",()=>openInfo("Histórico dos sinais","resumoFechados","historicoRecente")),projecoes=btn("Projeções",()=>window.mrgAbrirProjecoes()),config=btn("⚙ Ajustes",()=>settings(false));shortcuts.append(projecoes,rosas,minuto);actions.classList.add("a5-actions-clock");actions.append(history,clock,config);
   const legal=el("div","a5-legal","18+ · APOSTA NÃO É INVESTIMENTO · JOGUE COM RESPONSABILIDADE");
   const maint=el("div","a5-maint");maint.hidden=true;
   const candles=el("div","a5-candles");candles.tabIndex=0;candles.setAttribute("role","button");candles.setAttribute("aria-label","Últimas velas. Deslize para ver anteriores ou toque para abrir o histórico 24 horas");
@@ -5411,7 +5411,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     set(np,val("p3Norte10Pct"));np.style.color=$("p3Norte10Pct")?.style.color||"";
     const summary=$("p3Norte10Resumo");set(ns,summary?.textContent||"—");
     const pct=Math.max(0,Math.min(100,parseFloat(val("p3Norte10Pct"))||0));fill.style.width=pct+"%";fill.style.backgroundSize=(pct?10000/pct:100)+"% 100%";
-    clock.hidden=!prefs.clock;set(clock,val("p3RelogioNorte"));rosas.hidden=!prefs.rosas;set(rosas,val("mrgRosasMini")+" · 24h");minuto.hidden=!prefs.minuto;const mins=$("mrgMinutoBomMini")?.querySelectorAll("b")||[];set(minuto,"Min. "+Array.from(mins).map(x=>x.textContent).join(" · "));shortcuts.hidden=!prefs.clock&&!prefs.rosas&&!prefs.minuto;projecoes.hidden=!prefs.projecoes;
+    clock.hidden=!prefs.clock;set(clock,val("p3RelogioNorte"));rosas.hidden=!prefs.rosas;set(rosas,val("mrgRosasMini")+" · 24h");minuto.hidden=!prefs.minuto;const mins=$("mrgMinutoBomMini")?.querySelectorAll("b")||[];set(minuto,"Min. "+Array.from(mins).map(x=>x.textContent).join(" · "));shortcuts.hidden=!prefs.projecoes&&!prefs.rosas&&!prefs.minuto;projecoes.hidden=!prefs.projecoes;
     const m=$("mrgManutencaoP3");maint.hidden=!m?.textContent.trim()||getComputedStyle(m).display==="none";set(maint,m?.textContent.trim()||"");
     const data=typeof MRG_P3_HIST_DADOS!=="undefined"&&Array.isArray(MRG_P3_HIST_DADOS)?MRG_P3_HIST_DADOS.slice(0,40):[];
     cells.forEach((c,i)=>{const v=data[i];if(!v){c.x.className="a5-candle";set(c.m,"—");set(c.h,"");set(c.r,"");return}const n=Number(String(v.multiplicador).replace(",",".")),color=n>=10?"rosa":n>=2?"roxa":"azul";c.x.className="a5-candle "+color;set(c.m,typeof mrgP3MultExato==="function"?mrgP3MultExato(v.multiplicador):String(v.multiplicador)+"x");let h=String(v.hora||"").slice(-8);if(!h&&v.data_hora){const d=new Date(v.data_hora);if(Number.isFinite(d.getTime()))h=d.toLocaleTimeString("pt-BR",{hour12:false,timeZone:"America/Sao_Paulo"})}set(c.h,h||"—");set(c.r,typeof mrgNumeroRodada==="function"?String(mrgNumeroRodada(v)||"").replace(/\D/g,""):"")});
@@ -5526,15 +5526,23 @@ html.mrg-a5-p3 #mrgA5Panel .a5-actions button{font-size:9px!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-clock{color:#36eb44!important;background:#080b08;border-color:#51b35b!important;font-size:11px!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-actions:nth-last-child(2)>button:first-of-type{border-color:#ba6195}
 html.mrg-a5-p3 #mrgA5Panel .a5-legal{flex:0 0 9px!important;font-size:6.5px!important;line-height:9px!important;align-self:stretch}
-html.mrg-a5-p3 #mrgA5Panel .a5-candles{flex:0 0 29px!important;height:29px!important;min-height:29px!important;max-height:29px!important;margin:0!important;display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;grid-template-rows:none!important;grid-auto-rows:29px!important;align-content:start!important;gap:0 1px!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none;scroll-snap-type:y mandatory;overscroll-behavior:contain;touch-action:pan-y}
-html.mrg-a5-p3 #mrgA5Panel .a5-candle{height:29px!important;min-height:29px!important;scroll-snap-align:start;border-color:#347bb7!important;background:#090d14!important;line-height:1.05!important;border-radius:4px!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candles{flex:0 0 22px!important;height:22px!important;min-height:22px!important;max-height:22px!important;margin:0!important;display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;grid-template-rows:none!important;grid-auto-rows:22px!important;align-content:start!important;gap:0 1px!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none;scroll-snap-type:y mandatory;overscroll-behavior:contain;touch-action:pan-y}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle{height:22px!important;min-height:22px!important;scroll-snap-align:start;border-color:#347bb7!important;background:#090d14!important;line-height:1.05!important;border-radius:4px!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-candle.roxa{border-color:#8950c8!important;background:#100b19!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-candle.rosa{border-color:#d74a93!important;background:#1a0913!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-candle b{font-size:clamp(7px,2.2vw,9px)!important;color:#81c0fa;font-weight:600!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-candle.roxa b{color:#c18aff}
 html.mrg-a5-p3 #mrgA5Panel .a5-candle.rosa b{color:#f88bc4}
 html.mrg-a5-p3 #mrgA5Panel .a5-candle span{font-size:clamp(5px,1.8vw,7px)!important;color:#d2d2d2}
-html.mrg-a5-p3 #mrgA5Panel .a5-candle small{font-size:clamp(5px,1.55vw,6px)!important;color:#b8bec7}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle small{display:none!important}
+/* Android R03: histórico compacto sem round; relógio central inferior. */
+html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock{flex:0 0 21px!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}
+html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock:has(.a5-clock[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock .a5-clock{font-size:14px!important;font-weight:700!important;letter-spacing:.15px;line-height:1!important;text-align:center}
+html.mrg-a5-p3 #mrgA5Panel .a5-actions:nth-last-child(2)>button:first-of-type:not(.a5-rosas){border-color:#68727b}
+html.mrg-a5-p3 #mrgA5Panel .a5-actions .a5-rosas{border-color:#ba6195!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle b{font-size:clamp(7px,2.35vw,9.5px)!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle span{font-size:clamp(5.5px,1.9vw,7.5px)!important}
 
 `;
   document.head.append(style);document.body.append(panel,dialog);root.classList.add("mrg-a5-p3");
