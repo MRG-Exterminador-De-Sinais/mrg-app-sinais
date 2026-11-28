@@ -5327,10 +5327,9 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     h.append(el("span","",label),pct);b.append(h,entry);live.append(b);liveRefs.push({b,pct,entry});
   }
   const norte=el("div","a5-norte"),nh=btn("NORTE DO ANALISTA  ⚙",()=>settings(true),"a5-nhead"),metrics=el("div","a5-metrics"),nr=btn("",()=>settings(true),"a5-nstat"),np=el("b"),ns=el("span"),track=el("span","a5-track"),fill=el("i");
-  const northHead=el("div","a5-north-head"),rosasHora=el("span","a5-rosas-hora","🌹 —");
-  rosasHora.setAttribute("aria-label","Rosas da hora atual");
-  northHead.append(rosasHora,nh);track.append(fill);nr.append(np,ns,track);norte.append(northHead,metrics,nr);
-  const shortcuts=el("div","a5-actions"),clock=el("div","a5-clock"),rosas=btn("🌹 Por hora",openRoses),minuto=btn("Minuto bom",()=>window.mrgAbrirMinutoBom());rosas.classList.add("a5-rosas");minuto.classList.add("a5-minuto");shortcuts.classList.add("a5-shortcuts");
+  const northHead=el("div","a5-north-head");
+  northHead.append(nh);track.append(fill);nr.append(np,ns,track);norte.append(northHead,metrics,nr);
+  const shortcuts=el("div","a5-actions"),clock=el("div","a5-clock"),rosas=btn("",openRoses),rosasCount=el("b","a5-rosas-count","—"),minuto=btn("Minuto bom",()=>window.mrgAbrirMinutoBom());rosas.classList.add("a5-rosas");rosas.append(el("span","","🌹 Por hora"),rosasCount);rosas.setAttribute("aria-label","Rosas por hora: abrir histórico de 24 horas");minuto.classList.add("a5-minuto");shortcuts.classList.add("a5-shortcuts");
   const actions=el("div","a5-actions"),history=btn("Hist. sinais",()=>openInfo("Histórico dos sinais","resumoFechados","historicoRecente")),projecoes=btn("Projeções",()=>window.mrgAbrirProjecoes()),config=btn("⚙ Ajustes",()=>settings(false));shortcuts.append(projecoes,rosas,minuto);actions.classList.add("a5-actions-clock");actions.append(history,clock,config);
   const legal=el("div","a5-legal"),legalText=el("span","a5-legal-text","18+ · APOSTA NÃO É INVESTIMENTO · JOGUE COM RESPONSABILIDADE"),hist24=btn("▼ HIST. 24H",openHistory,"a5-history-link");hist24.setAttribute("aria-label","Abrir histórico completo de 24 horas");legal.append(legalText,hist24);
   const maint=el("div","a5-maint");maint.hidden=true;
@@ -5420,10 +5419,9 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     set(np,val("p3Norte10Pct"));np.style.color=$("p3Norte10Pct")?.style.color||"";
     const summary=$("p3Norte10Resumo");set(ns,summary?.textContent||"—");
     const pct=Math.max(0,Math.min(100,parseFloat(val("p3Norte10Pct"))||0));fill.style.width=pct+"%";fill.style.backgroundSize=(pct?10000/pct:100)+"% 100%";
-    clock.hidden=!prefs.clock;set(clock,val("p3RelogioNorte"));rosas.hidden=!prefs.rosas;rosasHora.hidden=!prefs.rosas;
-    const count=val("mrgRosasMini").match(/\d+/)?.[0]||"—";
-    const hora=new Intl.DateTimeFormat("pt-BR",{hour:"2-digit",hourCycle:"h23",timeZone:"America/Sao_Paulo"}).format(new Date());
-    set(rosasHora,"🌹 "+hora+"h: "+count);minuto.hidden=!prefs.minuto;const mins=$("mrgMinutoBomMini")?.querySelectorAll(".mrg-minuto-bom-caixas b")||[];const digits=Array.from(mins).slice(0,3).map(x=>{const t=(x.querySelector(".mrg-minuto-bom-num")?.textContent||x.textContent).trim();return /^\d$/.test(t)?t:"—"});while(digits.length<3)digits.push("—");set(minuto,"MIN. BOM  "+digits.join("   "));shortcuts.hidden=!prefs.projecoes&&!prefs.rosas&&!prefs.minuto;projecoes.hidden=!prefs.projecoes;
+    clock.hidden=!prefs.clock;set(clock,val("p3RelogioNorte"));rosas.hidden=!prefs.rosas;
+    const count=typeof MRG_ROSAS_HORAS!=="undefined"&&Array.isArray(MRG_ROSAS_HORAS)&&MRG_ROSAS_HORAS.length&&typeof mrgChaveHoraAtual==="function"?String(MRG_ROSAS_HORAS.find(r=>r._chave===mrgChaveHoraAtual())?._qtd??0):val("mrgRosasMini").match(/\d+/)?.[0]||"—";
+    set(rosasCount,count);minuto.hidden=!prefs.minuto;const mins=$("mrgMinutoBomMini")?.querySelectorAll(".mrg-minuto-bom-caixas b")||[];const digits=Array.from(mins).slice(0,3).map(x=>{const t=(x.querySelector(".mrg-minuto-bom-num")?.textContent||x.textContent).trim();return /^\d$/.test(t)?t:"—"});while(digits.length<3)digits.push("—");set(minuto,"MIN. BOM  "+digits.join("   "));shortcuts.hidden=!prefs.projecoes&&!prefs.rosas&&!prefs.minuto;projecoes.hidden=!prefs.projecoes;
     const m=$("mrgManutencaoP3");maint.hidden=!m?.textContent.trim()||getComputedStyle(m).display==="none";set(maint,m?.textContent.trim()||"");
     const data=typeof MRG_P3_HIST_DADOS!=="undefined"&&Array.isArray(MRG_P3_HIST_DADOS)?MRG_P3_HIST_DADOS.slice(0,40):[];
     cells.forEach((c,i)=>{const v=data[i];if(!v){c.x.className="a5-candle";set(c.m,"—");set(c.h,"");set(c.r,"");return}const n=Number(String(v.multiplicador).replace(",",".")),color=n>=10?"rosa":n>=2?"roxa":"azul";c.x.className="a5-candle "+color;set(c.m,typeof mrgP3MultExato==="function"?mrgP3MultExato(v.multiplicador):String(v.multiplicador)+"x");let h=String(v.hora||"").slice(-8);if(!h&&v.data_hora){const d=new Date(v.data_hora);if(Number.isFinite(d.getTime()))h=d.toLocaleTimeString("pt-BR",{hour12:false,timeZone:"America/Sao_Paulo"})}set(c.h,h||"—");set(c.r,typeof mrgNumeroRodada==="function"?String(mrgNumeroRodada(v)||"").replace(/\D/g,""):"")});
@@ -5588,9 +5586,9 @@ html.mrg-a5-p3 #mrgA5Panel .a5-main{position:relative;background:transparent!imp
 html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-live button,html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-metric,html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-actions button{background:rgba(8,8,8,.55)!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-actions .a5-minuto{background:rgba(24,11,19,.70)!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-north-head{display:flex;align-items:center;gap:4px;min-width:0;height:12px;flex:0 0 12px}
-html.mrg-a5-p3 #mrgA5Panel .a5-rosas-hora{flex:0 0 auto;border:1px solid #bd538b;border-radius:3px;background:rgba(24,11,19,.7);color:#ff86c2;font-size:8px;font-weight:600;padding:0 3px;line-height:10px;white-space:nowrap;pointer-events:none}
 html.mrg-a5-p3 #mrgA5Panel .a5-north-head .a5-nhead{flex:1 1 auto;min-width:0;text-align:left;font-size:9.4px!important}
-html.mrg-a5-p3 #mrgA5Panel .a5-shortcuts>.a5-rosas{flex:0 1 29%;max-width:34%;font-size:9px!important;white-space:nowrap}
+html.mrg-a5-p3 #mrgA5Panel .a5-shortcuts>.a5-rosas{flex:0 1 29%;max-width:34%;font-size:9px!important;white-space:nowrap;display:flex;align-items:center;justify-content:space-between;gap:2px;text-align:left;padding:1px 4px!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-shortcuts>.a5-rosas .a5-rosas-count{color:#ff86c2;font-variant-numeric:tabular-nums;flex:0 0 auto}
 html.mrg-a5-p3 #mrgA5Panel .a5-signal-title{font-size:11.4px!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-signal-time,html.mrg-a5-p3 #mrgA5Panel .a5-signal-window{font-size:9.3px!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-signals[data-count="3"] .a5-signal-title{font-size:9px!important}
