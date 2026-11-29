@@ -1430,7 +1430,7 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
             <div class="mrg-norte-cell p3-round"><span>Round</span><b id="p3AnalistaRound">--</b></div>
             <div class="mrg-norte-cell"><span>Exato 30</span><b id="p3AnalistaExato">--</b></div>
             <div class="mrg-norte-cell"><span>Família 30</span><b id="p3AnalistaFamilia">--</b></div>
-            <div class="mrg-norte-cell mrg-espelho-cell"><span>Possível Rosa</span><b id="p3AnalistaEspelho">Observando</b><small>Hist. — · 0/5</small></div>
+            <div class="mrg-norte-cell mrg-espelho-cell"><span>Possível Rosa</span><b id="p3AnalistaEspelho">Observando</b><small>Hist. — · 0/10</small></div>
           </div>
           <div id="mrgP3Norte10" class="mrg-p3-norte10" aria-live="polite">
             <strong>ÚLTIMAS 10 · ANALISTA</strong>
@@ -1705,7 +1705,7 @@ function mrgP3EspelhoConferencias(rodadas){
       }
     }
   }
-  return {referencia,resultados:resultados.slice(-5),adaptativos:adaptativos.slice(-5)};
+  return {referencia,resultados:resultados.slice(-10),adaptativos:adaptativos.slice(-10)};
 }
 let MRG_ESPELHO_ULTIMA_ROSA=null,MRG_ESPELHO_ULTIMA_LEITURA=0,MRG_ESPELHO_REGISTROS=[],MRG_ESPELHO_CONFERENCIAS=[],MRG_ESPELHO_ADAPTATIVOS=[];
 function mrgP3EspelhoExibir(){
@@ -1718,9 +1718,9 @@ function mrgP3EspelhoExibir(){
   if(el.textContent!==texto)el.textContent=texto;
   el.style.color='#cbd5e1';
   const n=MRG_ESPELHO_CONFERENCIAS.length,k=MRG_ESPELHO_CONFERENCIAS.filter(Boolean).length;
-  const status=valido&&n?'Hist. '+Math.round(100*k/n)+'% · '+k+'/'+n:valido?'Hist. — · 0/5':'Aguardando rosa';
+  const status=valido&&n?'Hist. '+Math.round(100*k/n)+'% · '+k+'/'+n:valido?'Hist. — · 0/10':'Aguardando rosa';
   if(nota&&nota.textContent!==status)nota.textContent=status;
-  if(nota)nota.title='Coincidências históricas nas últimas até cinco conferências; tolerância de 40 segundos antes e após o minuto. Não é probabilidade futura.';
+  if(nota)nota.title='Coincidências históricas nas últimas até dez conferências; tolerância de 40 segundos antes e após o minuto. Não é probabilidade futura.';
   el.title='Somatória da última referência confirmada; não estima a probabilidade da próxima rodada.'+(agora-MRG_ESPELHO_ULTIMA_LEITURA>=120000?' Histórico desatualizado.':'');
   el.closest('.mrg-espelho-cell')?.classList.remove('mrg-espelho-referencia');
 }
@@ -5401,12 +5401,12 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     const active=$("ativosTopo"),cards=Array.from(active?.querySelectorAll(".active-card")||[]);
     const sigData=cards.length?cards.map(c=>{
       const field=i=>c.querySelectorAll(".active-info > div")[i]?.querySelector("b")?.textContent.trim()||"";
-      return {title:[c.querySelector(".cat")?.textContent.trim(),c.querySelector(".alvo")?.textContent.trim()].filter(Boolean).join("  "),hora:field(0),janela:field(1),variacao:field(2),score:c.querySelector(".score b")?.textContent.trim()||"",fallback:field(0)?"":c.querySelector(".active-info")?.textContent.trim()||""};
+      return {cat:c.querySelector(".cat")?.textContent.trim()||"",alvo:c.querySelector(".alvo")?.textContent.trim()||"",title:[c.querySelector(".cat")?.textContent.trim(),c.querySelector(".alvo")?.textContent.trim()].filter(Boolean).join("  "),hora:field(0),janela:field(1),variacao:field(2),score:c.querySelector(".score b")?.textContent.trim()||"",fallback:field(0)?"":c.querySelector(".active-info")?.textContent.trim()||""};
     }):[{title:val("ativosTopo")}];
     const sigKey=JSON.stringify(sigData);if(signals.dataset.key!==sigKey){
       signals.dataset.key=sigKey;signals.dataset.count=String(sigData.length);
       signals.replaceChildren(...sigData.map(d=>{
-        const c=el("div","a5-signal");c.append(el("b","a5-signal-title",d.title));
+        const c=el("div","a5-signal"),t=el("b","a5-signal-title");if(d.alvo){t.append(el("span","a5-signal-cat",d.cat+" "),el("strong","a5-signal-target",d.alvo))}else t.textContent=d.title;c.append(t);
         if(d.hora)c.append(el("span","a5-signal-time","HORÁRIO "+d.hora));
         if(d.janela)c.append(el("span","a5-signal-window","JANELA "+d.janela));
         if(d.variacao||d.score)c.append(el("small","a5-signal-meta",[d.variacao?"VAR "+d.variacao:"",d.score?"SCORE "+d.score:""].filter(Boolean).join(" · ")));
@@ -5419,7 +5419,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     liveRefs.forEach((ref,i)=>{ref.b.hidden=!(i?prefs.rosa:prefs.surf);set(ref.entry,(lines[i]?.textContent.trim()||"Aguardando leitura").replace(/^(?:🟣|🌹|🩷|🔵)\s*/u,""));set(ref.pct,$("mrgResumosAoVivo")?.querySelector(`.${i?"rosa":"roxa"} .mrg-resumo-percentual`)?.textContent||"—")});live.hidden=!prefs.surf&&!prefs.rosa;
     norte.hidden=!prefs.norte;nr.hidden=!prefs.bar;
     if(metrics.dataset.key!==prefs.metrics.join(",")){metrics.dataset.key=prefs.metrics.join(",");metrics.dataset.count=String(prefs.metrics.length);metrics.replaceChildren(...prefs.metrics.map(id=>{const x=el("div","a5-metric"),b=el("b");b.dataset.source=id;const full=metricList.find(a=>a[0]===id)?.[1]||"",short=({"Predominante":"Predom.","Alternativa":"Altern.","Possível Rosa":"Poss. Rosa","Convicção":"Convic.","Última vela":"Últ. vela","Gatilho":"Gatilho","Round":"Round","Exato 30":"Exato 30","Família 30":"Fam. 30"})[full]||full;x.title=full;x.append(el("small","",prefs.metrics.length>=5?short:full),b);x.onclick=()=>settings(true);return x}));metrics.style.gridTemplateColumns=`repeat(${Math.max(1,prefs.metrics.length)},minmax(0,1fr))`;metrics.hidden=!prefs.metrics.length}
-    for(const x of metrics.querySelectorAll("[data-source]")){set(x,val(x.dataset.source));x.title=val(x.dataset.source);const c=$(x.dataset.source)?.style.color;if(c)x.style.color=c;else x.style.removeProperty("color")}
+    for(const x of metrics.querySelectorAll("[data-source]")){const id=x.dataset.source,v=val(id);if(id!=="p3AnalistaEspelho")set(x,v);x.title=v;let c=$(id)?.style.color||"";if(id==="p3AnalistaPrincipal"||id==="p3AnalistaAlt"){const t=v.toUpperCase();c=t.includes("ROSA")?"#ff86c2":t.includes("ROX")?"#c18aff":t.includes("AZUL")?"#60c5ff":"#eee"}if(id==="p3AnalistaEspelho"){c="#ffdf66";const data=typeof MRG_ESPELHO_CONFERENCIAS!=="undefined"?MRG_ESPELHO_CONFERENCIAS.slice(-10):[];const n=data.length,k=data.filter(Boolean).length;const mark=n?(data[n-1]?"↑":"↓"):"";const pct=n?Math.round(k/n*100)+"%":"—";const key=v+"|"+k+"|"+n+"|"+mark;if(x.dataset.espelhoKey!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.espelhoKey=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(mark==="↑"?"a5-espelho-up":mark==="↓"?"a5-espelho-down":""),pct+(mark?" "+mark:"")))}x.title=v+" · "+k+"/"+n+" conferências históricas disponíveis · seta: último resultado; não é probabilidade futura";}if(c)x.style.color=c;else x.style.removeProperty("color")}
     set(np,val("p3Norte10Pct"));np.style.color=$("p3Norte10Pct")?.style.color||"";
     const summary=$("p3Norte10Resumo");set(ns,summary?.textContent||"—");
     const pct=Math.max(0,Math.min(100,parseFloat(val("p3Norte10Pct"))||0));fill.style.width=pct+"%";fill.style.backgroundSize=(pct?10000/pct:100)+"% 100%";
@@ -5624,6 +5624,30 @@ html.mrg-a5-p3 #mrgA5Panel .a5-legal-text{font-size:clamp(5px,1.65vw,6.5px)!impo
 html.mrg-a5-p3.mrg-p3-portal.mrg-p3-host-aviator #mrgModalAoVivo:not(.escondido),html.mrg-a5-p3.mrg-p3-portal.mrg-p3-host-aviator #mrgModalRosas:not(.escondido),html.mrg-a5-p3.mrg-p3-portal.mrg-p3-host-aviator #mrgModalRosasDetalhes:not(.escondido){display:flex!important;position:fixed!important;inset:0!important;z-index:1000000!important;pointer-events:auto!important}
 html.mrg-a5-p3.mrg-p3-portal.mrg-p3-host-aviator #mrgModalRosasDetalhes:not(.escondido){z-index:1000002!important}
 html.mrg-a5-p3 #mrgModalRosas .mrg-lista-extra,html.mrg-a5-p3 #mrgModalRosasDetalhes .mrg-lista-extra,html.mrg-a5-p3 #mrgModalAoVivo .mrg-lista-extra{flex:1 1 auto;min-height:0;overflow-y:auto!important;overflow-x:hidden!important;max-height:none!important}
+
+/* R07 Android P3: reforço tipográfico dentro da altura V5, sem alterar o jogo. */
+html.mrg-a5-p3 #mrgA5Panel{padding-top:max(1px,env(safe-area-inset-top,0px))!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-signals{flex:0 0 44px!important;min-height:44px!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-signal{min-height:44px!important;padding:1px 2px!important;gap:0!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-signal-title{font-size:12px!important;font-weight:800!important;color:#d9ff70!important;line-height:1.04!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-signal-title .a5-signal-target{font-size:1.19em!important;font-weight:900!important;color:#e4ff82!important;font-variant-numeric:tabular-nums}
+html.mrg-a5-p3 #mrgA5Panel .a5-signals[data-count="2"] .a5-signal-title{font-size:11px!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-signals[data-count="3"] .a5-signal-title{font-size:9.3px!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-metric b{font-weight:800!important;min-width:0;max-width:100%;line-height:1.04!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="4"] .a5-metric b{font-size:10px!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-metric b[data-source="p3UltimaMobile"]{font-size:clamp(8px,3.2vw,12px)!important;font-weight:900!important;font-variant-numeric:tabular-nums}
+html.mrg-a5-p3 #mrgA5Panel .a5-metric b[data-source="p3AnalistaEspelho"]{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 3px;font-size:10px!important;color:#ffdf66!important;font-variant-numeric:tabular-nums}
+html.mrg-a5-p3 #mrgA5Panel .a5-espelho-time{font-size:1.05em;font-weight:900;white-space:nowrap}
+html.mrg-a5-p3 #mrgA5Panel .a5-espelho-rate{font-size:.8em;font-weight:800;color:#ddd;white-space:nowrap}
+html.mrg-a5-p3 #mrgA5Panel .a5-espelho-up{color:#71ec7c}
+html.mrg-a5-p3 #mrgA5Panel .a5-espelho-down{color:#ff7777}
+html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="5"] b[data-source="p3AnalistaEspelho"],html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="6"] b[data-source="p3AnalistaEspelho"]{font-size:8px!important;gap:0 2px}
+html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="5"] b[data-source="p3UltimaMobile"],html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="6"] b[data-source="p3UltimaMobile"]{font-size:8px!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle.azul{background:linear-gradient(145deg,#087dac,#1395c4)!important;border-color:#55c9ee!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle.roxa{background:linear-gradient(145deg,#6636b5,#8150c7)!important;border-color:#ba8cff!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle.rosa{background:linear-gradient(145deg,#b31c6f,#d0358d)!important;border-color:#ff8ecb!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle b,html.mrg-a5-p3 #mrgA5Panel .a5-candle span{color:#fff!important;font-weight:800!important;text-shadow:0 1px 1px #0005!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle b{display:block;max-width:100%;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 `;
   document.head.append(style);document.body.append(panel,dialog);root.classList.add("mrg-a5-p3");
   const obs=new MutationObserver(schedule);for(const id of ["ativosTopo","resumoFechados","historicoRecente","leituraAoVivo","mrgResumosAoVivo","p3HistoricoGrid","p3RelogioNorte","mrgRosasMini","mrgMinutoBomMini","mrgManutencaoP3","p3Norte10Pct","p3Norte10Resumo",...metricList.map(x=>x[0])]){const x=$(id);if(x)obs.observe(x,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["style","class","hidden"]})}
