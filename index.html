@@ -5428,7 +5428,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     set(rosasCount,count);minuto.hidden=!prefs.minuto;const mins=$("mrgMinutoBomMini")?.querySelectorAll(".mrg-minuto-bom-caixas b")||[];const digits=Array.from(mins).slice(0,3).map(x=>{const t=(x.querySelector(".mrg-minuto-bom-num")?.textContent||x.textContent).trim();return /^\d$/.test(t)?t:"—"});while(digits.length<3)digits.push("—");set(minuto,"MIN. BOM  "+digits.join("   "));shortcuts.hidden=!prefs.projecoes&&!prefs.rosas&&!prefs.minuto;projecoes.hidden=!prefs.projecoes;
     const m=$("mrgManutencaoP3");maint.hidden=!m?.textContent.trim()||getComputedStyle(m).display==="none";set(maint,m?.textContent.trim()||"");
     const data=typeof MRG_P3_HIST_DADOS!=="undefined"&&Array.isArray(MRG_P3_HIST_DADOS)?MRG_P3_HIST_DADOS.slice(0,40):[];
-    cells.forEach((c,i)=>{const v=data[i];if(!v){c.x.className="a5-candle";set(c.m,"—");set(c.h,"");set(c.r,"");return}const n=Number(String(v.multiplicador).replace(",",".")),color=n>=10?"rosa":n>=2?"roxa":"azul";c.x.className="a5-candle "+color;set(c.m,typeof mrgP3MultExato==="function"?mrgP3MultExato(v.multiplicador):String(v.multiplicador)+"x");let h=String(v.hora||"").slice(-8);if(!h&&v.data_hora){const d=new Date(v.data_hora);if(Number.isFinite(d.getTime()))h=d.toLocaleTimeString("pt-BR",{hour12:false,timeZone:"America/Sao_Paulo"})}set(c.h,h||"—");set(c.r,typeof mrgNumeroRodada==="function"?String(mrgNumeroRodada(v)||"").replace(/\D/g,""):"")});
+    cells.forEach((c,i)=>{const v=data[i];if(!v){c.x.className="a5-candle";set(c.m,"—");set(c.h,"");set(c.r,"");return}const n=Number(String(v.multiplicador).replace(",",".")),color=n>=10?"rosa":n>=2?"roxa":"azul";c.x.className="a5-candle "+color+" "+mrgCorVela(v.multiplicador);set(c.m,typeof mrgP3MultExato==="function"?mrgP3MultExato(v.multiplicador):String(v.multiplicador)+"x");let h=String(v.hora||"").slice(-8);if(!h&&v.data_hora){const d=new Date(v.data_hora);if(Number.isFinite(d.getTime()))h=d.toLocaleTimeString("pt-BR",{hour12:false,timeZone:"America/Sao_Paulo"})}set(c.h,h||"—");set(c.r,typeof mrgNumeroRodada==="function"?String(mrgNumeroRodada(v)||"").replace(/\D/g,""):"")});
     if(mode==="info"&&dialog.hidden===false&&infoIds.length){const k=infoIds.map(id=>$(id)?.textContent||"").join("|");if(body.dataset.infoKey!==k){body.dataset.infoKey=k;const pos=body.scrollTop;renderInfo();body.scrollTop=pos}}
     overlay();
   }
@@ -5643,9 +5643,11 @@ html.mrg-a5-p3 #mrgA5Panel .a5-espelho-up{color:#71ec7c}
 html.mrg-a5-p3 #mrgA5Panel .a5-espelho-down{color:#ff7777}
 html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="5"] b[data-source="p3AnalistaEspelho"],html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="6"] b[data-source="p3AnalistaEspelho"]{font-size:8px!important;gap:0 2px}
 html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="5"] b[data-source="p3UltimaMobile"],html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="6"] b[data-source="p3UltimaMobile"]{font-size:8px!important}
-html.mrg-a5-p3 #mrgA5Panel .a5-candle.azul{background:linear-gradient(145deg,#087dac,#1395c4)!important;border-color:#55c9ee!important}
-html.mrg-a5-p3 #mrgA5Panel .a5-candle.roxa{background:linear-gradient(145deg,#6636b5,#8150c7)!important;border-color:#ba8cff!important}
-html.mrg-a5-p3 #mrgA5Panel .a5-candle.rosa{background:linear-gradient(145deg,#b31c6f,#d0358d)!important;border-color:#ff8ecb!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle.mrg-vela-azul{background:linear-gradient(145deg,#004d70,#007c9f)!important;border-color:transparent!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle.mrg-vela-roxa{background:linear-gradient(145deg,#3420c7,#7628d8)!important;border-color:transparent!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle.mrg-vela-rosa{background:linear-gradient(145deg,#9a006e,#d21aa8)!important;border-color:transparent!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle.mrg-vela-alta{background:linear-gradient(145deg,#7f0058,#ff149e)!important;border-color:transparent!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle.mrg-vela-k{background:linear-gradient(145deg,#530044,#c00098)!important;border-color:transparent!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-candle b,html.mrg-a5-p3 #mrgA5Panel .a5-candle span{color:#fff!important;font-weight:800!important;text-shadow:0 1px 1px #0005!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-candle b{display:block;max-width:100%;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 `;
