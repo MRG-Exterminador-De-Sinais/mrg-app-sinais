@@ -3084,43 +3084,23 @@ function mrgRenderizarHorasRosas(){
 
   alvo.innerHTML=MRG_ROSAS_HORAS.map((r,i)=>
     `<div class="mrg-hora-rosa" onclick="mrgAbrirDetalhesRosas(${i})">
-      <div class="hora">${mrgEscaparHtml(r._hora)}</div>
+      <div class="hora">${mrgEscaparHtml(r._hora)}<small style="display:block;font-size:10px;line-height:1.1">${mrgEscaparHtml(mrgDataRosas(r._chave))}</small></div>
       <div class="seta">➜</div>
       <div class="qtd">🌹 ${r._qtd}</div>
     </div>`
   ).join("");
 }
 
+function mrgDataRosas(chave){
+  const m=String(chave??"").match(/^(\d{4})-(\d{2})-(\d{2}) \d{2}$/);
+  return m?m[3]+"/"+m[2]:"";
+}
+
 function mrgLinhaPertenceHora(row,chaveSelecionada){
-  const horaSelecionada=chaveSelecionada.slice(-2);
-
-  /*
-    Regra principal:
-    os detalhes são separados exclusivamente pelo horário real da vela.
-    Isso impede que campos auxiliares, como hora_referencia ou faixa_hora,
-    misturem velas de 01:xx dentro do grupo 04:00.
-  */
-  const horarioReal=
-    row.horario_vela ??
-    row.horario ??
-    row.hora ??
-    row.data_hora ??
-    row.criado_em ??
-    row.created_at ??
-    "";
-
-  const chaveReal=mrgChaveHoraVela(horarioReal);
-  if(chaveReal){
-    return chaveReal===chaveSelecionada;
-  }
-
-  const texto=String(horarioReal||"").trim();
-  const m=texto.match(/(?:T|\s|^)(\d{1,2}):/);
-  if(m){
-    return mrgDuas(Number(m[1]))===horaSelecionada;
-  }
-
-  return false;
+  // hora_inicio identifica a data e hora da vela; horario_vela nao tem data.
+  const s=String(row.hora_inicio??"");
+  return /^\d{4}-\d{2}-\d{2}[T ]\d{2}:/.test(s)
+    && mrgChaveHoraVela(s)===chaveSelecionada;
 }
 
 async function mrgAbrirDetalhesRosas(indice,destinoPC,selecionadaPC){
@@ -3128,16 +3108,28 @@ async function mrgAbrirDetalhesRosas(indice,destinoPC,selecionadaPC){
   if(!selecionada)return;
 
   const alvo=destinoPC||document.getElementById("mrgConteudoDetalhesRosas");
-  if(!destinoPC)document.getElementById("mrgTituloDetalhesRosas").textContent=`🌹 ROSAS DAS ${selecionada._hora}`;
+  const chave=selecionada._chave;
+  const consulta=(alvo._mrgRosasReq||0)+1;
+  alvo._mrgRosasReq=consulta;
+  if(!destinoPC)document.getElementById("mrgTituloDetalhesRosas").textContent=`🌹 ROSAS DAS ${selecionada._hora} · ${mrgDataRosas(chave)}`;
   alvo.innerHTML="<div class='mrg-vazio-extra'>Carregando detalhes...</div>";
   if(!destinoPC)document.getElementById("mrgModalRosasDetalhes").classList.remove("escondido");
 
   try{
+    if(!/^\d{4}-\d{2}-\d{2} \d{2}$/.test(String(chave??""))){
+      alvo.innerHTML="<div class='mrg-vazio-extra'>Data e horário inválidos.</div>";
+      return;
+    }
+    // O campo hora_inicio armazena a hora local de referencia com sufixo UTC.
+    const horaInicio=chave.replace(" ","T")+":00:00Z";
     const {data,error}=await db
       .from("rosas_detalhes_app")
-      .select("*")
+      .select("id,hora_inicio,horario_vela,multiplicador")
+      .eq("hora_inicio",horaInicio)
       .order("id",{ascending:false})
       .limit(500);
+
+    if(alvo._mrgRosasReq!==consulta)return;
 
     if(error){
       console.error("[MRG] rosas_detalhes_app:",error);
@@ -3146,7 +3138,7 @@ async function mrgAbrirDetalhesRosas(indice,destinoPC,selecionadaPC){
     }
 
     const linhas=(Array.isArray(data)?data:[])
-      .filter(row=>mrgLinhaPertenceHora(row,selecionada._chave))
+      .filter(row=>mrgLinhaPertenceHora(row,chave))
       .map(row=>{
         const horario=
           row.horario_vela ??
@@ -3187,6 +3179,7 @@ async function mrgAbrirDetalhesRosas(indice,destinoPC,selecionadaPC){
       </div>`
     ).join("");
   }catch(e){
+    if(alvo._mrgRosasReq!==consulta)return;
     console.error("[MRG] Falha detalhes rosas:",e);
     alvo.innerHTML="<div class='mrg-vazio-extra'>Erro ao carregar detalhes das rosas.</div>";
   }
@@ -5080,7 +5073,7 @@ html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral .mrg-p3-rosas-sobrec
     MRG_ROSAS_HORAS.forEach(function(r){
       const escolha={...r};
       const linha=document.createElement('div');linha.className='mrg-hora-rosa';
-      linha.innerHTML='<div class="hora">'+mrgEscaparHtml(escolha._hora)+'</div><div class="seta">➜</div><div class="qtd">🌹 '+escolha._qtd+'</div>';
+      linha.innerHTML='<div class="hora">'+mrgEscaparHtml(escolha._hora)+'<small style="display:block;font-size:10px;line-height:1.1">'+mrgEscaparHtml(mrgDataRosas(escolha._chave))+'</small></div><div class="seta">➜</div><div class="qtd">🌹 '+escolha._qtd+'</div>';
       linha.addEventListener('click',function(){abrirDetalhe(escolha)});
       alvo.appendChild(linha);
     });
@@ -5100,7 +5093,7 @@ html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral .mrg-p3-rosas-sobrec
     fecharSobrejanela(painel);
     const sobre=document.createElement('div');sobre.className='mrg-p3-rosas-sobrejanela';
     sobre.innerHTML='<div class="panel-title"><span></span><button type="button">VOLTAR</button></div><div class="mrg-lista-extra mrg-p3-rosas-sobreconteudo"></div>';
-    sobre.querySelector('.panel-title span').textContent='🌹 ROSAS DAS '+escolha._hora;
+    sobre.querySelector('.panel-title span').textContent='🌹 ROSAS DAS '+escolha._hora+' · '+mrgDataRosas(escolha._chave);
     sobre.querySelector('button').addEventListener('click',function(){sobre.remove()});
     const alvo=sobre.querySelector('.mrg-p3-rosas-sobreconteudo');
     painel.appendChild(sobre);
