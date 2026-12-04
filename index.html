@@ -2799,32 +2799,47 @@ function mrgP4Parar(){if(MRG_P4_TIMER){clearInterval(MRG_P4_TIMER);MRG_P4_TIMER=
 
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="p4AssetSearch")mrgP4RenderAtivos()});
 
-// P3 PC: a projecao completa fica somente na lateral direita, fora do jogo nativo.
+// P3 PC: projecoes completas abaixo do Aviator, sem alterar a geometria do jogo.
 function mrgProjecoesPCAtivo(){
   const root=document.documentElement, plataforma=String(window.MRG_APP_SHELL?.platform||"").toUpperCase();
   return root.classList.contains("mrg-p3-host-aviator")&&!root.classList.contains("mrg-a5-p3")&&plataforma!=="ANDROID"&&(/Electron\/\d+/i.test(navigator.userAgent)||["PC","WINDOWS","DESKTOP"].includes(plataforma));
 }
-function mrgLimitesProjecoesPC(largura,jogo,direita){
-  if(!jogo||!direita||jogo.width<=0||direita.width<=0)return null;
-  const left=Math.ceil(Math.max(jogo.right+4,direita.left,0));
-  const right=Math.floor(Math.min(largura-4,direita.right));
-  return right-left>=120?{left,right:largura-right}:null;
+function mrgLimitesProjecoesPC(largura,altura,jogo,area){
+  if(!jogo||jogo.width<=0||!area||area.width<=0)return null;
+  const left=Math.ceil(Math.max(8,area.left+8));
+  const right=Math.floor(Math.min(largura-8,area.right-8));
+  const top=Math.ceil(Math.max(8,area.top+8,jogo.bottom+14));
+  const bottom=Math.floor(Math.min(altura-8,area.bottom-8));
+  return right-left>=120&&bottom-top>=96?{left,right:largura-right,top,bottom:altura-bottom}:null;
 }
-function mrgPosicionarProjecoesPC(){
+function mrgPosicionarProjecoesPC(ajustarScroll=false){
   const modal=document.getElementById("mrgModalProjecoes");
   if(!modal||!mrgProjecoesPCAtivo())return false;
-  const jogo=document.getElementById("p3AviatorSlot");
-  const direita=document.querySelector("#mrgPagina3 .p3-right-real");
-  const limites=mrgLimitesProjecoesPC(document.documentElement.clientWidth,jogo?.getBoundingClientRect(),direita?.getBoundingClientRect());
+  const jogo=document.getElementById("p3AviatorSlot"),app=document.getElementById("mrgApp");
+  if(!jogo||!app)return false;
+  const medirArea=()=>{const r=app.getBoundingClientRect();return {left:r.left,right:r.left+app.clientWidth,top:r.top,bottom:r.top+app.clientHeight,width:app.clientWidth}};
+  const largura=document.documentElement.clientWidth,altura=document.documentElement.clientHeight;
+  let area=medirArea(),rect=jogo.getBoundingClientRect();
+  // Apenas se faltar altura, rola a pagina; nenhuma medida do Aviator e alterada.
+  if(ajustarScroll&&Math.min(altura,area.bottom)-8-(rect.bottom+14)<96){
+    app.scrollTop+=Math.max(0,Math.ceil(180-(Math.min(altura,area.bottom)-8-(rect.bottom+14))));
+    area=medirArea();rect=jogo.getBoundingClientRect();
+  }
+  const limites=mrgLimitesProjecoesPC(largura,altura,rect,area);
   if(!limites)return false;
-  modal.style.setProperty("--mrg-projecoes-pc-left",limites.left+"px");
-  modal.style.setProperty("--mrg-projecoes-pc-right",limites.right+"px");
-  modal.classList.add("mrg-projecoes-pc-lateral");
+  for(const k of ["left","right","top","bottom"])modal.style.setProperty("--mrg-projecoes-pc-"+k,limites[k]+"px");
+  modal.classList.add("mrg-projecoes-pc-inferior");
   return true;
 }
 function mrgReajustarProjecoesPC(){if(!mrgPosicionarProjecoesPC())mrgFecharProjecoes()}
-function mrgAbrirProjecoes(){try{carregarProjecoes()}catch(e){}const origem=document.getElementById("projecoesMercado");const destino=document.getElementById("mrgProjecoesConteudo");const modal=document.getElementById("mrgModalProjecoes");if(destino){destino.textContent=origem?(origem.textContent||"Aguardando projeções..."):"Aguardando projeções..."}if(modal){if(mrgProjecoesPCAtivo()){if(!mrgPosicionarProjecoesPC()){console.warn("[MRG P3] Sem espaço à direita para projeções completas.");return}window.addEventListener("resize",mrgReajustarProjecoesPC)}modal.classList.remove("escondido")}}
-function mrgFecharProjecoes(){const modal=document.getElementById("mrgModalProjecoes");if(modal){modal.classList.add("escondido");if(modal.classList.contains("mrg-projecoes-pc-lateral")){window.removeEventListener("resize",mrgReajustarProjecoesPC);modal.classList.remove("mrg-projecoes-pc-lateral");modal.style.removeProperty("--mrg-projecoes-pc-left");modal.style.removeProperty("--mrg-projecoes-pc-right")}}}
+function mrgRenderProjecoesCompletasPC(destino,texto){
+  const partes=String(texto).split(/(?=^[ \t]*(?:JANELAS FUTURAS|MINUTOS MAIS)[^\r\n]*)/gim);
+  const grade=document.createElement("div");grade.className="mrg-projecoes-pc-grade";
+  for(const parte of partes){if(!parte.trim())continue;const bloco=document.createElement("div");bloco.className="mrg-projecoes-pc-bloco";bloco.textContent=parte;grade.appendChild(bloco)}
+  destino.replaceChildren(grade);
+}
+function mrgAbrirProjecoes(){try{carregarProjecoes()}catch(e){}const origem=document.getElementById("projecoesMercado");const destino=document.getElementById("mrgProjecoesConteudo");const modal=document.getElementById("mrgModalProjecoes");const texto=origem?(origem.textContent||"Aguardando projeções..."):"Aguardando projeções...";if(destino)destino.textContent=texto;if(modal){if(mrgProjecoesPCAtivo()){if(!mrgPosicionarProjecoesPC(true)){console.warn("[MRG P3] Sem espaço abaixo do Aviator para projeções completas.");return}if(destino)mrgRenderProjecoesCompletasPC(destino,texto);window.addEventListener("resize",mrgReajustarProjecoesPC);document.getElementById("mrgApp")?.addEventListener("scroll",mrgReajustarProjecoesPC,{passive:true})}modal.classList.remove("escondido");if(destino&&mrgProjecoesPCAtivo())destino.scrollTop=0}}
+function mrgFecharProjecoes(){const modal=document.getElementById("mrgModalProjecoes");if(modal){modal.classList.add("escondido");if(modal.classList.contains("mrg-projecoes-pc-inferior")){window.removeEventListener("resize",mrgReajustarProjecoesPC);document.getElementById("mrgApp")?.removeEventListener("scroll",mrgReajustarProjecoesPC);modal.classList.remove("mrg-projecoes-pc-inferior");for(const k of ["left","right","top","bottom"])modal.style.removeProperty("--mrg-projecoes-pc-"+k)}}}
 
 function mrgPrecisaAtualizarPc(){
   return !!(
@@ -5048,11 +5063,13 @@ html.mrg-p3-portal.mrg-p3-host-aviator #mrgPagina3 .mrg-p3-painel-recolhivel.mrg
 </script>
 
 <!-- PC: detalhes operacionais ficam na coluna direita; nunca em modal atrás do Aviator. -->
-<style id="mrg-p3-projecoes-completas-lateral-pc">
-html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-lateral:not(.escondido){position:fixed!important;inset:6px var(--mrg-projecoes-pc-right) 6px var(--mrg-projecoes-pc-left)!important;width:auto!important;height:auto!important;max-width:none!important;padding:0!important;background:transparent!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important;box-sizing:border-box!important}
-html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-lateral>.mrg-modal-caixa{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;overflow:hidden!important;box-shadow:inset 0 0 18px rgba(0,255,0,.12)!important}
-html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-lateral .mrg-modal-topo{flex:0 0 auto;min-width:0;flex-wrap:wrap;overflow-wrap:anywhere}
-html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-lateral #mrgProjecoesConteudo{flex:1 1 auto;min-width:0;min-height:0;max-height:none!important;max-width:100%;box-sizing:border-box;overflow-x:hidden!important;overflow-y:auto!important;overflow-wrap:anywhere}
+<style id="mrg-p3-projecoes-completas-inferior-pc">
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-inferior:not(.escondido){position:fixed!important;inset:var(--mrg-projecoes-pc-top) var(--mrg-projecoes-pc-right) var(--mrg-projecoes-pc-bottom) var(--mrg-projecoes-pc-left)!important;width:auto!important;height:auto!important;max-width:none!important;padding:0!important;background:transparent!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important;box-sizing:border-box!important}
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-inferior>.mrg-modal-caixa{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;overflow:hidden!important;padding:10px!important;gap:8px!important;box-shadow:inset 0 0 18px rgba(0,255,0,.12)!important}
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-inferior .mrg-modal-topo{flex:0 0 auto;min-width:0;flex-wrap:wrap;overflow-wrap:anywhere;font-size:18px!important;padding-bottom:6px!important}
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-inferior #mrgProjecoesConteudo{flex:1 1 auto;min-width:0;min-height:0;max-height:none!important;max-width:100%;box-sizing:border-box;overflow-x:hidden!important;overflow-y:auto!important;overflow-wrap:anywhere;font-size:16px!important;line-height:1.42!important;padding:8px!important}
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-inferior .mrg-projecoes-pc-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start;gap:10px;white-space:normal}
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-inferior .mrg-projecoes-pc-bloco{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #303c35;border-radius:8px;padding:10px;background:#090d0b}
 </style>
 <style id="mrg-p3-detalhes-laterais-pc">
 html.mrg-p3-portal.mrg-p3-host-aviator #mrgModalAoVivo,
