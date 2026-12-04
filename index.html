@@ -1688,10 +1688,14 @@ function mrgP3EspelhoConferencias(rodadas){
     const alvo=mrgP3EspelhoCalcular(referencia),inicio=alvo-40000,fim=alvo+100000;
     const dentro=r.ms>=inicio&&r.ms<fim;
     if(r.mult>=10){
-      if(!encerrada){resultados.push(dentro);adaptativos.push(false);}
+      // Sem timestamp de inicio: usa o fechamento imediatamente anterior como referencia aproximada.
+      const anterior=rodadas[i-1];
+      const minutoAnterior=!!anterior&&r.round===anterior.round+1&&anterior.ms<r.ms&&anterior.ms>=alvo&&anterior.ms<alvo+60000;
+      if(!encerrada){resultados.push(dentro||minutoAnterior);adaptativos.push(false);}
       referencia=r;candidato=-1;extraCandidato=-1;extras=0;encerrada=false;continue;
     }
-    if(encerrada){if(r.mult>=7){referencia=r;candidato=-1;extraCandidato=-1;extras=0;encerrada=false;}continue;}
+    // Sem referencia alternativa na janela: aguarda a proxima rosa real.
+    if(encerrada)continue;
     // Maior valor elegível na janela; em empate, conserva a primeira ocorrência.
     if(dentro&&r.mult>=7&&(candidato<0||r.mult>rodadas[candidato].mult))candidato=i;
     if(r.ms>=fim){
@@ -1705,22 +1709,23 @@ function mrgP3EspelhoConferencias(rodadas){
       }
     }
   }
-  return {referencia,resultados:resultados.slice(-10),adaptativos:adaptativos.slice(-10)};
+  return {referencia,encerrada,resultados:resultados.slice(-10),adaptativos:adaptativos.slice(-10)};
 }
-let MRG_ESPELHO_ULTIMA_ROSA=null,MRG_ESPELHO_ULTIMA_LEITURA=0,MRG_ESPELHO_REGISTROS=[],MRG_ESPELHO_CONFERENCIAS=[],MRG_ESPELHO_ADAPTATIVOS=[];
+function mrgP3EspelhoEmAnalise(agora,alvo,encerrada){return alvo!==null&&(encerrada||agora>=alvo+100000)}
+let MRG_ESPELHO_ULTIMA_ROSA=null,MRG_ESPELHO_ULTIMA_LEITURA=0,MRG_ESPELHO_REGISTROS=[],MRG_ESPELHO_CONFERENCIAS=[],MRG_ESPELHO_ADAPTATIVOS=[],MRG_ESPELHO_ENCERRADA=false;
 function mrgP3EspelhoExibir(){
   const el=document.getElementById('p3AnalistaEspelho');if(!el)return;
   const nota=el.parentElement.querySelector('small');
   const agora=Date.now(),referencia=mrgP3EspelhoCalcular(MRG_ESPELHO_ULTIMA_ROSA);
   const valido=mrgLogado&&MRG_PAGINA_ATUAL===3&&referencia!==null;
   const fmt=t=>new Date(t).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false});
-  const texto=valido?fmt(referencia):'Sem ref. ≥7x';
+  const texto=valido?(mrgP3EspelhoEmAnalise(agora,referencia,MRG_ESPELHO_ENCERRADA)?'Analisando':fmt(referencia)):'Sem ref. ≥7x';
   if(el.textContent!==texto)el.textContent=texto;
   el.style.color='#cbd5e1';
   const n=MRG_ESPELHO_CONFERENCIAS.length,k=MRG_ESPELHO_CONFERENCIAS.filter(Boolean).length;
   const status=valido&&n?'Hist. '+Math.round(100*k/n)+'% · '+k+'/'+n:valido?'Hist. — · 0/10':'Aguardando referência válida ≥7x';
   if(nota&&nota.textContent!==status)nota.textContent=status;
-  if(nota)nota.title='Coincidências históricas nas últimas até dez conferências; tolerância de 40 segundos antes e após o minuto. Não é probabilidade futura.';
+  if(nota)nota.title='Coincidências históricas nas últimas até dez conferências; tolerância de 40 segundos antes e após o minuto. Na virada, o fechamento consecutivo anterior é referência aproximada, não início de voo confirmado. Não é probabilidade futura.';
   el.title='Somatória da última referência confirmada; não estima a probabilidade da próxima rodada.'+(agora-MRG_ESPELHO_ULTIMA_LEITURA>=120000?' Histórico desatualizado.':'');
   el.closest('.mrg-espelho-cell')?.classList.remove('mrg-espelho-referencia');
 }
@@ -1751,6 +1756,7 @@ function mrgP3EspelhoAtualizar(dados){
     const anteriorValido=anterior&&anterior.ms>=agora-86400000&&anterior.ms<=agora+60000&&anterior.mult>=7;
     const fallback=ordenadas.slice().reverse().find(r=>r.mult>=7)||null;
     MRG_ESPELHO_ULTIMA_ROSA=analise.referencia||((anteriorValido&&(!fallback||anterior.ms>=fallback.ms))?anterior:fallback);
+    MRG_ESPELHO_ENCERRADA=analise.referencia?analise.encerrada:(MRG_ESPELHO_ULTIMA_ROSA===anterior&&MRG_ESPELHO_ENCERRADA);
     MRG_ESPELHO_CONFERENCIAS=analise.resultados;
     MRG_ESPELHO_ADAPTATIVOS=analise.adaptativos;
   }
