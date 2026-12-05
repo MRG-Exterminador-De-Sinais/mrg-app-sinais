@@ -1698,7 +1698,7 @@ function mrgP3EspelhoTendencia(desvios){
 }
 function mrgP3EspelhoFormatarFaixa(alvo,modo){
   const fmt=ms=>new Date(ms).toLocaleTimeString("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit",hour12:false});
-  const compacto=(primeiro,segundo)=>fmt(primeiro).slice(0,2)===fmt(segundo).slice(0,2)?fmt(primeiro)+"/"+fmt(segundo).slice(-2):fmt(primeiro)+"/"+fmt(segundo);
+  const compacto=(primeiro,segundo)=>fmt(primeiro).slice(0,2)===fmt(segundo).slice(0,2)?fmt(primeiro)+"/"+fmt(segundo).slice(-2):fmt(primeiro);
   return modo==="ANTES"?compacto(alvo-60000,alvo):modo==="DEPOIS"?compacto(alvo,alvo+60000):fmt(alvo);
 }
 // Conferência histórica: rosa real prioritária; referência alternativa após uma rodada adicional.
