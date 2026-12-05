@@ -1739,8 +1739,24 @@ function mrgP3EspelhoConferencias(rodadas){
   return {referencia,encerrada,resultados:resultados.slice(-10),adaptativos:adaptativos.slice(-10),desvios:desvios.slice(-MRG_P3_ESPELHO_TENDENCIA_AMOSTRA)};
 }
 function mrgP3EspelhoEmAnalise(agora,alvo,encerrada){return alvo!==null&&(encerrada||agora>=alvo+100000)}
+function mrgP3EspelhoMontarFila(rodadas,agora,referencia){
+  const fila=[],chaves=new Set();
+  const incluir=base=>{
+    const alvo=mrgP3EspelhoCalcular(base);if(!Number.isFinite(alvo))return;
+    const chave=String(base.round)+'|'+String(base.ms);if(chaves.has(chave))return;
+    chaves.add(chave);fila.push({chave,alvo,inicio:alvo-40000,fim:alvo+100000});
+  };
+  for(const r of rodadas||[]){
+    if(r.mult>=10){
+      for(let i=fila.length-1;i>=0;i--)if(r.ms>=fila[i].inicio&&r.ms<fila[i].fim)fila.splice(i,1);
+      incluir(r);
+    }
+  }
+  incluir(referencia);
+  return fila.filter(s=>s.fim>agora).sort((a,b)=>a.alvo-b.alvo).slice(0,2);
+}
 const MRG_P3_ESPELHO_MEMORIA_CHAVE='mrg_p3_espelho_memoria_v1';
-let MRG_ESPELHO_ULTIMA_ROSA=null,MRG_ESPELHO_ULTIMA_LEITURA=0,MRG_ESPELHO_REGISTROS=[],MRG_ESPELHO_CONFERENCIAS=[],MRG_ESPELHO_ADAPTATIVOS=[],MRG_ESPELHO_DESVIOS=[],MRG_ESPELHO_ENCERRADA=false,MRG_ESPELHO_MEMORIA_PRONTA=false,MRG_ESPELHO_SEMENTE_PROMESSA=null;
+let MRG_ESPELHO_ULTIMA_ROSA=null,MRG_ESPELHO_ULTIMA_LEITURA=0,MRG_ESPELHO_REGISTROS=[],MRG_ESPELHO_CONFERENCIAS=[],MRG_ESPELHO_ADAPTATIVOS=[],MRG_ESPELHO_DESVIOS=[],MRG_ESPELHO_FILA=[],MRG_ESPELHO_ENCERRADA=false,MRG_ESPELHO_MEMORIA_PRONTA=false,MRG_ESPELHO_SEMENTE_PROMESSA=null;
 function mrgP3EspelhoSalvarMemoria(){
   try{localStorage.setItem(MRG_P3_ESPELHO_MEMORIA_CHAVE,JSON.stringify({v:1,registros:MRG_ESPELHO_REGISTROS,ultimaRosa:MRG_ESPELHO_ULTIMA_ROSA,ultimaLeitura:MRG_ESPELHO_ULTIMA_LEITURA,conferencias:MRG_ESPELHO_CONFERENCIAS,adaptativos:MRG_ESPELHO_ADAPTATIVOS,desvios:MRG_ESPELHO_DESVIOS,encerrada:MRG_ESPELHO_ENCERRADA,gravadoEm:Date.now()}));}catch(e){}
 }
@@ -1782,7 +1798,8 @@ function mrgP3EspelhoExibir(){
   const valido=mrgLogado&&MRG_PAGINA_ATUAL===3&&referencia!==null;
   const fmt=t=>new Date(t).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false});
   const tendencia=mrgP3EspelhoTendencia(MRG_ESPELHO_DESVIOS);
-  const texto=valido?(mrgP3EspelhoEmAnalise(agora,referencia,MRG_ESPELHO_ENCERRADA)?'Analisando':mrgP3EspelhoFormatarFaixa(referencia,tendencia)):'Sem ref. ≥7x';
+  const fila=MRG_ESPELHO_FILA.filter(s=>s&&Number.isFinite(s.alvo)&&s.fim>agora).slice(0,2);
+  const texto=valido?(fila.length?fila.map(s=>mrgP3EspelhoFormatarFaixa(s.alvo,tendencia)).join(' › '):(mrgP3EspelhoEmAnalise(agora,referencia,MRG_ESPELHO_ENCERRADA)?'Analisando':mrgP3EspelhoFormatarFaixa(referencia,tendencia))):'Sem ref. ≥7x';
   if(el.textContent!==texto)el.textContent=texto;
   el.style.color='#cbd5e1';
   const n=MRG_ESPELHO_CONFERENCIAS.length,k=MRG_ESPELHO_CONFERENCIAS.filter(Boolean).length;
@@ -1823,6 +1840,7 @@ function mrgP3EspelhoAtualizar(dados){
     MRG_ESPELHO_CONFERENCIAS=analise.resultados;
     MRG_ESPELHO_ADAPTATIVOS=analise.adaptativos;
     MRG_ESPELHO_DESVIOS=analise.desvios;
+    MRG_ESPELHO_FILA=mrgP3EspelhoMontarFila(MRG_ESPELHO_REGISTROS,agora,MRG_ESPELHO_ULTIMA_ROSA);
     mrgP3EspelhoSalvarMemoria();
   }
   mrgP3EspelhoExibir();
