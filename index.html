@@ -1799,7 +1799,7 @@ function mrgP3EspelhoExibir(){
   const fmt=t=>new Date(t).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false});
   const tendencia=mrgP3EspelhoTendencia(MRG_ESPELHO_DESVIOS);
   const fila=MRG_ESPELHO_FILA.filter(s=>s&&Number.isFinite(s.alvo)&&s.fim>agora).slice(0,2);
-  const texto=valido?(fila.length?fila.map(s=>mrgP3EspelhoFormatarFaixa(s.alvo,tendencia)).join(' › '):(mrgP3EspelhoEmAnalise(agora,referencia,MRG_ESPELHO_ENCERRADA)?'Analisando':mrgP3EspelhoFormatarFaixa(referencia,tendencia))):'Sem ref. ≥7x';
+  const texto=valido?(fila.length?mrgP3EspelhoFormatarFaixa(fila[0].alvo,tendencia):(mrgP3EspelhoEmAnalise(agora,referencia,MRG_ESPELHO_ENCERRADA)?'Analisando':mrgP3EspelhoFormatarFaixa(referencia,tendencia))):'Sem ref. ≥7x';
   if(el.textContent!==texto)el.textContent=texto;
   el.style.color='#cbd5e1';
   const n=MRG_ESPELHO_CONFERENCIAS.length,k=MRG_ESPELHO_CONFERENCIAS.filter(Boolean).length;
