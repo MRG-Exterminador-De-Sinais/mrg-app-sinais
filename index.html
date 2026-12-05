@@ -1688,21 +1688,17 @@ function mrgP3EspelhoCalcular(rosa){
   if(!rosa||!Number.isFinite(rosa.ms)||!Number.isSafeInteger(rosa.round))return null;
   return Math.floor(rosa.ms/60000)*60000+(rosa.round%10||1)*60000;
 }
-const MRG_P3_ESPELHO_ANTECIPACAO_SEG=45;
 const MRG_P3_ESPELHO_TENDENCIA_AMOSTRA=5;
 function mrgP3EspelhoTendencia(desvios){
   const recentes=(Array.isArray(desvios)?desvios:[]).filter(Number.isFinite).slice(-MRG_P3_ESPELHO_TENDENCIA_AMOSTRA);
   const antes=recentes.filter(seg=>seg<=-15).length,depois=recentes.filter(seg=>seg>=15).length;
-  if(recentes.length>=3&&antes>=3&&antes>depois)return {modo:"ANTES",antes,depois,total:recentes.length};
-  if(recentes.length>=3&&depois>=3&&depois>antes)return {modo:"DEPOIS",antes,depois,total:recentes.length};
-  return {modo:"NEUTRO",antes,depois,total:recentes.length};
+  if(recentes.length>=3&&antes>=3&&antes>depois)return "ANTES";
+  if(recentes.length>=3&&depois>=3&&depois>antes)return "DEPOIS";
+  return "NEUTRO";
 }
-function mrgP3EspelhoFormatarFaixa(alvo,tendencia){
+function mrgP3EspelhoFormatarFaixa(alvo,modo){
   const fmt=ms=>new Date(ms).toLocaleTimeString("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit",hour12:false});
-  if(!Number.isFinite(alvo))return "—";
-  if(tendencia?.modo==="ANTES")return fmt(alvo-60000)+"/"+fmt(alvo);
-  if(tendencia?.modo==="DEPOIS")return fmt(alvo)+"/"+fmt(alvo+60000);
-  return fmt(alvo);
+  return modo==="ANTES"?fmt(alvo-60000)+"/"+fmt(alvo):modo==="DEPOIS"?fmt(alvo)+"/"+fmt(alvo+60000):fmt(alvo);
 }
 // Conferência histórica: rosa real prioritária; referência alternativa após uma rodada adicional.
 function mrgP3EspelhoConferencias(rodadas){
@@ -1711,23 +1707,26 @@ function mrgP3EspelhoConferencias(rodadas){
   for(let i=0;i<rodadas.length;i++){
     const r=rodadas[i];
     if(!referencia){if(r.mult>=7)referencia=r;continue;}
-    const alvo=mrgP3EspelhoCalcular(referencia),inicio=alvo-MRG_P3_ESPELHO_ANTECIPACAO_SEG*1000,fim=alvo+100000;
+    const alvo=mrgP3EspelhoCalcular(referencia),inicio=alvo-40000,fim=alvo+100000;
     const dentro=r.ms>=inicio&&r.ms<fim;
     if(r.mult>=10){
-      // Sem timestamp de início, o fechamento consecutivo anterior é a referência aproximada.
+      // Sem timestamp de inicio: usa o fechamento imediatamente anterior como referencia aproximada.
       const anterior=rodadas[i-1];
       const minutoAnterior=!!anterior&&r.round===anterior.round+1&&anterior.ms<r.ms&&anterior.ms>=alvo&&anterior.ms<alvo+60000;
-      const acertou=dentro||minutoAnterior;
-      if(!encerrada){resultados.push(acertou);adaptativos.push(false);if(acertou)desvios.push(Math.round((r.ms-alvo)/1000));}
+      if(!encerrada){const acertou=dentro||minutoAnterior;resultados.push(acertou);adaptativos.push(false);if(acertou)desvios.push(Math.round((r.ms-alvo)/1000));}
       referencia=r;candidato=-1;extraCandidato=-1;extras=0;encerrada=false;continue;
     }
-    // Mesmo após uma previsão encerrada, 7x+ renova a referência e inicia o próximo cálculo.
-    if(encerrada){if(r.mult>=7){referencia=r;candidato=-1;extraCandidato=-1;extras=0;encerrada=false;}continue;}
-    // Maior valor elegível na janela. Em empate, conserva a primeira ocorrência.
+    // Após 10 minutos sem rosa, um 7x isolado pode reiniciar a referência.
+    // Antes disso, conserva exatamente a referência anterior.
+    if(encerrada){
+      if(r.ms>=alvo+600000&&r.mult>=7){referencia=r;candidato=-1;extraCandidato=-1;extras=0;encerrada=false;}
+      continue;
+    }
+    // Maior valor elegível na janela; em empate, conserva a primeira ocorrência.
     if(dentro&&r.mult>=7&&(candidato<0||r.mult>rodadas[candidato].mult))candidato=i;
     if(r.ms>=fim){
       if(candidato<0&&r.mult<7){resultados.push(false);adaptativos.push(false);encerrada=true;continue;}
-      // Uma rodada fechada após a janela. Se elegível, substitui a candidata.
+      // Uma rodada fechada após a janela: se elegível, substitui a candidata.
       if(r.mult>=7)extraCandidato=i;
       if(++extras>=1){
         resultados.push(false);adaptativos.push(true);
@@ -1739,7 +1738,7 @@ function mrgP3EspelhoConferencias(rodadas){
   return {referencia,encerrada,resultados:resultados.slice(-10),adaptativos:adaptativos.slice(-10),desvios:desvios.slice(-MRG_P3_ESPELHO_TENDENCIA_AMOSTRA)};
 }
 function mrgP3EspelhoEmAnalise(agora,alvo,encerrada){return alvo!==null&&(encerrada||agora>=alvo+100000)}
-let MRG_ESPELHO_ULTIMA_ROSA=null,MRG_ESPELHO_ULTIMA_LEITURA=0,MRG_ESPELHO_CONFERENCIAS=[],MRG_ESPELHO_ADAPTATIVOS=[],MRG_ESPELHO_DESVIOS=[],MRG_ESPELHO_ENCERRADA=false;
+let MRG_ESPELHO_ULTIMA_ROSA=null,MRG_ESPELHO_ULTIMA_LEITURA=0,MRG_ESPELHO_REGISTROS=[],MRG_ESPELHO_CONFERENCIAS=[],MRG_ESPELHO_ADAPTATIVOS=[],MRG_ESPELHO_DESVIOS=[],MRG_ESPELHO_ENCERRADA=false;
 function mrgP3EspelhoExibir(){
   const el=document.getElementById('p3AnalistaEspelho');if(!el)return;
   const nota=el.parentElement.querySelector('small');
@@ -1751,11 +1750,10 @@ function mrgP3EspelhoExibir(){
   if(el.textContent!==texto)el.textContent=texto;
   el.style.color='#cbd5e1';
   const n=MRG_ESPELHO_CONFERENCIAS.length,k=MRG_ESPELHO_CONFERENCIAS.filter(Boolean).length;
-  const comportamento=tendencia.modo==="ANTES"?' · tende a antecipar '+tendencia.antes+'/'+tendencia.total:tendencia.modo==="DEPOIS"?' · tende a atrasar '+tendencia.depois+'/'+tendencia.total:'';
-  const status=valido&&n?'Hist. '+Math.round(100*k/n)+'% · '+k+'/'+n+comportamento:valido?'Hist. — · 0/10':'Aguardando referência válida ≥7x';
+  const status=valido&&n?'Hist. '+Math.round(100*k/n)+'% · '+k+'/'+n:valido?'Hist. — · 0/10':'Aguardando referência válida ≥7x';
   if(nota&&nota.textContent!==status)nota.textContent=status;
-  if(nota)nota.title='Usa até cinco acertos recentes. Predominância antes do minuto mostra minuto anterior/previsto. Predominância depois mostra previsto/próximo. A janela antecipada aceita até 45 segundos antes do minuto calculado.';
-  el.title='Somatória da última referência confirmada e faixa recente de entrega do mercado.'+(agora-MRG_ESPELHO_ULTIMA_LEITURA>=120000?' Histórico desatualizado.':'');
+  if(nota)nota.title='Coincidências históricas nas últimas até dez conferências; tolerância de 40 segundos antes e após o minuto. Na virada, o fechamento consecutivo anterior é referência aproximada, não início de voo confirmado. Não é probabilidade futura.';
+  el.title='Somatória da última referência confirmada; não estima a probabilidade da próxima rodada.'+(agora-MRG_ESPELHO_ULTIMA_LEITURA>=120000?' Histórico desatualizado.':'');
   el.closest('.mrg-espelho-cell')?.classList.remove('mrg-espelho-referencia');
 }
 function mrgP3EspelhoAtualizar(dados){
