@@ -1738,7 +1738,42 @@ function mrgP3EspelhoConferencias(rodadas){
   return {referencia,encerrada,resultados:resultados.slice(-10),adaptativos:adaptativos.slice(-10),desvios:desvios.slice(-MRG_P3_ESPELHO_TENDENCIA_AMOSTRA)};
 }
 function mrgP3EspelhoEmAnalise(agora,alvo,encerrada){return alvo!==null&&(encerrada||agora>=alvo+100000)}
-let MRG_ESPELHO_ULTIMA_ROSA=null,MRG_ESPELHO_ULTIMA_LEITURA=0,MRG_ESPELHO_REGISTROS=[],MRG_ESPELHO_CONFERENCIAS=[],MRG_ESPELHO_ADAPTATIVOS=[],MRG_ESPELHO_DESVIOS=[],MRG_ESPELHO_ENCERRADA=false;
+const MRG_P3_ESPELHO_MEMORIA_CHAVE='mrg_p3_espelho_memoria_v1';
+let MRG_ESPELHO_ULTIMA_ROSA=null,MRG_ESPELHO_ULTIMA_LEITURA=0,MRG_ESPELHO_REGISTROS=[],MRG_ESPELHO_CONFERENCIAS=[],MRG_ESPELHO_ADAPTATIVOS=[],MRG_ESPELHO_DESVIOS=[],MRG_ESPELHO_ENCERRADA=false,MRG_ESPELHO_MEMORIA_PRONTA=false,MRG_ESPELHO_SEMENTE_PROMESSA=null;
+function mrgP3EspelhoSalvarMemoria(){
+  try{localStorage.setItem(MRG_P3_ESPELHO_MEMORIA_CHAVE,JSON.stringify({v:1,registros:MRG_ESPELHO_REGISTROS,ultimaRosa:MRG_ESPELHO_ULTIMA_ROSA,ultimaLeitura:MRG_ESPELHO_ULTIMA_LEITURA,conferencias:MRG_ESPELHO_CONFERENCIAS,adaptativos:MRG_ESPELHO_ADAPTATIVOS,desvios:MRG_ESPELHO_DESVIOS,encerrada:MRG_ESPELHO_ENCERRADA,gravadoEm:Date.now()}));}catch(e){}
+}
+function mrgP3EspelhoRestaurarMemoria(){
+  try{
+    const bruto=localStorage.getItem(MRG_P3_ESPELHO_MEMORIA_CHAVE),m=bruto?JSON.parse(bruto):null,agora=Date.now();
+    if(!m||m.v!==1||!Array.isArray(m.registros))return;
+    const registros=m.registros.filter(r=>r&&Number.isSafeInteger(r.round)&&Number.isFinite(r.ms)&&Number.isFinite(r.mult)&&r.ms>=agora-86400000&&r.ms<=agora+60000).sort((a,b)=>a.ms-b.ms||a.round-b.round).slice(-5000);
+    if(!registros.length)return;
+    MRG_ESPELHO_REGISTROS=registros;
+    MRG_ESPELHO_ULTIMA_ROSA=m.ultimaRosa&&Number.isSafeInteger(m.ultimaRosa.round)&&Number.isFinite(m.ultimaRosa.ms)&&Number.isFinite(m.ultimaRosa.mult)?m.ultimaRosa:null;
+    MRG_ESPELHO_ULTIMA_LEITURA=Number.isFinite(m.ultimaLeitura)?m.ultimaLeitura:0;
+    MRG_ESPELHO_CONFERENCIAS=Array.isArray(m.conferencias)?m.conferencias.slice(-10).map(Boolean):[];
+    MRG_ESPELHO_ADAPTATIVOS=Array.isArray(m.adaptativos)?m.adaptativos.slice(-10).map(Boolean):[];
+    MRG_ESPELHO_DESVIOS=Array.isArray(m.desvios)?m.desvios.filter(Number.isFinite).slice(-MRG_P3_ESPELHO_TENDENCIA_AMOSTRA):[];
+    MRG_ESPELHO_ENCERRADA=!!m.encerrada;
+    MRG_ESPELHO_MEMORIA_PRONTA=true;
+  }catch(e){}
+}
+mrgP3EspelhoRestaurarMemoria();
+async function mrgP3EspelhoGarantirMemoria(dadosAtuais){
+  if(MRG_ESPELHO_MEMORIA_PRONTA){mrgP3EspelhoAtualizar(dadosAtuais);return;}
+  if(!MRG_ESPELHO_SEMENTE_PROMESSA){
+    MRG_ESPELHO_SEMENTE_PROMESSA=(async()=>{
+      try{
+        const{data,error}=await db.from("mrg_analista_velas_24h").select("data_hora,multiplicador,numero_rodada").order("data_hora",{ascending:false}).limit(2500);
+        if(error)throw error;
+        mrgP3EspelhoAtualizar(Array.isArray(data)?data:dadosAtuais);
+      }catch(e){mrgP3EspelhoAtualizar(dadosAtuais);}
+      finally{MRG_ESPELHO_MEMORIA_PRONTA=true;mrgP3EspelhoSalvarMemoria();}
+    })();
+  }
+  return MRG_ESPELHO_SEMENTE_PROMESSA;
+}
 function mrgP3EspelhoExibir(){
   const el=document.getElementById('p3AnalistaEspelho');if(!el)return;
   const nota=el.parentElement.querySelector('small');
@@ -1787,6 +1822,7 @@ function mrgP3EspelhoAtualizar(dados){
     MRG_ESPELHO_CONFERENCIAS=analise.resultados;
     MRG_ESPELHO_ADAPTATIVOS=analise.adaptativos;
     MRG_ESPELHO_DESVIOS=analise.desvios;
+    mrgP3EspelhoSalvarMemoria();
   }
   mrgP3EspelhoExibir();
 }
@@ -1858,7 +1894,7 @@ if(typeof ResizeObserver==='function'){
   else mrgP3ObservarGrade();
 }
 function mrgP3RenderHistorico(){const g=document.getElementById("p3HistoricoGrid");const meta=document.getElementById("p3HistoricoMeta");if(!g)return;const dados=MRG_P3_HIST_DADOS.filter(mrgP3PassaFiltro);if(meta)meta.textContent=`${dados.length} velas carregadas`;g.innerHTML=dados.length?dados.map(v=>{const mult=Number(v.multiplicador)||0;let hora=String(v.hora||"").slice(-8);if(!hora&&v.data_hora)try{hora=new Date(v.data_hora).toLocaleTimeString("pt-BR",{hour12:false})}catch(e){};return `<div class="mrg-vela-card ${mrgCorVela(mult)}"><div class="mrg-vela-mult">${mrgP3MultExato(v.multiplicador)}</div><div class="mrg-vela-hora">${hora||"--:--:--"}</div>${mrgP3RoundSomenteNumeros(v)}</div>`}).join(""):'<div class="empty">Sem velas para este filtro.</div>';mrgP3AgendarFonteGrade()}
-async function mrgP3CarregarHistorico24h(){if(!mrgLogado)return;try{const{data,error}=await db.from("mrg_analista_velas_24h").select("*").order("data_hora",{ascending:false}).limit(MRG_P3_HIST_LIMITE);if(error)throw error;MRG_P3_HIST_DADOS=Array.isArray(data)?data:[];mrgP3RenderHistorico();try{mrgP3EspelhoAtualizar(MRG_P3_HIST_DADOS)}catch(e){console.warn('[MRG] Espelho local:',e)}}catch(e){const g=document.getElementById("p3HistoricoGrid");if(g)g.innerHTML='<div class="empty">Histórico 24h temporariamente indisponível.</div>'}}
+async function mrgP3CarregarHistorico24h(){if(!mrgLogado)return;try{const{data,error}=await db.from("mrg_analista_velas_24h").select("*").order("data_hora",{ascending:false}).limit(MRG_P3_HIST_LIMITE);if(error)throw error;MRG_P3_HIST_DADOS=Array.isArray(data)?data:[];mrgP3RenderHistorico();try{Promise.resolve(mrgP3EspelhoGarantirMemoria(MRG_P3_HIST_DADOS)).catch(e=>console.warn('[MRG] Espelho local:',e))}catch(e){console.warn('[MRG] Espelho local:',e)}}catch(e){const g=document.getElementById("p3HistoricoGrid");if(g)g.innerHTML='<div class="empty">Histórico 24h temporariamente indisponível.</div>'}}
 function mrgP3Filtro(f,btn){MRG_P3_HIST_FILTRO=f||"TODAS";document.querySelectorAll('[data-p3f]').forEach(b=>b.classList.toggle('ativo',b===btn));mrgP3RenderHistorico()}
 function mrgP3CarregarMais(){MRG_P3_HIST_LIMITE+=100;mrgP3CarregarHistorico24h()}
 function mrgP3VoltarInicio(){MRG_P3_HIST_LIMITE=50;mrgP3CarregarHistorico24h()}
