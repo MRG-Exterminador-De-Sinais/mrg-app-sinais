@@ -305,6 +305,9 @@
     #mrgPagina3 .mrg-live-panel{cursor:default!important}
     #mrgPagina3 .mrg-live-panel .mrg-live-bloco{border-color:rgba(var(--p3-accent-rgb),.22)}
     #mrgPagina3 .mrg-live-panel .mrg-entrada-linha{font-size:10px;line-height:1.35}
+    /* P3 PC: manter todo o texto da leitura dentro do quadro. */
+    html.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 .mrg-live-panel #leituraAoVivo{min-width:0;max-width:100%;overflow-x:hidden!important}
+    html.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 .mrg-live-panel #leituraAoVivo .mrg-entrada-linha{min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
     #mrgPagina3 .mrg-rosas-hora-p3{display:grid;gap:5px;margin-top:6px}
     #mrgPagina3 .mrg-rosa-hora-mini{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:7px;padding:6px 7px;border:1px solid #252b31;border-radius:8px;background:#030508;cursor:pointer;font-size:9px}
     #mrgPagina3 .mrg-rosa-hora-mini:hover{border-color:var(--p3-accent);box-shadow:0 0 10px rgba(var(--p3-accent-rgb),.12)}
