@@ -1698,7 +1698,8 @@ function mrgP3EspelhoTendencia(desvios){
 }
 function mrgP3EspelhoFormatarFaixa(alvo,modo){
   const fmt=ms=>new Date(ms).toLocaleTimeString("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit",hour12:false});
-  return modo==="ANTES"?fmt(alvo-60000)+"/"+fmt(alvo):modo==="DEPOIS"?fmt(alvo)+"/"+fmt(alvo+60000):fmt(alvo);
+  const compacto=(primeiro,segundo)=>fmt(primeiro).slice(0,2)===fmt(segundo).slice(0,2)?fmt(primeiro)+"/"+fmt(segundo).slice(-2):fmt(primeiro)+"/"+fmt(segundo);
+  return modo==="ANTES"?compacto(alvo-60000,alvo):modo==="DEPOIS"?compacto(alvo,alvo+60000):fmt(alvo);
 }
 // Conferência histórica: rosa real prioritária; referência alternativa após uma rodada adicional.
 function mrgP3EspelhoConferencias(rodadas){
