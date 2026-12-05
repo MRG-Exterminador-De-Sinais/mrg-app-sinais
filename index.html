@@ -305,6 +305,13 @@
     #mrgPagina3 .mrg-live-panel{cursor:default!important}
     #mrgPagina3 .mrg-live-panel .mrg-live-bloco{border-color:rgba(var(--p3-accent-rgb),.22)}
     #mrgPagina3 .mrg-live-panel .mrg-entrada-linha{font-size:10px;line-height:1.35}
+    /* P3 PC: ordem visual dos campos dos sinais ativos; DOM e dados originais preservados. */
+    html.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 .p3-sinais-panel #ativosTopo .active-card:not(.pause-card) .active-info:has(>div:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+    html.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 .p3-sinais-panel #ativosTopo .active-card:not(.pause-card) .active-info>div:nth-child(1){order:2}
+    html.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 .p3-sinais-panel #ativosTopo .active-card:not(.pause-card) .active-info>div:nth-child(2){order:1}
+    html.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 .p3-sinais-panel #ativosTopo .active-card:not(.pause-card) .active-info>div:nth-child(3){order:3}
+    html.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 .p3-sinais-panel #ativosTopo .active-card:not(.pause-card) .active-info>div:nth-child(1)>b{color:#90ee69!important;font-size:12px!important;font-weight:900!important;white-space:nowrap}
+    html.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 .p3-sinais-panel #ativosTopo .active-card:not(.pause-card) .active-info>div:nth-child(2){min-width:0;overflow-wrap:anywhere}
     /* P3 PC: manter todo o texto da leitura dentro do quadro. */
     html.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 .mrg-live-panel #leituraAoVivo{min-width:0;max-width:100%;overflow-x:hidden!important}
     html.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 .mrg-live-panel #leituraAoVivo .mrg-entrada-linha{min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
