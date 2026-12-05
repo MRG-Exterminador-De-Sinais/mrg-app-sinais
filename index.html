@@ -5467,7 +5467,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
       signals.dataset.key=sigKey;signals.dataset.count=String(sigData.length);
       signals.replaceChildren(...sigData.map(d=>{
         const c=el("div","a5-signal"),t=el("b","a5-signal-title");if(d.alvo){t.append(el("span","a5-signal-cat",d.cat+" "),el("strong","a5-signal-target",d.alvo))}else t.textContent=d.title;c.append(t);
-        if(d.hora)c.append(el("span","a5-signal-time","HORÁRIO "+d.hora));
+        if(d.hora){const h=el("span","a5-signal-time","HORÁRIO ");h.append(el("span","a5-signal-time-value",d.hora));c.append(h)}
         if(d.janela)c.append(el("span","a5-signal-window","JANELA "+d.janela));
         if(d.variacao||d.score)c.append(el("small","a5-signal-meta",[d.variacao?"VAR "+d.variacao:"",d.score?"SCORE "+d.score:""].filter(Boolean).join(" · ")));
         if(d.fallback)c.append(el("span","a5-signal-window",d.fallback));return c;
@@ -5699,6 +5699,7 @@ html.mrg-a5-p3 #mrgA5Panel .a5-signal-title{font-size:12px!important;font-weight
 html.mrg-a5-p3 #mrgA5Panel .a5-signal-title .a5-signal-target{font-size:1.19em!important;font-weight:900!important;color:#e4ff82!important;font-variant-numeric:tabular-nums}
 html.mrg-a5-p3 #mrgA5Panel .a5-signals[data-count="2"] .a5-signal-title{font-size:11px!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-signals[data-count="3"] .a5-signal-title{font-size:9.3px!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-signal-time .a5-signal-time-value{color:#90ee69!important;font-size:inherit!important;font-weight:inherit!important;line-height:inherit!important;overflow-wrap:inherit!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-metric b{font-weight:800!important;min-width:0;max-width:100%;line-height:1.04!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="4"] .a5-metric b{font-size:10px!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-metric b[data-source="p3UltimaMobile"]{font-size:clamp(8px,3.2vw,12px)!important;font-weight:900!important;font-variant-numeric:tabular-nums}
