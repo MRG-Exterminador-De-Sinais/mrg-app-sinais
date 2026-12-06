@@ -210,7 +210,8 @@ select{
 
 <section id="secaoElite" class="secao-adm escondido">
   <div class="card">
-    <div class="titulo">CALCULADORA MILIONÁRIA · ELITE</div>
+    <div class="topo-controle"><div class="titulo">CALCULADORA MILIONÁRIA · ELITE</div><button class="btn-lupa" type="button" onclick="mrgEliteAlternarBusca()" title="Localizar associado Elite">🔍</button></div>
+    <input id="eliteBusca" class="escondido" placeholder="Localizar por nome ou e-mail" oninput="mrgEliteRenderizarLista()">
     <div class="linha">Fila normal: blocos de 15 dias. Teste e direto não ocupam a fila.</div>
     <div id="eliteCapacidade" class="msg">Carregando capacidade...</div>
     <div class="controle-operacional-botoes">
@@ -1510,17 +1511,31 @@ async function salvarMensagemPlataformaAdm(plataforma){
 
 function mrgEliteBotaoRapido(id){
   const escolha=window.prompt("Elite: 1 = fila 15 dias | 2 = teste | 3 = direto","1");
-  if(escolha===null)return;
-  if(String(escolha)==="1")return mrgEliteFila(id);
-  if(String(escolha)==="2")return mrgEliteTeste(id);
-  if(String(escolha)==="3")return mrgEliteDireto(id);
-  alert("Escolha 1, 2 ou 3.");
+  if(escolha===window.MRG_ELITE_USUARIOS=[];
+function mrgEliteAlternarBusca(){
+  const campo=$("eliteBusca");if(!campo)return;
+  campo.classList.toggle("escondido");
+  if(!campo.classList.contains("escondido")){campo.focus();return}
+  campo.value="";mrgEliteRenderizarLista();
 }
-// CALCULADORA MILIONÁRIA ELITE — controle exclusivo do administrador.
+function mrgEliteRenderizarLista(){
+  const lista=$("eliteLista");if(!lista)return;
+  const termo=String($("eliteBusca")?.value||"").trim().toLocaleLowerCase("pt-BR");
+  const usuarios=(window.MRG_ELITE_USUARIOS||[]).filter(u=>!termo||[u.nome,u.email,u.acesso_tipo,u.acesso_status].some(v=>String(v||"").toLocaleLowerCase("pt-BR").includes(termo)));
+  lista.innerHTML=usuarios.map(u=>{
+    const nome=escHtml(u.nome||u.email||"Associado");
+    const meta=[u.email,u.acesso_tipo||"SEM ELITE",u.acesso_status||"",u.fila_posicao?"FILA "+u.fila_posicao:""].filter(Boolean).map(escHtml).join(" · ");
+    return '<div class="usuario-card"><div class="nome">'+nome+'</div><div class="linha">'+meta+'</div><div class="acoes">'
+      +'<button class="pequeno pago" onclick="mrgEliteFila(\''+u.usuario_id+'\')">FILA 15 DIAS</button>'
+      +'<button class="pequeno free" onclick="mrgEliteTeste(\''+u.usuario_id+'\')">TESTE</button>'
+      +'<button class="pequeno hist" onclick="mrgEliteDireto(\''+u.usuario_id+'\')">DIRETO</button>'
+      +'<button class="pequeno erro" onclick="mrgEliteDesativar(\''+u.usuario_id+'\')">DESATIVAR ELITE</button></div></div>';
+  }).join("")||(termo?'<div class="vazio">Nenhum associado encontrado.</div>':'<div class="vazio">Nenhum PRO ativo localizado.</div>');
+}
 async function mrgEliteCarregar(){
   const lista=$("eliteLista"),cap=$("eliteCapacidade");
   if(!lista||!cap)return;
-  lista.innerText="Carregando PRO ativos...";
+  lista.innerText="Carregando associados...";
   try{
     const [{data:usuarios,error:e1},{data:config,error:e2}]=await Promise.all([
       db.rpc("mrg_elite_admin_usuarios_pro"),
@@ -1530,15 +1545,8 @@ async function mrgEliteCarregar(){
     const c=Array.isArray(config)?config[0]:config;
     const n=Number(c?.capacidade_simultanea||1);
     cap.innerText="Capacidade atual: "+n+" usuário"+(n>1?"s":"")+" simultâneo"+(n>1?"s":"")+" por bloco de 15 dias.";
-    lista.innerHTML=(usuarios||[]).map(u=>{
-      const nome=escHtml(u.nome||u.email||"Associado");
-      const meta=[u.email,u.acesso_tipo||"SEM ELITE",u.acesso_status||"",u.fila_posicao?"FILA "+u.fila_posicao:""].filter(Boolean).map(escHtml).join(" · ");
-      return '<div class="usuario-card"><div class="nome">'+nome+'</div><div class="linha">'+meta+'</div><div class="acoes">'
-       +'<button class="pequeno pago" onclick="mrgEliteFila(\''+u.usuario_id+'\')">FILA 15 DIAS</button>'
-       +'<button class="pequeno free" onclick="mrgEliteTeste(\''+u.usuario_id+'\')">TESTE</button>'
-       +'<button class="pequeno hist" onclick="mrgEliteDireto(\''+u.usuario_id+'\')">DIRETO</button>'
-       +'<button class="pequeno erro" onclick="mrgEliteDesativar(\''+u.usuario_id+'\')">DESATIVAR ELITE</button></div></div>';
-    }).join("")||'<div class="vazio">Nenhum PRO ativo localizado.</div>';
+    window.MRG_ELITE_USUARIOS=Array.isArray(usuarios)?usuarios:[];
+    mrgEliteRenderizarLista();
   }catch(e){lista.innerHTML='<span class="erro">'+escHtml(e.message||e)+'</span>'}
 }
 async function mrgEliteDefinirCapacidade(n){
