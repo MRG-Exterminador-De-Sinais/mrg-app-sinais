@@ -40,8 +40,7 @@
     .mrg-modal-extra{position:fixed;inset:0;z-index:1000000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:18px}
     /* Modal 1K+: margem vertical externa; laterais permanecem no padrão. */
     #mrgModalMilionarias{padding-top:calc(37px + env(safe-area-inset-top, 0px));padding-bottom:calc(37px + env(safe-area-inset-bottom, 0px))}
-    /* Somente layout online servido dentro do Android: respiro preto vertical no modal 1K+. */
-    html.mrg-p3-android-native #mrgModalMilionarias .mrg-modal-extra-caixa{padding-top:42px;padding-bottom:42px}
+
     .mrg-modal-extra.escondido{display:none!important}
     .mrg-modal-extra-caixa{width:min(96vw,820px);max-height:90vh;background:#080808;border:2px solid rgba(165,76,255,.72);border-radius:18px;padding:14px;box-shadow:0 0 34px rgba(165,76,255,.20);display:flex;flex-direction:column;gap:10px}
     .mrg-modal-extra-caixa.rosa{border-color:rgba(255,80,190,.78);box-shadow:0 0 34px rgba(255,80,190,.16)}
@@ -1926,8 +1925,33 @@ function mrgP3CarregarMais(){if(MRG_P3_HIST_FILTRO!=="TODAS")return;MRG_P3_HIST_
 function mrgP3VoltarInicio(){MRG_P3_HIST_LIMITE=50;MRG_P3_HIST_ULTIMA_CHAVE="";mrgP3CarregarHistorico24h()}
 function mrgP3TextoSeguro(valor){return String(valor??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function mrgP3DataMilionaria(valor){try{const d=new Date(valor);if(Number.isNaN(d.getTime()))return "--";return d.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})}catch(e){return "--"}}
-function mrgFecharMilionarias(){const modal=document.getElementById("mrgModalMilionarias");if(modal)modal.classList.add("escondido")}
-async function mrgAbrirMilionarias(){const modal=document.getElementById("mrgModalMilionarias"),conteudo=document.getElementById("mrgConteudoMilionarias");if(!modal||!conteudo)return;modal.classList.remove("escondido");conteudo.innerHTML='<div class="mrg-vazio-extra">Carregando histórico...</div>';try{const{data,error}=await db.from("mrg_milionarias_1k").select("*").order("data_hora",{ascending:false}).limit(10);if(error)throw error;const linhas=Array.isArray(data)?data:[];conteudo.innerHTML=linhas.length?linhas.map((vela,i)=>{const rosas=Array.isArray(vela.rosas_anteriores)?vela.rosas_anteriores:[];const linhasRosas=rosas.length?rosas.map((rosa,n)=>`<div style="display:grid;grid-template-columns:25px minmax(78px,1fr) minmax(105px,1.25fr);gap:6px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,79,163,.18);font-size:12px"><b style="color:#ff79b8">${n+1}º</b><b style="color:#ffb0d4">🌹 ${mrgP3MultExato(rosa.multiplicador)}</b><span style="text-align:right;color:#e9c9da">${mrgP3DataMilionaria(rosa.data_hora)}</span><span style="grid-column:2 / 4;color:#aaa;font-size:10px">Round ${mrgP3TextoSeguro(rosa.numero_rodada||"--")}</span></div>`).join(""):'<div class="mrg-vazio-extra">Ainda sem rosas anteriores registradas.</div>';return `<div style="margin:10px 0;padding:11px;border:1px solid rgba(255,79,163,.48);border-radius:10px;background:linear-gradient(135deg,#130b12,#080808)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b style="font-size:18px;color:#fff">${i+1}º · 🏆 ${mrgP3MultExato(vela.multiplicador)}</b><span style="font-size:12px;color:#f4d3e2;white-space:nowrap">${mrgP3DataMilionaria(vela.data_hora)}</span></div><div style="margin:3px 0 8px 30px;color:#aaa;font-size:11px">Round milionária: ${mrgP3TextoSeguro(vela.numero_rodada||"--")}</div><div style="padding:7px 8px 1px;border-radius:7px;background:rgba(255,79,163,.06)"><div style="margin-bottom:3px;color:#ff79b8;font-size:11px;font-weight:800;letter-spacing:.3px">3 ROSAS ANTECESSORAS</div>${linhasRosas}</div></div>`}).join(""):'<div class="mrg-vazio-extra">Ainda não há velas 1K+ guardadas.</div>'}catch(e){conteudo.innerHTML='<div class="mrg-vazio-extra">Histórico de milionárias temporariamente indisponível.</div>'}}
+function mrgLimparMilionariasPC(){
+  const modal=document.getElementById("mrgModalMilionarias");
+  window.removeEventListener("resize",mrgReajustarMilionariasPC);
+  document.getElementById("mrgApp")?.removeEventListener("scroll",mrgReajustarMilionariasPC);
+  if(modal){modal.classList.remove("mrg-milionarias-pc-inferior");for(const k of ["left","right","top","bottom"])modal.style.removeProperty("--mrg-milionarias-pc-"+k)}
+}
+function mrgPosicionarMilionariasPC(ajustarScroll=false){
+  const modal=document.getElementById("mrgModalMilionarias");
+  if(!modal||!mrgProjecoesPCAtivo())return false;
+  const jogo=document.getElementById("p3AviatorSlot"),app=document.getElementById("mrgApp");
+  if(!jogo||!app)return false;
+  const medirArea=()=>{const r=app.getBoundingClientRect();return {left:r.left,right:r.left+app.clientWidth,top:r.top,bottom:r.top+app.clientHeight,width:app.clientWidth}};
+  const largura=document.documentElement.clientWidth,altura=document.documentElement.clientHeight;
+  let area=medirArea(),rect=jogo.getBoundingClientRect();
+  if(ajustarScroll&&Math.min(altura,area.bottom)-8-(rect.bottom+14)<96){
+    app.scrollTop+=Math.max(0,Math.ceil(180-(Math.min(altura,area.bottom)-8-(rect.bottom+14))));
+    area=medirArea();rect=jogo.getBoundingClientRect();
+  }
+  const limites=mrgLimitesProjecoesPC(largura,altura,rect,area);
+  if(!limites)return false;
+  for(const k of ["left","right","top","bottom"])modal.style.setProperty("--mrg-milionarias-pc-"+k,limites[k]+"px");
+  modal.classList.add("mrg-milionarias-pc-inferior");
+  return true;
+}
+function mrgReajustarMilionariasPC(){if(!mrgPosicionarMilionariasPC())mrgFecharMilionarias()}
+function mrgFecharMilionarias(){const modal=document.getElementById("mrgModalMilionarias");if(modal)modal.classList.add("escondido");mrgLimparMilionariasPC()}
+async function mrgAbrirMilionarias(){const modal=document.getElementById("mrgModalMilionarias"),conteudo=document.getElementById("mrgConteudoMilionarias");if(!modal||!conteudo)return;if(mrgProjecoesPCAtivo()){if(!mrgPosicionarMilionariasPC(true))return;window.addEventListener("resize",mrgReajustarMilionariasPC);document.getElementById("mrgApp")?.addEventListener("scroll",mrgReajustarMilionariasPC,{passive:true})}modal.classList.remove("escondido");conteudo.innerHTML='<div class="mrg-vazio-extra">Carregando histórico...</div>';try{const{data,error}=await db.from("mrg_milionarias_1k").select("*").order("data_hora",{ascending:false}).limit(10);if(error)throw error;const linhas=Array.isArray(data)?data:[];conteudo.innerHTML=linhas.length?linhas.map((vela,i)=>{const rosas=Array.isArray(vela.rosas_anteriores)?vela.rosas_anteriores:[];const linhasRosas=rosas.length?rosas.map((rosa,n)=>`<div style="display:grid;grid-template-columns:25px minmax(78px,1fr) minmax(105px,1.25fr);gap:6px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,79,163,.18);font-size:12px"><b style="color:#ff79b8">${n+1}º</b><b style="color:#ffb0d4">🌹 ${mrgP3MultExato(rosa.multiplicador)}</b><span style="text-align:right;color:#e9c9da">${mrgP3DataMilionaria(rosa.data_hora)}</span><span style="grid-column:2 / 4;color:#aaa;font-size:10px">Round ${mrgP3TextoSeguro(rosa.numero_rodada||"--")}</span></div>`).join(""):'<div class="mrg-vazio-extra">Ainda sem rosas anteriores registradas.</div>';return `<div style="margin:10px 0;padding:11px;border:1px solid rgba(255,79,163,.48);border-radius:10px;background:linear-gradient(135deg,#130b12,#080808)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b style="font-size:18px;color:#fff">${i+1}º · 🏆 ${mrgP3MultExato(vela.multiplicador)}</b><span style="font-size:12px;color:#f4d3e2;white-space:nowrap">${mrgP3DataMilionaria(vela.data_hora)}</span></div><div style="margin:3px 0 8px 30px;color:#aaa;font-size:11px">Round milionária: ${mrgP3TextoSeguro(vela.numero_rodada||"--")}</div><div style="padding:7px 8px 1px;border-radius:7px;background:rgba(255,79,163,.06)"><div style="margin-bottom:3px;color:#ff79b8;font-size:11px;font-weight:800;letter-spacing:.3px">3 ROSAS ANTECESSORAS</div>${linhasRosas}</div></div>`}).join(""):'<div class="mrg-vazio-extra">Ainda não há velas 1K+ guardadas.</div>'}catch(e){conteudo.innerHTML='<div class="mrg-vazio-extra">Histórico de milionárias temporariamente indisponível.</div>'}}
 
 
 function mrgP3HoraMinutoGravado(v){
@@ -5171,6 +5195,11 @@ html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-inf
 html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-inferior .mrg-projecoes-pc-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start;gap:10px;white-space:normal}
 html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalProjecoes.mrg-projecoes-pc-inferior .mrg-projecoes-pc-bloco{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #303c35;border-radius:8px;padding:10px;background:#090d0b}
 </style>
+<style id="mrg-p3-milionarias-fora-do-aviator-pc">
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalMilionarias.mrg-milionarias-pc-inferior:not(.escondido){position:fixed!important;inset:var(--mrg-milionarias-pc-top) var(--mrg-milionarias-pc-right) var(--mrg-milionarias-pc-bottom) var(--mrg-milionarias-pc-left)!important;width:auto!important;height:auto!important;max-width:none!important;padding:0!important;background:transparent!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important;box-sizing:border-box!important}
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalMilionarias.mrg-milionarias-pc-inferior>.mrg-modal-extra-caixa{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;overflow:hidden!important;padding:10px!important;gap:8px!important}
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalMilionarias.mrg-milionarias-pc-inferior #mrgConteudoMilionarias{flex:1 1 auto;min-width:0;min-height:0;max-height:none!important;overflow:auto!important}
+</style>
 <style id="mrg-p3-detalhes-laterais-pc">
 html.mrg-p3-portal.mrg-p3-host-aviator #mrgModalAoVivo,
 html.mrg-p3-portal.mrg-p3-host-aviator #mrgModalRosas,
@@ -5450,7 +5479,6 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   const host=window.MRG_APP_SHELL;
   if(!host||host.platform!=="ANDROID"||host.isNative!==true||host.contractVersion!==4||typeof host.setOverlay!=="function"||typeof host.getMetrics!=="function")return;
   const root=document.documentElement,$=id=>document.getElementById(id),authorized=()=>root.classList.contains("mrg-p3-autorizada");
-  root.classList.add("mrg-p3-android-native");
   const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x};
   const btn=(txt,fn,cls)=>{const x=el("button",cls,txt);x.type="button";x.addEventListener("click",fn);return x};
   const set=(x,t)=>{t=String(t??"—");if(x.textContent!==t)x.textContent=t};
@@ -5669,6 +5697,8 @@ html.mrg-a5-p3 .mrg-modal-extra-caixa,html.mrg-a5-p3 .mrg-modal-caixa{width:100%
 html.mrg-a5-p3 #mrgModalRosasDetalhes{z-index:1000002!important}
 html.mrg-a5-p3 .mrg-modal-extra-topo,html.mrg-a5-p3 .mrg-modal-topo{font-size:14px!important}
 html.mrg-a5-p3 .mrg-lista-extra,html.mrg-a5-p3 .mrg-projecoes-conteudo{max-height:none!important;overflow:auto!important;min-height:0}
+/* Android com Aviator: somente a janela 1K+ recebe borda interna vertical tripla. */
+html.mrg-a5-p3 #mrgModalMilionarias .mrg-modal-extra-caixa{padding-top:24px!important;padding-bottom:24px!important}
 /* Android V5 R02: proporções do painel nativo 6.3; histórico com uma linha visível. */
 html.mrg-a5-p3 #mrgA5Panel{gap:1px!important;padding-top:max(3px,env(safe-area-inset-top,0px))!important;padding-bottom:1px!important;background:#080808!important;font-family:Roboto,Arial,sans-serif!important;font-size:10px!important;line-height:1.05!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-main{display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:1px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
