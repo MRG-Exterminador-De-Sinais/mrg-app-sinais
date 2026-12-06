@@ -38,10 +38,8 @@
     .mrg-live-tag{color:#ff355c;border:1px solid rgba(255,53,92,.75);background:rgba(255,53,92,.08)}
     .mrg-rosas-tag{color:#ff62c7;border:1px solid rgba(255,80,190,.75);background:rgba(255,80,190,.08);cursor:pointer}
     .mrg-modal-extra{position:fixed;inset:0;z-index:1000000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:18px}
-    /* Modal 1K+: respeita câmera/notch, barra inferior e rola apenas o conteúdo. */
-    #mrgModalMilionarias{box-sizing:border-box;padding-top:max(46px,calc(26px + env(safe-area-inset-top,0px)));padding-right:12px;padding-bottom:max(36px,calc(20px + env(safe-area-inset-bottom,0px)));padding-left:12px}
-    #mrgModalMilionarias .mrg-modal-extra-caixa{box-sizing:border-box;max-height:calc(100vh - 82px);max-height:calc(100dvh - 82px)}
-    #mrgModalMilionarias .mrg-lista-extra{flex:1 1 auto;min-height:0;max-height:none}
+    /* Modal 1K+: somente respiro interno acima do título e após a lista. */
+    #mrgModalMilionarias .mrg-modal-extra-caixa{padding-top:30px;padding-bottom:30px}
     .mrg-modal-extra.escondido{display:none!important}
     .mrg-modal-extra-caixa{width:min(96vw,820px);max-height:90vh;background:#080808;border:2px solid rgba(165,76,255,.72);border-radius:18px;padding:14px;box-shadow:0 0 34px rgba(165,76,255,.20);display:flex;flex-direction:column;gap:10px}
     .mrg-modal-extra-caixa.rosa{border-color:rgba(255,80,190,.78);box-shadow:0 0 34px rgba(255,80,190,.16)}
