@@ -5418,6 +5418,8 @@ html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking .mrg-modal-s
   ranking.addEventListener('keydown',e=>{if(e.key==='Escape')fecharRanking()});
   if(minuto){minuto.setAttribute('role','button');minuto.setAttribute('tabindex','0');minuto.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();abrirRanking()}})}
   painel.addEventListener('click',e=>{
+    // O Elite é um cartão independente: não abre as opções do Norte.
+    if(e.target.closest('#mrgEliteNoNorte'))return;
     if(!document.documentElement.classList.contains('mrg-p3-norte-pc-personalizar')||config.contains(e.target)||ranking.contains(e.target))return;
     e.preventDefault();e.stopPropagation();
     if(minuto?.contains(e.target)){abrirRanking();return}
