@@ -165,6 +165,7 @@ select{
   <button id="menuContato" onclick="mostrarSecaoAdm('contato')">📱 CONTATO ADM</button>
   <button id="menuOperacional" onclick="mostrarSecaoAdm('operacional')">⚙️ OPERACIONAL</button>
   <button id="menuListasFuturas" onclick="mostrarSecaoAdm('listasfuturas')">📋 LISTAS FUTURAS</button>
+  <button id="menuElite" onclick="mostrarSecaoAdm('elite')">♛ ELITE</button>
   <button class="bloquear" onclick="sair()">SAIR</button>
 </div>
 
@@ -204,6 +205,21 @@ select{
     </div>
     <button onclick="carregarUsuarios()">ATUALIZAR LISTA</button>
     <div id="listaUsuarios" class="vazio">Carregando usuários...</div>
+  </div>
+</section>
+
+<section id="secaoElite" class="secao-adm escondido">
+  <div class="card">
+    <div class="titulo">CALCULADORA MILIONÁRIA · ELITE</div>
+    <div class="linha">Fila normal: blocos de 15 dias. Teste e direto não ocupam a fila.</div>
+    <div id="eliteCapacidade" class="msg">Carregando capacidade...</div>
+    <div class="controle-operacional-botoes">
+      <button class="btn-toggle" onclick="mrgEliteDefinirCapacidade(1)">1 USUÁRIO</button>
+      <button class="btn-toggle" onclick="mrgEliteDefinirCapacidade(2)">2 USUÁRIOS</button>
+      <button class="btn-toggle" onclick="mrgEliteDefinirCapacidade(3)">3 USUÁRIOS</button>
+    </div>
+    <button class="hist" onclick="mrgEliteCarregar()">ATUALIZAR GESTÃO ELITE</button>
+    <div id="eliteLista" class="vazio">Carregando PRO ativos...</div>
   </div>
 </section>
 
@@ -1476,6 +1492,55 @@ async function salvarMensagemPlataformaAdm(plataforma){
   const c=window.PLATAFORMAS_ADM,campos=CAMPOS_PLATAFORMA[plataforma];
   if(!c||!campos||window.PLATAFORMAS_OCUPADO)return;
   await definirPlataformaAdm(plataforma,c[campos.flag],$(campos.entrada).value.trim());
+}
+
+
+// CALCULADORA MILIONÁRIA ELITE — controle exclusivo do administrador.
+async function mrgEliteCarregar(){
+  const lista=$("eliteLista"),cap=$("eliteCapacidade");
+  if(!lista||!cap)return;
+  lista.innerText="Carregando PRO ativos...";
+  try{
+    const [{data:usuarios,error:e1},{data:config,error:e2}]=await Promise.all([
+      db.rpc("mrg_elite_admin_usuarios_pro"),
+      db.rpc("mrg_elite_admin_configuracao")
+    ]);
+    if(e1||e2)throw(e1||e2);
+    const c=Array.isArray(config)?config[0]:config;
+    const n=Number(c?.capacidade_simultanea||1);
+    cap.innerText="Capacidade atual: "+n+" usuário"+(n>1?"s":"")+" simultâneo"+(n>1?"s":"")+" por bloco de 15 dias.";
+    lista.innerHTML=(usuarios||[]).map(u=>{
+      const nome=escHtml(u.nome||u.email||"Associado");
+      const meta=[u.email,u.acesso_tipo||"SEM ELITE",u.acesso_status||"",u.fila_posicao?"FILA "+u.fila_posicao:""].filter(Boolean).map(escHtml).join(" · ");
+      return '<div class="usuario-card"><div class="nome">'+nome+'</div><div class="linha">'+meta+'</div><div class="acoes">'
+       +'<button class="pequeno pago" onclick="mrgEliteFila(\''+u.usuario_id+'\')">FILA 15 DIAS</button>'
+       +'<button class="pequeno free" onclick="mrgEliteTeste(\''+u.usuario_id+'\')">TESTE</button>'
+       +'<button class="pequeno hist" onclick="mrgEliteDireto(\''+u.usuario_id+'\')">DIRETO</button></div></div>';
+    }).join("")||'<div class="vazio">Nenhum PRO ativo localizado.</div>';
+  }catch(e){lista.innerHTML='<span class="erro">'+escHtml(e.message||e)+'</span>'}
+}
+async function mrgEliteDefinirCapacidade(n){
+  if(!confirm("Definir "+n+" usuário(s) simultâneo(s) por bloco de 15 dias?"))return;
+  const{error}=await db.rpc("mrg_elite_definir_capacidade",{p_capacidade:n});
+  if(error){alert(error.message);return} await mrgEliteCarregar();
+}
+async function mrgEliteFila(id){
+  if(!confirm("Confirmar Elite pago e incluir na fila de 15 dias?"))return;
+  const{error}=await db.rpc("mrg_elite_confirmar_pagamento",{p_usuario_id:id,p_observacao_admin:"Liberação Elite pela fila de 15 dias"});
+  if(error){alert(error.message);return} await mrgEliteCarregar();
+}
+async function mrgEliteTeste(id){
+  const dias=Number(prompt("Dias de teste Elite:","2"));if(!Number.isInteger(dias)||dias<1)return;
+  const{error}=await db.rpc("mrg_elite_liberar_direto",{p_usuario_id:id,p_tipo:"TESTE",p_dias:dias,p_observacao_admin:"Teste Elite de "+dias+" dias"});
+  if(error){alert(error.message);return} await mrgEliteCarregar();
+}
+async function mrgEliteDireto(id){
+  const resposta=prompt("Dias de acesso direto. Deixe vazio para sem limite:","");
+  if(resposta===null)return;
+  const dias=resposta.trim()===""?null:Number(resposta);
+  if(dias!==null&&(!Number.isInteger(dias)||dias<1))return;
+  const{error}=await db.rpc("mrg_elite_liberar_direto",{p_usuario_id:id,p_tipo:"DIRETO",p_dias:dias,p_observacao_admin:dias?"Acesso Elite direto de "+dias+" dias":"Acompanhamento Elite direto sem limite"});
+  if(error){alert(error.message);return} await mrgEliteCarregar();
 }
 
 // MRG ADM 3.0 - LISTAS FUTURAS / AVIATOR 1WIN
