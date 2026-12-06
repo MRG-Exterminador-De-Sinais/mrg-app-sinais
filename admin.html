@@ -1511,7 +1511,14 @@ async function salvarMensagemPlataformaAdm(plataforma){
 
 function mrgEliteBotaoRapido(id){
   const escolha=window.prompt("Elite: 1 = fila 15 dias | 2 = teste | 3 = direto","1");
-  if(escolha===window.MRG_ELITE_USUARIOS=[];
+  if(escolha===null)return;
+  if(String(escolha)==="1")return mrgEliteFila(id);
+  if(String(escolha)==="2")return mrgEliteTeste(id);
+  if(String(escolha)==="3")return mrgEliteDireto(id);
+  alert("Escolha 1, 2 ou 3.");
+}
+// CALCULADORA MILIONÁRIA ELITE — controle exclusivo do administrador.
+window.MRG_ELITE_USUARIOS=[];
 function mrgEliteAlternarBusca(){
   const campo=$("eliteBusca");if(!campo)return;
   campo.classList.toggle("escondido");
