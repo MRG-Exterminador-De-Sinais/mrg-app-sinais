@@ -5502,7 +5502,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   config.addEventListener('change',e=>{const i=e.target;if(i.matches('[data-restaurar]'))estado=padrao();else if(i.matches('[data-metrica]'))estado[i.dataset.metrica]=i.checked;else return;try{localStorage.setItem(chave(),JSON.stringify(estado))}catch(_){};aplicar()});
   config.querySelector('[data-fechar]').addEventListener('click',()=>config.hidden=true);
   config.addEventListener('keydown',e=>{if(e.key==='Escape')config.hidden=true});
-  painel.addEventListener('click',e=>{if(config.contains(e.target)||e.target.closest('#mrgMinutoBomMini'))return;e.preventDefault();e.stopPropagation();config.hidden=false;aplicar()},true);
+  painel.addEventListener('click',e=>{if(config.contains(e.target)||e.target.closest('#mrgMinutoBomMini')||e.target.closest('#mrgEliteNoNorte'))return;e.preventDefault();e.stopPropagation();config.hidden=false;aplicar()},true);
   mobile.addEventListener?.('change',()=>{ler();aplicar()});
   document.documentElement.classList.add('mrg-p3-norte-online-personalizar');aplicar();
   if(typeof mrgNorteRenderizar==='function')mrgNorteRenderizar();
