@@ -5216,7 +5216,7 @@ html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral .mrg-p3-rosas-sobrec
 html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral .mrg-p3-rosas-sobreconteudo .mrg-detalhe-rosa{grid-template-columns:26px 62px 18px minmax(0,1fr)!important;gap:4px!important;padding:8px 10px 8px 8px!important;min-width:0!important;box-sizing:border-box!important}
 html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral .mrg-p3-rosas-sobreconteudo .mrg-detalhe-rosa .mult{justify-self:end!important;white-space:nowrap!important}
 /* PC: 1K+ ocupa a coluna inteira ao lado do Aviator, sem invadir o jogo. */
-html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral.mrg-p3-milionarias-lateral{position:fixed!important;inset:var(--mrg-p3-milionarias-top) var(--mrg-p3-milionarias-right) var(--mrg-p3-milionarias-bottom) var(--mrg-p3-milionarias-left)!important;z-index:9500!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;min-height:0!important;max-height:none!important;margin:0!important;overflow:hidden!important}
+html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral.mrg-p3-milionarias-lateral{position:fixed!important;inset:var(--mrg-p3-milionarias-top) var(--mrg-p3-milionarias-right) var(--mrg-p3-milionarias-bottom) var(--mrg-p3-milionarias-left)!important;z-index:9500!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;min-height:0!important;max-height:none!important;margin:0!important;background:#030303!important;opacity:1!important;overflow:hidden!important}
 html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral.mrg-p3-milionarias-lateral #mrgP3DetalheLateralConteudo{display:grid!important;grid-template-columns:1fr!important;align-content:start!important;gap:3px!important;flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow:auto!important;padding-right:5px!important}
 html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral.mrg-p3-milionarias-lateral .mrg-milionaria-card{margin:2px 0!important;padding:5px!important;border-radius:7px!important}
 html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral.mrg-p3-milionarias-lateral .mrg-milionaria-card>div:first-child b{font-size:14px!important}
@@ -5237,8 +5237,8 @@ html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral.mrg-p3-milionarias-l
   function ajustarMilionarias(){
     const painel=document.getElementById('mrgP3DetalheLateral'),coluna=document.querySelector('#mrgPagina3 .p3-right-real');
     if(!painel?.classList.contains('mrg-p3-milionarias-lateral')||!coluna)return;
-    const r=coluna.getBoundingClientRect(),w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
-    const limites={left:Math.max(6,Math.round(r.left)),right:Math.max(6,Math.round(w-r.right)),top:Math.max(6,Math.round(r.top)),bottom:6};
+    const r=coluna.getBoundingClientRect();
+    const limites={left:Math.max(6,Math.round(r.left)),right:6,top:Math.max(6,Math.round(r.top)),bottom:6};
     for(const k of Object.keys(limites))painel.style.setProperty('--mrg-p3-milionarias-'+k,limites[k]+'px');
   }
   function ehPC(){return window.MRG_APP_SHELL?.platform!=='ANDROID'&&(!!window.MRG_APP_SHELL||document.documentElement.classList.contains('mrg-p3-host-aviator'))}
