@@ -1098,7 +1098,18 @@ function renderizarUsuarios(lista){
     return `<div class="usuario-card"><div class="nome">${n}</div><div class="linha"><b>E-mail:</b> ${e}</div><div class="linha"><b>Telefone:</b> ${t}</div><div class="linha"><b>Acesso:</b> ${badgeNivelAcesso(u)}</div>${extraFree}<div class="linha"><b>Financeiro:</b> ${badgeFinanceiro(st)}</div><div class="linha"><b>Último pagamento:</b> ${formatarDataBR(u.data_ultimo_pagamento)}</div><div class="linha"><b>Validade paga:</b> ${formatarDataBR(u.validade_fim)}</div><div class="linha"><b>Carência até:</b> ${formatarDataBR(u.carencia_ate)}</div><div class="linha"><b>PRO+ Mercado:</b> ${statusP4Usuario(u)}</div><div class="acoes"><button class="pequeno pago" onclick="abrirModalPago('${u.id}')">PAGO</button><button class="pequeno free" onclick="abrirModalFree('${u.id}')">FREE</button><button class="pequeno ${testeP4Vigente(u)?"bloquear":"hist"}" onclick="abrirTesteP4('${u.id}')">${testeP4Vigente(u)?"🔴 GERENCIAR / DESATIVAR TESTE P4":"🟢 ATIVAR TESTE P4"}</button>${(u.bloqueio_administrativo===true || String(u.nivel_acesso||"").toUpperCase()==="BLOQUEADO")
 ?`<button class="pequeno free" onclick="desbloquearUsuario('${u.id}')">DESBLOQUEAR</button>`
 :`<button class="pequeno bloquear" onclick="bloquearUsuario('${u.id}')">BLOQUEAR</button>`}${btnReativar}</div><div class="acoes"><button class="pequeno whats" onclick="abrirWhatsapp('${esc(t)}','${esc(n)}','${esc(e)}')">WHATSAPP</button><button class="pequeno cobranca" onclick="abrirCobranca('${u.id}','${esc(t)}','${esc(n)}','${esc(e)}')">COBRANÇA</button><button class="pequeno hist" onclick="abrirHistorico('${u.id}','${esc(n)}')">HISTÓRICO</button><button class="pequeno hist" id="mrgRecBtn-${u.id}" type="button" onclick="mrgRecuperarAssociado('${u.id}')">RECUPERAR SENHA</button></div></div>`;
-  }).join("");
+  }).join("")
+  Array.from($("listaUsuarios").querySelectorAll(".usuario-card")).forEach(card=>{
+    const bruto=card.innerText||"";
+    const u=(window.USUARIOS_CACHE||[]).find(x=>x.email&&bruto.includes(x.email));
+    const acoes=card.querySelector(".acoes");
+    if(!u||!acoes)return;
+    const b=document.createElement("button");
+    b.type="button";b.className="pequeno cobranca";b.textContent="♛ ELITE";b.dataset.elite="1";
+    b.addEventListener("click",()=>mrgEliteBotaoRapido(u.id));
+    acoes.appendChild(b);
+  });
+;
 }
 function toggleBusca(){const c=$("campoBusca");if(!c.style.display||c.style.display==="none"){c.style.display="block";c.focus()}else{c.value="";c.style.display="none";renderizarUsuarios(window.USUARIOS_CACHE)}}
 function filtrarUsuarios(){const q=$("campoBusca").value.toLowerCase().trim();let lista=window.USUARIOS_CACHE.filter(u=>categoriaUsuario(u)===window.CATEGORIA_USUARIO);if(q)lista=lista.filter(u=>[u.nome,u.email,u.telefone,statusFinanceiroReal(u)].some(v=>String(v||"").toLowerCase().includes(q)));renderizarUsuarios(lista)}
@@ -1496,6 +1507,15 @@ async function salvarMensagemPlataformaAdm(plataforma){
 }
 
 
+
+function mrgEliteBotaoRapido(id){
+  const escolha=window.prompt("Elite: 1 = fila 15 dias | 2 = teste | 3 = direto","1");
+  if(escolha===null)return;
+  if(String(escolha)==="1")return mrgEliteFila(id);
+  if(String(escolha)==="2")return mrgEliteTeste(id);
+  if(String(escolha)==="3")return mrgEliteDireto(id);
+  alert("Escolha 1, 2 ou 3.");
+}
 // CALCULADORA MILIONÁRIA ELITE — controle exclusivo do administrador.
 async function mrgEliteCarregar(){
   const lista=$("eliteLista"),cap=$("eliteCapacidade");
