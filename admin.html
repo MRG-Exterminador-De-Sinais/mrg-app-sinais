@@ -1536,7 +1536,8 @@ async function mrgEliteCarregar(){
       return '<div class="usuario-card"><div class="nome">'+nome+'</div><div class="linha">'+meta+'</div><div class="acoes">'
        +'<button class="pequeno pago" onclick="mrgEliteFila(\''+u.usuario_id+'\')">FILA 15 DIAS</button>'
        +'<button class="pequeno free" onclick="mrgEliteTeste(\''+u.usuario_id+'\')">TESTE</button>'
-       +'<button class="pequeno hist" onclick="mrgEliteDireto(\''+u.usuario_id+'\')">DIRETO</button></div></div>';
+       +'<button class="pequeno hist" onclick="mrgEliteDireto(\''+u.usuario_id+'\')">DIRETO</button>'
+       +'<button class="pequeno erro" onclick="mrgEliteDesativar(\''+u.usuario_id+'\')">DESATIVAR ELITE</button></div></div>';
     }).join("")||'<div class="vazio">Nenhum PRO ativo localizado.</div>';
   }catch(e){lista.innerHTML='<span class="erro">'+escHtml(e.message||e)+'</span>'}
 }
@@ -1562,6 +1563,15 @@ async function mrgEliteDireto(id){
   if(dias!==null&&(!Number.isInteger(dias)||dias<1))return;
   const{error}=await db.rpc("mrg_elite_liberar_direto",{p_usuario_id:id,p_tipo:"DIRETO",p_dias:dias,p_observacao_admin:dias?"Acesso Elite direto de "+dias+" dias":"Acompanhamento Elite direto sem limite"});
   if(error){alert(error.message);return} await mrgEliteCarregar();
+}
+async function mrgEliteDesativar(id){
+  const motivo=prompt("Desativar Elite imediatamente?\nCancela fila e revoga teste/direto, sem apagar o histórico.\nMotivo (opcional):","");
+  if(motivo===null)return;
+  if(!confirm("Confirmar DESATIVAÇÃO do Elite deste usuário?"))return;
+  const{error}=await db.rpc("mrg_elite_desativar_usuario",{p_usuario_id:id,p_observacao_admin:motivo.trim()||"Desativado pelo administrador"});
+  if(error){alert(error.message);return}
+  alert("Elite desativado para este usuário.");
+  await mrgEliteCarregar();
 }
 
 // MRG ADM 3.0 - LISTAS FUTURAS / AVIATOR 1WIN
