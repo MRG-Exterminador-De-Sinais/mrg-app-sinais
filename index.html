@@ -40,6 +40,8 @@
     .mrg-modal-extra{position:fixed;inset:0;z-index:1000000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:18px}
     /* Modal 1K+: margem vertical externa; laterais permanecem no padrão. */
     #mrgModalMilionarias{padding-top:calc(37px + env(safe-area-inset-top, 0px));padding-bottom:calc(37px + env(safe-area-inset-bottom, 0px))}
+    /* Somente layout online servido dentro do Android: respiro preto vertical no modal 1K+. */
+    html.mrg-p3-android-native #mrgModalMilionarias .mrg-modal-extra-caixa{padding-top:42px;padding-bottom:42px}
     .mrg-modal-extra.escondido{display:none!important}
     .mrg-modal-extra-caixa{width:min(96vw,820px);max-height:90vh;background:#080808;border:2px solid rgba(165,76,255,.72);border-radius:18px;padding:14px;box-shadow:0 0 34px rgba(165,76,255,.20);display:flex;flex-direction:column;gap:10px}
     .mrg-modal-extra-caixa.rosa{border-color:rgba(255,80,190,.78);box-shadow:0 0 34px rgba(255,80,190,.16)}
@@ -5448,6 +5450,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   const host=window.MRG_APP_SHELL;
   if(!host||host.platform!=="ANDROID"||host.isNative!==true||host.contractVersion!==4||typeof host.setOverlay!=="function"||typeof host.getMetrics!=="function")return;
   const root=document.documentElement,$=id=>document.getElementById(id),authorized=()=>root.classList.contains("mrg-p3-autorizada");
+  root.classList.add("mrg-p3-android-native");
   const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x};
   const btn=(txt,fn,cls)=>{const x=el("button",cls,txt);x.type="button";x.addEventListener("click",fn);return x};
   const set=(x,t)=>{t=String(t??"—");if(x.textContent!==t)x.textContent=t};
