@@ -577,7 +577,7 @@ function badgeLiberado(v){return v?"<span class='badge liberado'>LIBERADO</span>
 function badgeFinanceiro(st){if(st==="PAGO")return"<span class='badge financeiro-pago'>PAGO</span>";if(st==="FREE")return"<span class='badge financeiro-free'>FREE</span>";if(st==="ATRASADO")return"<span class='badge financeiro-atrasado'>CARÊNCIA</span>";if(st==="BLOQUEADO")return"<span class='badge bloqueado'>BLOQUEADO</span>";return"<span class='badge financeiro-pendente'>PENDENTE</span>"}
 
 function mostrarSecaoAdm(nome){
-  ["Resumo","Clientes","Financeiro","Avisos","Conteudos","Contato","Operacional","ListasFuturas"].forEach(n=>{
+  ["Resumo","Clientes","Elite","Financeiro","Avisos","Conteudos","Contato","Operacional","ListasFuturas"].forEach(n=>{
     const sec=$("secao"+n),btn=$("menu"+n);
     if(sec)sec.classList.toggle("escondido",n.toLowerCase()!==nome);
     if(btn)btn.classList.toggle("ativo",n.toLowerCase()===nome);
@@ -586,6 +586,7 @@ function mostrarSecaoAdm(nome){
   if(nome==="contato"){carregarContatoAdm();}
   if(nome==="operacional"){carregarPlataformasAdm();}
   if(nome==="listasfuturas"){carregarListaFuturaAdm(false);}
+  if(nome==="elite"){mrgEliteCarregar();}
 }
 
 function categoriaUsuario(u){
