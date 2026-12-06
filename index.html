@@ -5901,7 +5901,12 @@ html.mrg-a5-p3 #mrgA5Panel .a5-candle b{display:block;max-width:100%;min-width:0
   function criar(host){
     let box=document.getElementById('mrgEliteNoNorte');if(box&&box.parentElement===host)return box;if(box)box.remove();
     box=document.createElement('section');box.id='mrgEliteNoNorte';box.className='mrg-elite-norte';box.innerHTML='<button type="button" class="mrg-elite-resumo" aria-expanded="false"><span class="mrg-elite-marca">1K</span><span class="mrg-elite-horario">Aguardando cálculo</span><span class="mrg-elite-status">ELITE</span><span class="mrg-elite-seta">⌄</span></button><button type="button" class="mrg-elite-reativar">MOSTRAR 1K</button><div class="mrg-elite-detalhes"></div>';host.appendChild(box);
-    const resumo=box.querySelector('.mrg-elite-resumo');resumo.onclick=()=>{box.classList.toggle('aberto');resumo.setAttribute('aria-expanded',box.classList.contains('aberto')?'true':'false')};box.querySelector('.mrg-elite-reativar').onclick=()=>{box.classList.remove('oculto');visivel(true)};return box;
+    const resumo=box.querySelector('.mrg-elite-resumo');
+    const parar=e=>{e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation()};
+    ['pointerdown','mousedown','touchstart'].forEach(tipo=>box.addEventListener(tipo,e=>e.stopPropagation(),{passive:true}));
+    box.addEventListener('click',e=>e.stopPropagation());
+    resumo.onclick=e=>{parar(e);box.classList.toggle('aberto');resumo.setAttribute('aria-expanded',box.classList.contains('aberto')?'true':'false')};
+    box.querySelector('.mrg-elite-reativar').onclick=e=>{parar(e);box.classList.remove('oculto');visivel(true)};return box;
   }
   function render(box,p,j,h){
     if(!p?.possui_acesso){box.remove();return}box.classList.toggle('oculto',oculto());const resumo=box.querySelector('.mrg-elite-resumo'),det=box.querySelector('.mrg-elite-detalhes');
