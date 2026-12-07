@@ -5544,7 +5544,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   northHead.append(nh);track.append(fill);nr.append(np,ns,track);norte.append(northHead,metrics,nr);
   const shortcuts=el("div","a5-actions"),clock=el("div","a5-clock"),rosas=btn("",openRoses),rosasCount=el("b","a5-rosas-count","—"),minuto=btn("Minuto bom",()=>window.mrgAbrirMinutoBom());rosas.classList.add("a5-rosas");rosas.append(el("span","","🌹 Por hora"),rosasCount);rosas.setAttribute("aria-label","Rosas por hora: abrir histórico de 24 horas");minuto.classList.add("a5-minuto");shortcuts.classList.add("a5-shortcuts");
   const actions=el("div","a5-actions"),history=btn("Hist. sinais",()=>openInfo("Histórico dos sinais","resumoFechados","historicoRecente")),projecoes=btn("Projeções",()=>window.mrgAbrirProjecoes()),config=btn("⚙ Ajustes",()=>settings(false));shortcuts.append(projecoes,rosas,minuto);actions.classList.add("a5-actions-clock");actions.append(history,clock,config);
-  const legal=el("div","a5-legal"),legalText=el("span","a5-legal-text","18+ · APOSTA NÃO É INVESTIMENTO · JOGUE COM RESPONSABILIDADE"),hist24=btn("▼ HIST. 24H",openHistory,"a5-history-link");hist24.setAttribute("aria-label","Abrir histórico completo de 24 horas");legal.append(legalText,hist24);
+  const legal=el("div","a5-legal"),legalText=el("span","a5-legal-text","18+ · APOSTA NÃO É INVESTIMENTO · JOGUE COM RESPONSABILIDADE"),hist24=btn("▼ HIST. 24H",openHistory,"a5-history-link");hist24.setAttribute("aria-label","Abrir histórico completo de 24 horas");northHead.append(legalText);legal.append(hist24);
   const maint=el("div","a5-maint");maint.hidden=true;
   const candles=el("div","a5-candles");candles.tabIndex=0;candles.setAttribute("role","button");candles.setAttribute("aria-label","Últimas velas. Deslize para ver anteriores ou toque para abrir o histórico 24 horas");
   let gesture=null,blockTapUntil=0;
@@ -5833,6 +5833,9 @@ html.mrg-a5-p3 #mrgA5Panel .a5-entry{font-size:8.8px!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="1"] .a5-metric b,html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="2"] .a5-metric b,html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="3"] .a5-metric b{font-size:10.4px!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock .a5-clock{font-size:14.5px!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-legal-text{font-size:clamp(5px,1.65vw,6.5px)!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-north-head .a5-nhead{flex:0 0 auto;white-space:nowrap;width:auto}
+html.mrg-a5-p3 #mrgA5Panel .a5-north-head .a5-legal-text{flex:1 1 0;min-width:0;text-align:right;white-space:normal;overflow:visible;text-overflow:clip;line-height:1;overflow-wrap:normal}
+html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-legal{justify-content:flex-end}
 html.mrg-a5-p3.mrg-p3-portal.mrg-p3-host-aviator #mrgModalAoVivo:not(.escondido),html.mrg-a5-p3.mrg-p3-portal.mrg-p3-host-aviator #mrgModalRosas:not(.escondido),html.mrg-a5-p3.mrg-p3-portal.mrg-p3-host-aviator #mrgModalRosasDetalhes:not(.escondido){display:flex!important;position:fixed!important;inset:0!important;z-index:1000000!important;pointer-events:auto!important}
 html.mrg-a5-p3.mrg-p3-portal.mrg-p3-host-aviator #mrgModalRosasDetalhes:not(.escondido){z-index:1000002!important}
 html.mrg-a5-p3 #mrgModalRosas .mrg-lista-extra,html.mrg-a5-p3 #mrgModalRosasDetalhes .mrg-lista-extra,html.mrg-a5-p3 #mrgModalAoVivo .mrg-lista-extra{flex:1 1 auto;min-height:0;overflow-y:auto!important;overflow-x:hidden!important;max-height:none!important}
@@ -5891,12 +5894,12 @@ html.mrg-a5-p3 #mrgA5Panel .a5-candle b{display:block;max-width:100%;min-width:0
 @media(max-width:680px){.mrg-elite-resumo{min-height:34px;padding:6px 8px;gap:6px}.mrg-elite-status{display:none}.mrg-elite-faixas{grid-template-columns:1fr}.mrg-elite-detalhes{padding:8px}.a5-norte .mrg-elite-norte{margin-top:6px}.a5-norte .mrg-elite-resumo{font-size:12px}}
 
 /* Somente a barra Elite Android muda de posição. Os outros controles mantêm o layout. */
-html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock.mrg-elite-barra{grid-template-columns:minmax(0,1.65fr) minmax(0,1.15fr) minmax(0,.72fr) minmax(0,.72fr)!important;grid-auto-flow:row;align-items:stretch;min-width:0}
+html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock.mrg-elite-barra{grid-template-columns:minmax(0,1.79fr) minmax(0,1.15fr) minmax(0,.65fr) minmax(0,.65fr)!important;grid-auto-flow:row;align-items:stretch;min-width:0}
 html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock.mrg-elite-barra:has(.a5-clock[hidden]){grid-template-columns:minmax(0,1.65fr) minmax(0,.72fr) minmax(0,.72fr)!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock.mrg-elite-barra .a5-clock{font-size:13.34px!important;white-space:nowrap;min-width:0;letter-spacing:0}
 html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock.mrg-elite-barra>button{font-size:8px!important;white-space:nowrap;min-width:0;padding:0 2px!important}
-html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra #mrgEliteNoNorte{grid-column:auto;min-width:0;min-height:0;margin:0!important;display:flex;align-items:stretch}
-html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-resumo{height:100%;min-height:0;padding:0 3px!important;gap:3px;border-radius:3px;font-size:9px!important;line-height:1;overflow:hidden}
+html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra #mrgEliteNoNorte{grid-column:auto;min-width:0;min-height:0;width:100%!important;max-width:none!important;box-sizing:border-box;justify-self:stretch;margin:0!important;padding:0!important;display:flex;align-items:stretch}
+html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-resumo{height:100%;width:100%!important;max-width:none!important;flex:1 1 0;box-sizing:border-box;min-width:0;min-height:0;padding:0 3px!important;gap:3px;border-radius:3px;font-size:9px!important;line-height:1;overflow:hidden}
 html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-horario{font-size:8px;min-width:0}
 html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-status,html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-seta{display:none}
 html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-reativar{width:100%;padding:0 2px;font-size:9px}
