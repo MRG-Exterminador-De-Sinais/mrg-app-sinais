@@ -1501,6 +1501,7 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
 <div id="mrgModalAoVivo" class="mrg-modal-extra escondido" onclick="mrgFecharAoVivo()"><div id="mrgCaixaAoVivo" class="mrg-modal-extra-caixa" onclick="event.stopPropagation()"><div class="mrg-modal-extra-topo"><span id="mrgTituloAoVivo">RESULTADOS AO VIVO</span><button type="button" onclick="mrgFecharAoVivo()">FECHAR</button></div><div class="mrg-modal-sub">Últimas 20 entradas finalizadas</div><div id="mrgConteudoAoVivo" class="mrg-lista-extra"><div class="mrg-vazio-extra">Carregando resultados...</div></div></div></div>
 <div id="mrgModalRosas" class="mrg-modal-extra escondido" onclick="mrgFecharRosas()"><div class="mrg-modal-extra-caixa rosa" onclick="event.stopPropagation()"><div class="mrg-modal-extra-topo"><span>🌹 ROSAS POR HORA</span><button type="button" onclick="mrgFecharRosas()">FECHAR</button></div><div class="mrg-modal-sub">Clique em um horário para ver as rosas daquela hora</div><div id="mrgConteudoRosas" class="mrg-lista-extra"><div class="mrg-vazio-extra">Aguardando contagem...</div></div></div></div><div id="mrgModalMilionarias" class="mrg-modal-extra escondido" onclick="mrgFecharMilionarias()"><div class="mrg-modal-extra-caixa rosa" style="width:96vw;max-width:760px" onclick="event.stopPropagation()"><div class="mrg-modal-extra-topo"><span>🏆 ÚLTIMAS 10 MILIONÁRIAS 1K+</span><button type="button" onclick="mrgFecharMilionarias()">FECHAR</button></div><div class="mrg-modal-sub">Velas acima de 999x, guardadas mesmo após saírem das últimas 24h. Cada item mostra as 3 rosas anteriores.</div><div id="mrgConteudoMilionarias" class="mrg-lista-extra"><div class="mrg-vazio-extra">Carregando histórico...</div></div></div></div>
 <div id="mrgModalRosasDetalhes" class="mrg-modal-extra escondido" onclick="mrgFecharDetalhesRosas()"><div class="mrg-modal-extra-caixa rosa" onclick="event.stopPropagation()"><div class="mrg-modal-extra-topo"><span id="mrgTituloDetalhesRosas">🌹 DETALHES DAS ROSAS</span><button type="button" onclick="mrgFecharDetalhesRosas()">VOLTAR</button></div><div id="mrgConteudoDetalhesRosas" class="mrg-lista-extra"><div class="mrg-vazio-extra">Carregando detalhes...</div></div></div></div>
+<div id="mrgModalElite" class="mrg-modal-extra escondido" role="dialog" aria-modal="true" aria-label="1K Elite"><div class="mrg-modal-extra-caixa"><div class="mrg-modal-extra-topo"><span>1K · CÁLCULO ELITE</span><button type="button" onclick="window.mrgFecharElite()">FECHAR</button></div><div id="mrgEliteConteudo" class="mrg-elite-detalhes" aria-live="polite"></div></div></div>
 <div id="mrgModalMinutoBom" class="mrg-modal-extra escondido" onclick="mrgFecharMinutoBom()"><div class="mrg-modal-extra-caixa rosa" onclick="event.stopPropagation()"><div class="mrg-modal-extra-topo"><span>🌹 MINUTOS MAIS FAVORÁVEIS</span><button type="button" onclick="mrgFecharMinutoBom()">FECHAR</button></div><div class="mrg-modal-sub">Ranking calculado com uma amostra de 10 rosas recentes, seguindo a mesma regra da Lista Online.</div><div id="mrgConteudoMinutoBom" class="mrg-ranking-minutos"><div class="mrg-vazio-extra">Aguardando velas rosas...</div></div></div></div>
 
 
@@ -5563,7 +5564,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   frame.append(compactMain,legal,candles);
   panel.append(nav,maint,signals,stats,frame);
   let moved=null,placeholder=null,mode="",infoIds=[],openSent=false,queued=false;
-  const modalIds=["mrgModalProjecoes","mrgModalAoVivo","mrgModalRosas","mrgModalRosasDetalhes","mrgModalMinutoBom","mrgAvisoOverlay"];
+  const modalIds=["mrgModalProjecoes","mrgModalAoVivo","mrgModalRosas","mrgModalRosasDetalhes","mrgModalMinutoBom","mrgModalElite","mrgAvisoOverlay"];
   const shown=id=>{const x=$(id);return !!x&&!x.hidden&&!x.classList.contains("escondido")&&getComputedStyle(x).display!=="none"};
   function overlay(){
     const open=authorized()&&(!dialog.hidden||modalIds.some(shown));
@@ -5645,6 +5646,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     if(shown("mrgModalRosasDetalhes"))window.mrgFecharDetalhesRosas();
     else if(shown("mrgModalAoVivo"))window.mrgFecharAoVivo();
     else if(shown("mrgModalProjecoes"))window.mrgFecharProjecoes();
+    else if(shown("mrgModalElite"))window.mrgFecharElite();
     else if(shown("mrgModalMinutoBom"))window.mrgFecharMinutoBom();
     else if(shown("mrgModalRosas"))window.mrgFecharRosas();
     else if(shown("mrgAvisoOverlay"))return;
@@ -5879,7 +5881,7 @@ html.mrg-a5-p3 #mrgA5Panel .a5-candle b{display:block;max-width:100%;min-width:0
 })();
 </script>
 <style id="mrg-elite-p3-v2">
-/* Elite integrado ao Norte: nunca usa posição fixa nem modal. */
+/* Elite: resumo compacto; detalhes em modal com o mesmo mecanismo do Minuto Bom. */
 .mrg-elite-norte{grid-column:1/-1;display:block;position:static!important;margin:8px 0 0;min-width:0;color:#f7f7f7;font-family:inherit}
 .mrg-elite-norte[hidden]{display:none!important}.mrg-elite-resumo{width:100%;min-height:38px;display:flex;align-items:center;gap:9px;text-align:left;border:1px solid #d9a82f;border-radius:8px;background:linear-gradient(90deg,#1c1608,#101316);color:#fff;padding:7px 10px;cursor:pointer;font:inherit}
 .mrg-elite-resumo:hover{border-color:#ffe18a}.mrg-elite-marca{color:#ffe18a;font-weight:900;letter-spacing:.4px;white-space:nowrap}.mrg-elite-horario{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrg-elite-status{margin-left:auto;color:#c8d3df;font-size:11px;white-space:nowrap}.mrg-elite-seta{color:#ffe18a;font-weight:900}
@@ -5887,6 +5889,19 @@ html.mrg-a5-p3 #mrgA5Panel .a5-candle b{display:block;max-width:100%;min-width:0
 .mrg-elite-faixas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mrg-elite-faixa,.mrg-elite-registro{border:1px solid #303944;border-radius:6px;background:#10151b;padding:7px;font-size:12px}.mrg-elite-faixa small{display:block;color:#aab6c1;margin-bottom:2px}.mrg-elite-historico-titulo{display:flex;justify-content:space-between;gap:8px;margin:10px 0 5px;color:#cbd7e4;font-size:12px}.mrg-elite-registro{margin-top:5px;color:#cbd7e4}.mrg-elite-registro b{color:#fff}.mrg-elite-aviso{margin:8px 0 0;color:#aeb9c5;font-size:11px;line-height:1.35}
 .mrg-elite-reativar{display:none;position:static!important;border:1px solid #d9a82f;border-radius:6px;background:#1c1608;color:#ffe18a;padding:4px 7px;font:700 11px inherit;cursor:pointer}.mrg-elite-norte.oculto .mrg-elite-resumo,.mrg-elite-norte.oculto .mrg-elite-detalhes{display:none}.mrg-elite-norte.oculto .mrg-elite-reativar{display:inline-block}
 @media(max-width:680px){.mrg-elite-resumo{min-height:34px;padding:6px 8px;gap:6px}.mrg-elite-status{display:none}.mrg-elite-faixas{grid-template-columns:1fr}.mrg-elite-detalhes{padding:8px}.a5-norte .mrg-elite-norte{margin-top:6px}.a5-norte .mrg-elite-resumo{font-size:12px}}
+
+/* Somente a barra Elite Android muda de posição. Os outros controles mantêm o layout. */
+html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock.mrg-elite-barra{grid-template-columns:minmax(0,1.65fr) minmax(0,1.15fr) minmax(0,.72fr) minmax(0,.72fr)!important;grid-auto-flow:row;align-items:stretch;min-width:0}
+html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock.mrg-elite-barra:has(.a5-clock[hidden]){grid-template-columns:minmax(0,1.65fr) minmax(0,.72fr) minmax(0,.72fr)!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock.mrg-elite-barra .a5-clock{font-size:13.34px!important;white-space:nowrap;min-width:0;letter-spacing:0}
+html.mrg-a5-p3 #mrgA5Panel .a5-actions-clock.mrg-elite-barra>button{font-size:8px!important;white-space:nowrap;min-width:0;padding:0 2px!important}
+html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra #mrgEliteNoNorte{grid-column:auto;min-width:0;min-height:0;margin:0!important;display:flex;align-items:stretch}
+html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-resumo{height:100%;min-height:0;padding:0 3px!important;gap:3px;border-radius:3px;font-size:9px!important;line-height:1;overflow:hidden}
+html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-horario{font-size:8px;min-width:0}
+html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-status,html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-seta{display:none}
+html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-reativar{width:100%;padding:0 2px;font-size:9px}
+#mrgModalElite>.mrg-modal-extra-caixa{box-sizing:border-box;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:auto!important;border-color:#d9a82f;background:#0c1015;color:#eee}
+#mrgModalElite #mrgEliteConteudo{display:block!important;flex:1 1 auto;min-height:0;margin:0;overflow-y:auto}
 </style>
 <script id="mrg-elite-p3-v2-script">
 (function(){
@@ -5899,26 +5914,45 @@ html.mrg-a5-p3 #mrgA5Panel .a5-candle b{display:block;max-width:100%;min-width:0
   const faixaDetalhada=(a,b)=>a&&b?datahora(a)+' até '+datahora(b)+' · horário de Brasília':'Aguardando cálculo';
   const oculto=()=>{try{return localStorage.getItem(KEY)==='0'}catch(_){return false}};
   const visivel=v=>{try{localStorage.setItem(KEY,v?'1':'0')}catch(_){}};
-  const norte=()=>document.querySelector('.a5-norte')||document.querySelector('.mrg-norte.p3-norte-horizontal')||document.querySelector('.mrg-norte');
+  const barra=()=>document.querySelector('#mrgA5Panel .a5-actions-clock');
+  const norte=()=>barra()||document.querySelector('.mrg-norte.p3-norte-horizontal')||document.querySelector('.mrg-norte');
+  const modal=()=>document.getElementById('mrgModalElite');
+  const conteudo=()=>document.getElementById('mrgEliteConteudo');
+  window.mrgFecharElite=()=>{modal()?.classList.add('escondido');document.querySelector('#mrgEliteNoNorte .mrg-elite-resumo')?.setAttribute('aria-expanded','false')};
+  function removerElite(){
+    window.mrgFecharElite();if(conteudo())conteudo().replaceChildren();
+    document.getElementById('mrgEliteNoNorte')?.remove();
+    const row=barra();if(!row?.classList.contains('mrg-elite-barra'))return;
+    const clock=row.querySelector('.a5-clock'),buttons=Array.from(row.querySelectorAll(':scope > button'));
+    row.classList.remove('mrg-elite-barra');if(clock&&buttons.length===2)row.insertBefore(clock,buttons[1]);
+    const shortcuts=row.parentElement?.querySelector('.a5-shortcuts');if(shortcuts)shortcuts.after(row);
+  }
+  function posicionar(host,box){
+    if(!host.classList.contains('a5-actions-clock'))return;
+    const clock=host.querySelector('.a5-clock'),buttons=Array.from(host.querySelectorAll(':scope > button'));
+    if(!clock||buttons.length!==2)return;
+    host.classList.add('mrg-elite-barra');host.prepend(box,clock);
+    const shortcuts=host.parentElement?.querySelector('.a5-shortcuts');if(shortcuts&&host.nextElementSibling!==shortcuts)shortcuts.before(host);
+  }
   function criar(host){
     let box=document.getElementById('mrgEliteNoNorte');if(box&&box.parentElement===host)return box;if(box)box.remove();
-    box=document.createElement('section');box.id='mrgEliteNoNorte';box.className='mrg-elite-norte';box.innerHTML='<button type="button" class="mrg-elite-resumo" aria-expanded="false"><span class="mrg-elite-marca">1K</span><span class="mrg-elite-horario">Aguardando cálculo</span><span class="mrg-elite-status">ELITE</span><span class="mrg-elite-seta">⌄</span></button><button type="button" class="mrg-elite-reativar">MOSTRAR 1K</button><div class="mrg-elite-detalhes"></div>';host.appendChild(box);
+    box=document.createElement('section');box.id='mrgEliteNoNorte';box.className='mrg-elite-norte';box.innerHTML='<button type="button" class="mrg-elite-resumo" aria-expanded="false"><span class="mrg-elite-marca">1K</span><span class="mrg-elite-horario">Aguardando cálculo</span><span class="mrg-elite-status">ELITE</span><span class="mrg-elite-seta">⌄</span></button><button type="button" class="mrg-elite-reativar">MOSTRAR 1K</button>';host.appendChild(box);posicionar(host,box);
     const resumo=box.querySelector('.mrg-elite-resumo');
     const parar=e=>{e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation()};
     ['pointerdown','mousedown','touchstart'].forEach(tipo=>box.addEventListener(tipo,e=>e.stopPropagation(),{passive:true}));
     box.addEventListener('click',e=>e.stopPropagation());
-    resumo.onclick=e=>{parar(e);box.classList.toggle('aberto');resumo.setAttribute('aria-expanded',box.classList.contains('aberto')?'true':'false')};
+    resumo.onclick=e=>{parar(e);if(!modal()?.classList.contains('escondido')){window.mrgFecharElite();return}modal()?.classList.remove('escondido');resumo.setAttribute('aria-expanded','true')};
     box.querySelector('.mrg-elite-reativar').onclick=e=>{parar(e);box.classList.remove('oculto');visivel(true)};return box;
   }
   function render(box,p,j,h){
-    if(!p?.possui_acesso){box.remove();return}box.classList.toggle('oculto',oculto());const resumo=box.querySelector('.mrg-elite-resumo'),det=box.querySelector('.mrg-elite-detalhes');
+    if(!p?.possui_acesso){removerElite();return}box.classList.toggle('oculto',oculto());const resumo=box.querySelector('.mrg-elite-resumo'),det=conteudo();if(!det)return;
     const ini=j?.inicio_extensa||j?.inicio_ampliada||j?.inicio_restrita,fim=j?.fim_extensa||j?.fim_ampliada||j?.fim_restrita;resumo.querySelector('.mrg-elite-horario').textContent=ini&&fim?faixa([ini,fim]):'Aguardando próxima janela';resumo.querySelector('.mrg-elite-status').textContent=j?.status?String(j.status).replaceAll('_',' '):'ELITE';
     const lista=Array.isArray(h)?h:[],confirmados=lista.filter(x=>{const t=String(x.situacao||'').toUpperCase();return t.includes('CONFIRM')||t.includes('REGISTRADO')}).length,abaixo=lista.filter(x=>String(x.situacao||'').toUpperCase().includes('ABAIX')).length;
     const faixas=j?'<div class="mrg-elite-faixas"><div class="mrg-elite-faixa"><small>FAIXA PRINCIPAL</small><b>'+faixaDetalhada(j.inicio_restrita,j.fim_restrita)+'</b></div><div class="mrg-elite-faixa"><small>FAIXA AMPLIADA</small><b>'+faixaDetalhada(j.inicio_ampliada,j.fim_ampliada)+'</b></div><div class="mrg-elite-faixa"><small>FAIXA EXTENSA</small><b>'+faixaDetalhada(j.inicio_extensa,j.fim_extensa)+'</b></div></div>':'<div class="mrg-elite-faixa">Sem janela calculada no momento. A próxima leitura será exibida aqui.</div>';
     const regs=lista.length?lista.slice(0,10).map(x=>'<div class="mrg-elite-registro"><b>'+datahora(x.inicio_exibido)+' – '+datahora(x.fim_exibido)+'</b><br>'+esc(x.situacao)+' · '+Number(x.maior_multiplicador||0).toLocaleString('pt-BR',{maximumFractionDigits:2})+'x</div>').join(''):'<div class="mrg-elite-registro">Ainda não há registros concluídos.</div>';
-    det.innerHTML='<div class="mrg-elite-detalhes-top"><b>1K · CÁLCULO ELITE</b><label class="mrg-elite-opcao"><input type="checkbox" checked> Mostrar no Norte</label></div>'+faixas+'<div class="mrg-elite-historico-titulo"><span>ÚLTIMOS REGISTROS</span><span>'+confirmados+' confirmados · '+abaixo+' abaixo</span></div>'+regs+'<p class="mrg-elite-aviso">Leitura estatística proprietária. Eventos altos podem não ocorrer dentro da faixa. Não há garantia de resultado.</p>';det.querySelector('input').onchange=e=>{if(!e.target.checked){box.classList.remove('aberto');box.classList.add('oculto');visivel(false)}};
+    det.innerHTML='<div class="mrg-elite-detalhes-top"><b>1K · CÁLCULO ELITE</b><label class="mrg-elite-opcao"><input type="checkbox" checked> Mostrar no Norte</label></div>'+faixas+'<div class="mrg-elite-historico-titulo"><span>ÚLTIMOS REGISTROS</span><span>'+confirmados+' confirmados · '+abaixo+' abaixo</span></div>'+regs+'<p class="mrg-elite-aviso">Leitura estatística proprietária. Eventos altos podem não ocorrer dentro da faixa. Não há garantia de resultado.</p>';det.querySelector('input').onchange=e=>{if(!e.target.checked){window.mrgFecharElite();box.classList.add('oculto');visivel(false)}};
   }
-  async function atualizar(){const host=norte();if(!host||typeof db==='undefined')return;try{const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual'),db.rpc('mrg_elite_historico_publico')]);if(a.error||b.error||c.error)return;const p=Array.isArray(a.data)?a.data[0]:a.data;if(!p?.possui_acesso){document.getElementById('mrgEliteNoNorte')?.remove();return}render(criar(host),p,Array.isArray(b.data)?b.data[0]:b.data,c.data)}catch(_){}}
+  async function atualizar(){const host=norte();if(!host||typeof db==='undefined')return;try{const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual'),db.rpc('mrg_elite_historico_publico')]);if(a.error||b.error||c.error)return;const p=Array.isArray(a.data)?a.data[0]:a.data;if(!p?.possui_acesso){removerElite();return}render(criar(host),p,Array.isArray(b.data)?b.data[0]:b.data,c.data)}catch(_){}}
   const obs=new MutationObserver(()=>{if(!document.getElementById('mrgEliteNoNorte'))atualizar()});obs.observe(document.documentElement,{childList:true,subtree:true});setTimeout(atualizar,900);setTimeout(atualizar,2800);setInterval(atualizar,60000);
 })();
 </script>
