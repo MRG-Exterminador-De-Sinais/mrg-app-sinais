@@ -5905,6 +5905,11 @@ html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-status,html.mrg-a5-p3 #mr
 html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-reativar{width:100%;padding:0 2px;font-size:9px}
 #mrgModalElite>.mrg-modal-extra-caixa{box-sizing:border-box;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:auto!important;border-color:#d9a82f;background:#0c1015;color:#eee}
 #mrgModalElite #mrgEliteConteudo{display:block!important;flex:1 1 auto;min-height:0;margin:0;overflow-y:auto}
+/* Lista Online: respeita a barra de estado e os controles do iOS. */
+html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite:not(.escondido){box-sizing:border-box!important;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))!important;pointer-events:auto!important}
+html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite .mrg-modal-extra-topo{flex:0 0 auto;position:relative;z-index:2;pointer-events:auto!important}
+html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite .mrg-modal-extra-topo button{flex:0 0 auto;min-height:44px;min-width:74px;touch-action:manipulation;pointer-events:auto!important}
+@media(max-width:680px){html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite:not(.escondido){padding-top:max(48px,calc(env(safe-area-inset-top,0px) + 8px))!important}}
 </style>
 <script id="mrg-elite-p3-v2-script">
 (function(){
@@ -5922,6 +5927,12 @@ html.mrg-a5-p3 #mrgA5Panel .mrg-elite-barra .mrg-elite-reativar{width:100%;paddi
   const modal=()=>document.getElementById('mrgModalElite');
   const conteudo=()=>document.getElementById('mrgEliteConteudo');
   window.mrgFecharElite=()=>{modal()?.classList.add('escondido');document.querySelector('#mrgEliteNoNorte .mrg-elite-resumo')?.setAttribute('aria-expanded','false')};
+  modal()?.addEventListener('click',e=>{
+    const root=document.documentElement;
+    if(!root.classList.contains('mrg-p3-portal')||root.classList.contains('mrg-p3-host-aviator')||root.classList.contains('mrg-a5-p3'))return;
+    if(!e.target.closest('.mrg-modal-extra-topo button'))return;
+    e.preventDefault();e.stopPropagation();window.mrgFecharElite();
+  },true);
   function removerElite(){
     window.mrgFecharElite();if(conteudo())conteudo().replaceChildren();
     document.getElementById('mrgEliteNoNorte')?.remove();
