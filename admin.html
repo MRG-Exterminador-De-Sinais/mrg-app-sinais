@@ -1673,7 +1673,7 @@ function renderListaFuturaAdm(){
   if(e.status==="ACOMPANHANDO"){
     estado.innerText="ACOMPANHANDO";
     det.innerText=`Lista #${e.numero_dia!=null?String(e.numero_dia).padStart(2,"0"):"-"} · ${Number(e.sinais_resolvidos||0)}/${Number(e.sinais_total||10)} horários concluídos${e.criada_em?" · copiada em "+listaFuturaFormatarData(e.criada_em):""}`;
-    btn.innerText="ABORTAR E COPIAR PARCIAL";btn.className="bloquear";btn.disabled=window.LISTA_FUTURA_OCUPADO;
+    btn.innerText="ABORTAR LISTA";btn.className="bloquear";btn.disabled=window.LISTA_FUTURA_OCUPADO;
   }else if(e.status==="RESULTADO_PRONTO"){
     estado.innerText="RESULTADO PRONTO";
     det.innerText=`Lista #${e.numero_dia!=null?String(e.numero_dia).padStart(2,"0"):"-"} concluída${e.concluida_em?" em "+listaFuturaFormatarData(e.concluida_em):""}`;
@@ -1798,12 +1798,8 @@ async function acaoListaFuturaAdm(){
       const{data,error}=await db.rpc("admin_mrg_abortar_lista_futura",{p_lista_id:listaId});
       if(error)throw error;
       if(!data?.ok)throw new Error("O acompanhamento não pôde ser abortado.");
-      const parcial=String(data?.resultado_parcial||"");
-      if(!parcial)throw new Error("O acompanhamento foi encerrado, mas o resultado parcial não foi retornado.");
-      const copiou=await copiarTextoDiretoAdm(parcial);
-      if(!copiou)throw new Error("O acompanhamento foi encerrado, mas o navegador não permitiu copiar o resultado parcial.");
-      msg.innerText="Resultado parcial copiado. Acompanhamento encerrado e nova lista liberada.";
       await carregarListaFuturaAdm(true);
+      msg.innerText="Lista abortada. Nenhum resultado copiado; número liberado para a próxima lista.";
       return;
     }
     if(atual.status==="RESULTADO_PRONTO"){
