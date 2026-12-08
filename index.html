@@ -6006,8 +6006,8 @@ html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:214
       }
     }
     function control(det){if(!valid()||!access)return;const holder=det.querySelector(".mrg-elite-detalhes-top");if(!holder)return;
-      const button=document.createElement("button");button.type="button";button.className="mrg-elite-alerta-toggle";const sync=()=>{const cfg=get(),on=cfg.on===true;button.textContent=on?(ctx?.state==="running"?"🔔 ALERTA ATIVO":"🔔 REATIVAR SOM"):"🔕 ATIVAR ALERTA";button.setAttribute("aria-pressed",String(on));};sync();
-      button.onclick=async()=>{if(!valid()||!access)return;const cfg=get(),ticket=++serial;if(cfg.on&&ctx?.state==="running"){cfg.on=false;put(cfg);dismiss();sync();return}const ready=await unlock();if(ticket!==serial||!valid()||!access)return;cfg.on=true;put(cfg);sync();show(ready?"1K · ALERTA ATIVADO":"1K · ALERTA VISUAL ATIVADO",ready?"Teste de som. Novas projeções serão avisadas.":"Som indisponível neste navegador. Toque em reativar som.");};holder.append(button);
+      const button=document.createElement("button");button.type="button";button.className="mrg-elite-alerta-toggle";const sync=()=>{const cfg=get(),on=cfg.on===true;button.textContent=on?"🔔 DESATIVAR ALERTA":"🔕 ATIVAR ALERTA";button.title=on&&ctx?.state!=="running"?"Para reativar o som após recarregar, desative e ative novamente.":"Alerta sonoro e visual 1K";button.setAttribute("aria-pressed",String(on));};sync();
+      button.onclick=async()=>{if(!valid()||!access)return;const cfg=get(),ticket=++serial;if(cfg.on){cfg.on=false;put(cfg);dismiss();sync();return}const ready=await unlock();if(ticket!==serial||!valid()||!access)return;cfg.on=true;put(cfg);sync();show(ready?"1K · ALERTA ATIVADO":"1K · ALERTA VISUAL ATIVADO",ready?"Teste de som. Novas projeções serão avisadas.":"Som indisponível neste navegador. Toque em reativar som.");};holder.append(button);
     }
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!valid())reset()});
     return {read,control,reset,enabledPlatform};
