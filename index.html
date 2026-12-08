@@ -5910,6 +5910,14 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite:not(
 html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite .mrg-modal-extra-topo{flex:0 0 auto;position:relative;z-index:2;pointer-events:auto!important}
 html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite .mrg-modal-extra-topo button{flex:0 0 auto;min-height:44px;min-width:74px;touch-action:manipulation;pointer-events:auto!important}
 @media(max-width:680px){html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite:not(.escondido){padding-top:max(48px,calc(env(safe-area-inset-top,0px) + 8px))!important}}
+
+/* Alerta 1K: faixa temporária sem alterar o iframe ou fluxo da página. */
+.mrg-elite-alerta-toggle{border:1px solid #e7bf58;border-radius:6px;background:#211b0b;color:#ffe18a;font:700 11px inherit;min-height:34px;cursor:pointer;padding:5px 8px}
+#mrgEliteAlertaBanner{position:fixed;z-index:2147483647;left:50%;top:max(12px,env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(680px,calc(100vw - 28px));box-sizing:border-box;background:#241c07;color:#fff;border:3px solid #ffd85c;border-radius:12px;box-shadow:0 4px 24px #000b;padding:14px;display:flex;align-items:center;gap:12px;font-family:inherit}
+#mrgEliteAlertaBanner div{flex:1;min-width:0}#mrgEliteAlertaBanner strong{display:block;font-size:clamp(18px,3vw,27px);color:#ffe079}#mrgEliteAlertaBanner span{display:block;font-size:13px;margin-top:5px}#mrgEliteAlertaBanner button{flex:none;border:1px solid #ffe079;background:#ffd85c;color:#211b0b;font-weight:900;border-radius:7px;padding:10px;cursor:pointer}
+html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:2147483646;pointer-events:none;border:7px solid #ffd85c;box-shadow:inset 0 0 15px #e7b638;animation:mrgElitePulso 2s ease-in-out 3}
+@keyframes mrgElitePulso{0%,100%{opacity:.65}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){html.mrg-elite-alerta-borda::after{animation:none}}
 </style>
 <script id="mrg-elite-p3-v2-script">
 (function(){
@@ -5934,6 +5942,7 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite .mrg
     e.preventDefault();e.stopPropagation();window.mrgFecharElite();
   },true);
   function removerElite(){
+    eliteAlerta.reset();
     window.mrgFecharElite();if(conteudo())conteudo().replaceChildren();
     document.getElementById('mrgEliteNoNorte')?.remove();
     const row=barra();if(!row?.classList.contains('mrg-elite-barra'))return;
@@ -5958,6 +5967,51 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite .mrg
     resumo.onclick=e=>{parar(e);if(!modal()?.classList.contains('escondido')){window.mrgFecharElite();return}modal()?.classList.remove('escondido');resumo.setAttribute('aria-expanded','true')};
     box.querySelector('.mrg-elite-reativar').onclick=e=>{parar(e);box.classList.remove('oculto');visivel(true)};return box;
   }
+  // Alerta opcional 1K: somente PC / Lista Online Android, sem consulta adicional.
+  const eliteAlerta=(()=>{
+    const enabledPlatform=()=>{const shell=window.MRG_APP_SHELL;
+      return shell?.platform!=="ANDROID"&&!document.documentElement.classList.contains("mrg-a5-p3")&&
+        (/Android/i.test(navigator.userAgent)||/Windows|Macintosh|Linux|Electron/i.test(navigator.userAgent)&&!(/iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1));
+    };
+    const account=()=>typeof mrgUsuarioEmail!=="undefined"?String(mrgUsuarioEmail||"").trim().toLowerCase():"";
+    const key=()=>account()?"mrg.elite.alerta.v1."+account():"";
+    const get=()=>{try{return JSON.parse(localStorage.getItem(key())||"{}")||{}}catch(_){return {}}};
+    const put=v=>{try{if(key())localStorage.setItem(key(),JSON.stringify(v))}catch(_){}};
+    const valid=()=>enabledPlatform()&&!!account()&&document.documentElement.classList.contains("mrg-p3-autorizada");
+    let ctx=null,owner="",previous=null,lastRead=null,access=false,serial=0,hideTimer=0;
+    function dismiss(){clearTimeout(hideTimer);document.getElementById("mrgEliteAlertaBanner")?.remove();document.documentElement.classList.remove("mrg-elite-alerta-borda")}
+    async function unlock(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;ctx=ctx||new A();await ctx.resume();return ctx.state==="running"}catch(_){return false}}
+    function tone(){if(!ctx||ctx.state!=="running")return;try{const t=ctx.currentTime+.04;
+      [523,784,1047,784].forEach((hz,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),at=t+i*.29;o.type="sine";o.frequency.value=hz;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.18,at+.025);g.gain.exponentialRampToValueAtTime(.0001,at+.22);o.start(at);o.stop(at+.24);o.onended=()=>{o.disconnect();g.disconnect()}});
+    }catch(_){}}
+    function show(title,detail){if(!valid()||!access)return;dismiss();const x=document.createElement("div");x.id="mrgEliteAlertaBanner";x.setAttribute("role","status");
+      const text=document.createElement("div"),b=document.createElement("strong"),p=document.createElement("span"),close=document.createElement("button");
+      b.textContent=title;p.textContent=detail;close.type="button";close.textContent="CIENTE ×";close.onclick=dismiss;text.append(b,p);x.append(text,close);document.body.append(x);
+      document.documentElement.classList.add("mrg-elite-alerta-borda");hideTimer=setTimeout(dismiss,25000);tone();
+    }
+    function reset(){access=false;previous=null;lastRead=null;serial++;dismiss()}
+    function read(p,j){
+      if(!valid()||p?.possui_acesso!==true){reset();return}
+      if(owner!==account()){reset();owner=account()}
+      access=true;const start=Date.parse(j?.inicio_extensa||j?.inicio_ampliada||j?.inicio_restrita||""),end=Date.parse(j?.fim_extensa||j?.fim_ampliada||j?.fim_restrita||""),expiry=Date.parse(j?.validade_ate||"");
+      const now=Date.now(),ok=["AGUARDANDO","ATIVA"].includes(j?.status)&&Number.isFinite(start)&&Number.isFinite(end)&&end>now&&start<end&&expiry>now;
+      const id=ok?start+"|"+end:null,first=previous===null,changed=previous!==id;
+      previous=id||"";lastRead=ok?{start,end,id}:null;
+      const cfg=get();if(!cfg.on||!ok)return;
+      const detail=faixa([start,end])+" · Projeção experimental, sem garantia.";
+      if(changed&&!first&&cfg.nova!==id){cfg.nova=id;put(cfg);show("1K · NOVA PROJEÇÃO",detail)}
+      if(start<=now&&now<end&&cfg.inicio!==id){
+        cfg.inicio=id;put(cfg);
+        if(!(changed&&!first))show("1K · JANELA INICIADA",detail);
+      }
+    }
+    function control(det){if(!valid()||!access)return;const holder=det.querySelector(".mrg-elite-detalhes-top");if(!holder)return;
+      const button=document.createElement("button");button.type="button";button.className="mrg-elite-alerta-toggle";const sync=()=>{const cfg=get(),on=cfg.on===true;button.textContent=on?"🔔 DESATIVAR ALERTA":"🔕 ATIVAR ALERTA";button.title=on&&ctx?.state!=="running"?"Para reativar o som após recarregar, desative e ative novamente.":"Alerta sonoro e visual 1K";button.setAttribute("aria-pressed",String(on));};sync();
+      button.onclick=async()=>{if(!valid()||!access)return;const cfg=get(),ticket=++serial;if(cfg.on){cfg.on=false;put(cfg);dismiss();sync();return}const ready=await unlock();if(ticket!==serial||!valid()||!access)return;cfg.on=true;put(cfg);sync();show(ready?"1K · ALERTA ATIVADO":"1K · ALERTA VISUAL ATIVADO",ready?"Teste de som. Novas projeções serão avisadas.":"Som indisponível neste navegador. Toque em reativar som.");};holder.append(button);
+    }
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!valid())reset()});
+    return {read,control,reset,enabledPlatform};
+  })();
   function render(box,p,j,h){
     if(!p?.possui_acesso){removerElite();return}box.classList.toggle('oculto',oculto());const resumo=box.querySelector('.mrg-elite-resumo'),det=conteudo();if(!det)return;
     const ini=j?.inicio_extensa||j?.inicio_ampliada||j?.inicio_restrita,fim=j?.fim_extensa||j?.fim_ampliada||j?.fim_restrita;resumo.querySelector('.mrg-elite-horario').textContent=ini&&fim?faixa([ini,fim]):'Aguardando próxima janela';resumo.querySelector('.mrg-elite-status').textContent=j?.status?String(j.status).replaceAll('_',' '):'ELITE';
@@ -5965,8 +6019,9 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite .mrg
     const faixas=j?'<div class="mrg-elite-faixas"><div class="mrg-elite-faixa"><small>FAIXA PRINCIPAL</small><b>'+faixaDetalhada(j.inicio_restrita,j.fim_restrita)+'</b></div><div class="mrg-elite-faixa"><small>FAIXA AMPLIADA</small><b>'+faixaDetalhada(j.inicio_ampliada,j.fim_ampliada)+'</b></div><div class="mrg-elite-faixa"><small>FAIXA EXTENSA</small><b>'+faixaDetalhada(j.inicio_extensa,j.fim_extensa)+'</b></div></div>':'<div class="mrg-elite-faixa">Sem janela calculada no momento. A próxima leitura será exibida aqui.</div>';
     const regs=lista.length?lista.slice(0,10).map(x=>'<div class="mrg-elite-registro"><b>'+datahora(x.inicio_exibido)+' – '+datahora(x.fim_exibido)+'</b><br>'+esc(x.situacao)+' · '+Number(x.maior_multiplicador||0).toLocaleString('pt-BR',{maximumFractionDigits:2})+'x</div>').join(''):'<div class="mrg-elite-registro">Ainda não há registros concluídos.</div>';
     det.innerHTML='<div class="mrg-elite-detalhes-top"><b>1K · CÁLCULO ELITE</b><label class="mrg-elite-opcao"><input type="checkbox" checked> Mostrar no Norte</label></div>'+faixas+'<div class="mrg-elite-historico-titulo"><span>ÚLTIMOS REGISTROS</span><span>'+confirmados+' confirmados · '+abaixo+' abaixo</span></div>'+regs+'<p class="mrg-elite-aviso">Leitura estatística proprietária. Eventos altos podem não ocorrer dentro da faixa. Não há garantia de resultado.</p>';det.querySelector('input').onchange=e=>{if(!e.target.checked){window.mrgFecharElite();box.classList.add('oculto');visivel(false)}};
+    eliteAlerta.read(p,j);eliteAlerta.control(det);
   }
-  async function atualizar(){const host=norte();if(!host||typeof db==='undefined')return;try{const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual'),db.rpc('mrg_elite_historico_publico')]);if(a.error||b.error||c.error)return;const p=Array.isArray(a.data)?a.data[0]:a.data;if(!p?.possui_acesso){removerElite();return}render(criar(host),p,Array.isArray(b.data)?b.data[0]:b.data,c.data)}catch(_){}}
+  async function atualizar(){const host=norte();if(!host||typeof db==='undefined')return;try{const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual'),db.rpc('mrg_elite_historico_publico')]);if(a.error||b.error||c.error){eliteAlerta.reset();return}const p=Array.isArray(a.data)?a.data[0]:a.data;if(!p?.possui_acesso){removerElite();return}render(criar(host),p,Array.isArray(b.data)?b.data[0]:b.data,c.data)}catch(_){}}
   const obs=new MutationObserver(()=>{if(!document.getElementById('mrgEliteNoNorte'))atualizar()});obs.observe(document.documentElement,{childList:true,subtree:true});setTimeout(atualizar,900);setTimeout(atualizar,2800);setInterval(atualizar,60000);
 })();
 </script>
