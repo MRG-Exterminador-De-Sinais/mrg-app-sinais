@@ -1082,7 +1082,7 @@ async function excluirAvisoAdmin(id){
 }
 
 async function carregarReceitaMes(){const i=new Date();i.setDate(1);i.setHours(0,0,0,0);const f=new Date(i.getFullYear(),i.getMonth()+1,1);const{data,error}=await db.from("historico_financeiro").select("valor_total,valor,acao,criado_em").gte("criado_em",i.toISOString()).lt("criado_em",f.toISOString());window.RECEITA_MES=error?0:(data||[]).reduce((s,h)=>s+(String(h.acao).toUpperCase()==="PAGO"?Number(h.valor_total??h.valor??0):0),0)}
-async function carregarUsuarios(){$("listaUsuarios").innerHTML="<div class='vazio'>Carregando usuários...</div>";try{await db.rpc("admin_mrg_processar_prazos_free")}catch(e){console.error("Falha ao processar prazos FREE:",e)}const{data,error}=await db.from("perfis").select("*").order("nome",{ascending:true});if(error){$("listaUsuarios").innerHTML="<div class='erro'>"+error.message+"</div>";return}await carregarReceitaMes();window.USUARIOS_CACHE=data||[];preencherUsuariosAviso();atualizarResumoFinanceiro(data||[]);atualizarCategoriasUsuarios();filtrarUsuarios()}
+async function carregarUsuarios(){$("listaUsuarios").innerHTML="<div class='vazio'>Carregando usuários...</div>";try{await db.rpc("admin_mrg_processar_prazos_free")}catch(e){console.error("Falha ao processar prazos FREE:",e)}const{data,error}=await db.from("perfis").select("*").order("nome",{ascending:true});if(error){$("listaUsuarios").innerHTML="<div class='erro'>"+error.message+"</div>";return}await carregarReceitaMes();window.USUARIOS_CACHE=data||[];await carregarPermissoesRosaAdm();preencherUsuariosAviso();atualizarResumoFinanceiro(data||[]);atualizarCategoriasUsuarios();filtrarUsuarios()}
 function atualizarResumoFinanceiro(lista){let pagos=0,pend=0,carencia=0,free=0,lib=0,bloq=0;lista.forEach(u=>{const n=nivelAcessoReal(u);if(n==="PRO_ATIVO")pagos++;else if(n==="PRO_CARENCIA")carencia++;else if(n==="FREE"||n==="PRO_VENCIDO_FREE"||n==="FREE_REINSCRICAO")free++;else if(n==="BLOQUEADO")bloq++;else pend++;if(n!=="CADASTRADO"&&n!=="BLOQUEADO")lib++});$("resumoFinanceiro").innerHTML=`<div class="resumo-grid"><div class="resumo-item"><div class="resumo-num">${pagos}</div><div class="resumo-label">PRO ATIVOS</div></div><div class="resumo-item"><div class="resumo-num">${pend}</div><div class="resumo-label">AGUARDANDO</div></div><div class="resumo-item"><div class="resumo-num">${carencia}</div><div class="resumo-label">PRO CARÊNCIA</div></div><div class="resumo-item"><div class="resumo-num">${free}</div><div class="resumo-label">FREE / EX-PRO</div></div><div class="resumo-item"><div class="resumo-num">${lib}</div><div class="resumo-label">COM ACESSO</div></div><div class="resumo-item"><div class="resumo-num">${bloq}</div><div class="resumo-label">BLOQUEADOS ADM</div></div></div><div class="receita">Receita do mês: ${moeda(window.RECEITA_MES)}</div>`}
 function esc(v){return String(v||"").replace(/'/g,"&#39;")}
 function renderizarUsuarios(lista){
@@ -1109,8 +1109,39 @@ function renderizarUsuarios(lista){
     b.type="button";b.className="pequeno cobranca";b.textContent="♛ ELITE";b.dataset.elite="1";
     b.addEventListener("click",()=>mrgEliteBotaoRapido(u.id));
     acoes.appendChild(b);
+    if(window.MRG_ROSA_PERMISSOES instanceof Set){
+      const autorizado=window.MRG_ROSA_PERMISSOES.has(String(u.id));
+      const sino=document.createElement("button");
+      sino.type="button";sino.className="pequeno "+(autorizado?"free":"hist");
+      sino.textContent=autorizado?"🔔":"🔕";
+      sino.title=autorizado?"Bloquear alertas de Possível Rosa":"Autorizar alertas de Possível Rosa";
+      sino.setAttribute("aria-label",sino.title);sino.setAttribute("aria-pressed",String(autorizado));
+      sino.addEventListener("click",()=>definirPermissaoRosaAdm(u.id,sino));
+      acoes.appendChild(sino);
+    }
   });
 ;
+}
+async function carregarPermissoesRosaAdm(){
+  window.MRG_ROSA_PERMISSOES=null;
+  try{
+    const {data,error}=await db.rpc("admin_mrg_rosa_alertas_listar");
+    if(error)throw error;
+    if(Array.isArray(data))window.MRG_ROSA_PERMISSOES=new Set(data.map(String));
+  }catch(e){console.warn("Controle de alertas Rosa indisponível",e);}
+}
+async function definirPermissaoRosaAdm(id,botao){
+  if(!(window.MRG_ROSA_PERMISSOES instanceof Set)||botao.disabled)return;
+  const alvo=!window.MRG_ROSA_PERMISSOES.has(String(id));
+  botao.disabled=true;
+  try{
+    const {data,error}=await db.rpc("admin_mrg_rosa_alertas_definir",{p_perfil_id:id,p_autorizado:alvo});
+    if(error)throw error;
+    if(data!==alvo)throw new Error("Autorização não confirmada.");
+    await carregarPermissoesRosaAdm();
+    filtrarUsuarios();
+  }catch(e){alert(e.message||"Não foi possível alterar a autorização.");}
+  finally{botao.disabled=false;}
 }
 function toggleBusca(){const c=$("campoBusca");if(!c.style.display||c.style.display==="none"){c.style.display="block";c.focus()}else{c.value="";c.style.display="none";renderizarUsuarios(window.USUARIOS_CACHE)}}
 function filtrarUsuarios(){const q=$("campoBusca").value.toLowerCase().trim();let lista=window.USUARIOS_CACHE.filter(u=>categoriaUsuario(u)===window.CATEGORIA_USUARIO);if(q)lista=lista.filter(u=>[u.nome,u.email,u.telefone,statusFinanceiroReal(u)].some(v=>String(v||"").toLowerCase().includes(q)));renderizarUsuarios(lista)}
