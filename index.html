@@ -1812,6 +1812,7 @@ function mrgP3EspelhoExibir(){
   if(nota)nota.title='Coincidências históricas nas últimas até dez conferências; tolerância de 40 segundos antes e após o minuto. Na virada, o fechamento consecutivo anterior é referência aproximada, não início de voo confirmado. Não é probabilidade futura.';
   el.title='Somatória da última referência confirmada; não estima a probabilidade da próxima rodada.'+(agora-MRG_ESPELHO_ULTIMA_LEITURA>=120000?' Histórico desatualizado.':'');
   el.closest('.mrg-espelho-cell')?.classList.remove('mrg-espelho-referencia');
+  window.mrgRosaAlertaOnlineAndroid?.();
 }
 function mrgP3EspelhoAtualizar(dados){
   if(!mrgLogado||MRG_PAGINA_ATUAL!==3||!Array.isArray(dados)||!dados.length)return;
@@ -5968,6 +5969,42 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite .mrg
   }
   async function atualizar(){const host=norte();if(!host||typeof db==='undefined')return;try{const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual'),db.rpc('mrg_elite_historico_publico')]);if(a.error||b.error||c.error)return;const p=Array.isArray(a.data)?a.data[0]:a.data;if(!p?.possui_acesso){removerElite();return}render(criar(host),p,Array.isArray(b.data)?b.data[0]:b.data,c.data)}catch(_){}}
   const obs=new MutationObserver(()=>{if(!document.getElementById('mrgEliteNoNorte'))atualizar()});obs.observe(document.documentElement,{childList:true,subtree:true});setTimeout(atualizar,900);setTimeout(atualizar,2800);setInterval(atualizar,60000);
+})();
+</script>
+<style id="mrg-rosa-alerta-online-android-css">.mrg-rosa-alerta-online{border:0;background:transparent;padding:0 1px;font-size:12px;line-height:1;cursor:pointer;color:inherit}#mrgRosaAlertaOnlineBanner{position:fixed;z-index:2147483647;top:max(12px,env(safe-area-inset-top,0px));left:12px;right:12px;background:#351127;border:2px solid #ff6bb6;border-radius:10px;color:#fff;box-shadow:0 4px 22px #000b;padding:12px;font-family:inherit}#mrgRosaAlertaOnlineBanner strong{display:block;color:#ff94cd;font-size:20px}#mrgRosaAlertaOnlineBanner div{font-size:13px;margin:6px 0}#mrgRosaAlertaOnlineBanner button{border:1px solid #ff94cd;background:#ff94cd;color:#351127;padding:8px;border-radius:6px;font-weight:800}</style>
+<script id="mrg-rosa-alerta-online-android">
+(function(){
+  "use strict";
+  if(!/Android/i.test(navigator.userAgent)||window.MRG_APP_SHELL)return;
+  const root=document.documentElement;
+  const user=()=>typeof mrgUsuarioEmail!=="undefined"?String(mrgUsuarioEmail||"").trim().toLowerCase():"";
+  const valid=()=>!window.MRG_APP_SHELL&&root.classList.contains("mrg-p3-autorizada")&&!!user();
+  const key=()=> "mrg.rosa.alerta.online.v1."+user();
+  const load=()=>{try{return JSON.parse(localStorage.getItem(key())||"{}")||{}}catch(_){return {}}};
+  const save=v=>{try{localStorage.setItem(key(),JSON.stringify(v))}catch(_){}};
+  let owner="",allowed=false,checkedAt=0,pending=false,ctx=null,seq=0,hide=0;
+  function clear(){clearTimeout(hide);document.getElementById("mrgRosaAlertaOnlineBanner")?.remove()}
+  function allowedNow(){return valid()&&owner===user()&&allowed&&Date.now()-checkedAt<65000}
+  async function unlock(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;ctx=ctx||new A();await ctx.resume();return ctx.state==="running"}catch(_){return false}}
+  function tone(){if(!ctx||ctx.state!=="running")return;try{const t=ctx.currentTime+.03;for(let i=0;i<3;i++){const o=ctx.createOscillator(),g=ctx.createGain(),a=t+i*.27;o.type="sine";o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.12,a+.02);g.gain.exponentialRampToValueAtTime(.0001,a+.17);o.start(a);o.stop(a+.19);o.onended=()=>{o.disconnect();g.disconnect()}}}catch(_){}}
+  function show(title,detail){if(!allowedNow())return;clear();const x=document.createElement("div");x.id="mrgRosaAlertaOnlineBanner";x.setAttribute("role","status");const b=document.createElement("strong"),p=document.createElement("div"),close=document.createElement("button");b.textContent=title;p.textContent=detail;close.type="button";close.textContent="CIENTE ×";close.onclick=clear;x.append(b,p,close);document.body.append(x);hide=setTimeout(clear,20000);tone()}
+  function control(){const cell=document.getElementById("p3AnalistaEspelho")?.closest(".mrg-espelho-cell");if(!cell)return;let b=cell.querySelector(".mrg-rosa-alerta-online");if(!allowedNow()){b?.remove();clear();return}
+    if(!b){b=document.createElement("button");b.type="button";b.className="mrg-rosa-alerta-online";(cell.querySelector("span")||cell).append(b);b.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(!allowedNow())return;const cfg=load(),ticket=++seq;if(cfg.on){cfg.on=false;save(cfg);clear();control();return}const ready=await unlock();if(ticket!==seq||!allowedNow())return;cfg.on=true;save(cfg);control();show("POSSÍVEL ROSA · ALERTA ATIVADO",ready?"Teste de três toques.":"Alerta visual ativo; som indisponível neste navegador.")})}
+    const on=load().on===true;b.textContent=on?"🔔":"🔕";b.title=on?"Desativar alerta (se o som estiver bloqueado, desative e reative)":"Ativar alerta de Possível Rosa";b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",String(on));
+  }
+  async function refresh(){if(pending)return;if(!valid()){allowed=false;checkedAt=0;owner="";seq++;control();return}const who=user();if(owner!==who){allowed=false;checkedAt=0;owner=who;seq++;control()}
+    pending=true;try{const {data,error}=await db.rpc("mrg_rosa_alertas_autorizado");allowed=!error&&data===true&&valid()&&user()===who;checkedAt=Date.now();}catch(_){allowed=false;checkedAt=0}finally{pending=false;control();inspect()}}
+  function inspect(){if(!allowedNow()){control();return}const cfg=load();if(!cfg.on||typeof MRG_ESPELHO_FILA==="undefined")return;
+    const now=Date.now();if(now-MRG_ESPELHO_ULTIMA_LEITURA>=120000||MRG_ESPELHO_ULTIMA_LEITURA>now+1000)return;
+    const f=MRG_ESPELHO_FILA.filter(s=>s&&Number.isFinite(s.alvo)&&s.fim>now).slice(0,2)[0];if(!f||now<f.inicio||now>=f.fim)return;
+    const id=String(f.alvo);if(cfg.visto===id)return;cfg.visto=id;save(cfg);
+    show("🌹 POSSÍVEL ROSA",mrgP3EspelhoFormatarFaixa(f.alvo,mrgP3EspelhoTendencia(MRG_ESPELHO_DESVIOS))+" · projeção estatística, sem garantia.");
+  }
+  window.mrgRosaAlertaOnlineAndroid=inspect;
+  const observer=new MutationObserver(()=>{if(valid()&&owner!==user())void refresh();else if(!valid()&&owner){allowed=false;owner="";checkedAt=0;seq++;control()}});
+  observer.observe(root,{attributes:true,attributeFilter:["class"]});
+  setTimeout(refresh,1200);setInterval(refresh,60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(Date.now()-checkedAt>=60000)void refresh();else inspect()}});
 })();
 </script>
 </body>
