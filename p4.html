@@ -589,7 +589,26 @@ function render(){
   const h=el('history');h.replaceChildren();if(!c.history.length)h.textContent='Nenhum sinal registrado neste contexto.';c.history.filter(x=>{const v=String(x.result??x.resultado??'').toUpperCase();return !['','EM ACOMPANHAMENTO','PENDENTE','ABERTO','OPEN','PENDING'].includes(v)}).slice(0,10).forEach(x=>{const r=document.createElement('div');r.className='row';r.innerHTML='<strong>'+(x.direction||x.direcao||'—')+' · '+(x.result||x.resultado||'EM ACOMPANHAMENTO')+'</strong><div class="muted">'+fmt(x.entry_at||x.entrada_em)+' → '+fmt(x.expiry_at||x.expires_at||x.expira_em)+' · Entrada '+price(x.entry_price)+' · Final '+price(x.result_price)+'</div>';h.append(r)});if(el('catalogModal').open)catalog()
 }
 function catalog(){const h=el('catalog');h.replaceChildren();ctx.filter(mrgMercadoPermitidoP4).forEach(c=>{const r=document.createElement('div');r.className='row';r.textContent=label(c)+' · '+(c.open&&c.fresh?'Aberto · preço vivo':'Fora de operação');h.append(r)})}
+let mrgP4CortesiaTimer=null,mrgP4CortesiaDeadline=0,mrgP4CortesiaVerificando=false;
 async function acesso(){const{data,error}=await db.rpc('obter_acesso_mrg');if(error)throw error;return Array.isArray(data)?data[0]||{}:data||{}}
+function mrgP4CortesiaProgramar(c){
+ clearTimeout(mrgP4CortesiaTimer);mrgP4CortesiaDeadline=0;
+ if(c?.cortesia_inicial?.ativa!==true)return;
+ const ms=Date.parse(c.cortesia_inicial.fim_em)-Date.parse(c.consultado_em);
+ if(!Number.isFinite(ms))return;
+ mrgP4CortesiaDeadline=Date.now()+Math.max(0,ms);
+ mrgP4CortesiaTimer=setTimeout(mrgP4CortesiaRevalidar,Math.max(0,ms)+50);
+}
+async function mrgP4CortesiaRevalidar(){
+ if(mrgP4CortesiaVerificando)return;mrgP4CortesiaVerificando=true;
+ try{const a=await acesso();if(bool(a.pagina_4)){mrgP4CortesiaProgramar(a);return}
+  el('app').hidden=true;const host=window.MRG_APP_SHELL;
+  if(host&&typeof host.abrirPagina==='function')host.abrirPagina(1);else voltar(a);
+ }catch(_){el('app').hidden=true;const host=window.MRG_APP_SHELL;if(host&&typeof host.abrirPagina==='function')host.abrirPagina(1);else location.replace('/p1.html')}
+ finally{mrgP4CortesiaVerificando=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mrgP4CortesiaDeadline&&Date.now()>=mrgP4CortesiaDeadline)void mrgP4CortesiaRevalidar()});
+
 function voltar(c){location.replace(c.pagina_3?'/':c.pagina_2?'/p2.html':c.pagina_1?'/p1.html':'/')}
 function programarLeitura(ms=90){clearTimeout(debounceTimer);debounceTimer=setTimeout(carregar,ms)}
 async function carregar(){
@@ -614,7 +633,7 @@ function mrgP4IniciarIQAndroid(){
 async function iniciar(){
   const{data:{session}}=await db.auth.getSession();if(!session?.user){text('gateText','Entre com sua conta MRG para acessar o PRO+ Mercado.');el('goLogin').hidden=false;return}
   const sessaoOk=await mrgValidarSessaoP4(session.user.email);if(sessaoOk===false){await mrgDerrubarSessaoP4();return}
-  try{const a=await acesso();if(!bool(a.pagina_4)){voltar(a);return}}catch{text('gateText','Não foi possível validar seu acesso central agora.');return}
+  try{const a=await acesso();if(!bool(a.pagina_4)){voltar(a);return}mrgP4CortesiaProgramar(a)}catch{text('gateText','Não foi possível validar seu acesso central agora.');return}
   el('gate').hidden=true;el('app').hidden=false;mrgP4IniciarIQAndroid();el('backP3').hidden=false;if(mrgP4AndroidNative){el('backP3').textContent='← P1';el('backP3').setAttribute('aria-label','Voltar à página inicial MRG')}el('mrgP4FavoritosBar').hidden=false;mrgCarregarFiltroP4(session.user.id);await mrgCarregarFavoritosP4(session.user.id);await carregar();mrgPresencaIniciarP4(session.user.id);iniciarAtualizacao()
 }
 el('choose').addEventListener('click',()=>{mrgSlotEdicaoP4=mrgModoDuploP4?mrgSlotEdicaoP4:mrgSlotVisivelP4},true);el('assetSearch').addEventListener('input',drawPicker);el('choose').onclick=()=>{el('assetSearch').value='';drawPicker();el('picker').showModal()};el('recent').onclick=()=>el('historyModal').showModal();el('all').onclick=()=>{catalog();el('catalogModal').showModal()};el('bestChoice').onclick=()=>{const c=ctx.find(x=>x.key===el('bestChoice').dataset.key);if(c){mrgSlotEdicaoP4=mrgModoDuploP4?1:mrgSlotVisivelP4;void mrgEscolherFavoritoP4(c)}};el('backP3').onclick=async()=>{if(mrgP4AndroidNative){window.MRG_APP_SHELL.abrirPagina(1);return}try{const a=await acesso();if(!bool(a.pagina_3)){text('status','Página 3 não liberada.');return}if(window.parent!==window&&typeof window.parent.mrgAbrirPagina==='function'){window.parent.mrgAbrirPagina(3)}else{location.href='/' + (new URLSearchParams(location.search).get('modo')==='split' ? '?modo=split' : '')}}catch{text('status','Não foi possível validar o retorno agora.')}};el('goLogin').onclick=()=>{if(mrgP4AndroidNative)window.MRG_APP_SHELL.abrirPagina(1);else location.href='/'};document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>el(b.dataset.close).close());window.addEventListener('visibilitychange',()=>{if(!document.hidden)programarLeitura(0)});iniciar();
