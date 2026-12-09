@@ -412,7 +412,58 @@ function mrgP2Navegar(numero){
  return true;
 }
 function mrgVoltarPaginaInicial(){return mrgP2Navegar(1)}
-function p2Ativo(){return permitido&&document.visibilityState==='visible'}
+function p2Ativo(){return permitido&&document.visibilityState==='visible'&&(!p2CortesiaFree()||!!p2CortesiaSessao)}
+// Somente para quem recebeu a cortesia inicial: usa o controlador FREE existente.
+let p2CortesiaSessao=null,p2CortesiaOcupado=false,p2CortesiaTimer=null,p2CortesiaPrazo=null,p2CortesiaSaindo=false;
+function p2CortesiaFree(){return contrato?.cortesia_inicial?.concedida===true&&contrato?.regime_free===true}
+function p2CortesiaBloquear(msg){
+ if(p2CortesiaSaindo)return;p2CortesiaSaindo=true;permitido=false;
+ clearInterval(p2CortesiaTimer);p2CortesiaTimer=null;clearTimeout(p2CortesiaPrazo);p2CortesiaPrazo=null;
+ p2Timers.forEach(clearInterval);p2Timers=[];
+ byId('mrgPagina2').hidden=true;byId('mrgAcessoBloqueadoP2').hidden=false;p2Aviso(msg);
+ const par=byId('mrgAcessoBloqueadoP2')?.querySelector('p');if(par)par.textContent=msg;
+ const host=window.MRG_APP_SHELL;if(host&&typeof host.abrirPagina==='function')host.abrirPagina(1);
+}
+function p2CortesiaMostrarSaldo(d){
+ const n=Number(d?.segundos_restantes);if(!Number.isFinite(n))return;
+ const m=Math.floor(n/60),ss=String(n%60).padStart(2,'0');
+ set('mrgFreeStatus','FREE · '+m+':'+ss+' restantes hoje');set('p2StatusAcesso','FREE · '+m+':'+ss+' restantes hoje');
+ if(n>0&&n<=120)p2Aviso('FREE · MENOS DE 2 MINUTOS RESTANTES');
+}
+async function p2CortesiaIniciar(){
+ if(!p2CortesiaFree())return true;
+ if(document.visibilityState!=='visible')return false;
+ if(p2CortesiaSessao)return true;
+ const host=window.MRG_APP_SHELL;const plataforma=String(host?.platform||'').toUpperCase()==='ANDROID'?'ANDROID':host?'PC':'VERCEL';
+ const {data,error}=await db.rpc('mrg_iniciar_sessao_free',{p_plataforma:plataforma});
+ if(error||data?.permitido!==true||!data?.sessao_id){p2CortesiaBloquear(data?.motivo==='LIMITE_DIARIO_ATINGIDO'?'LIMITE FREE DIÁRIO ATINGIDO · RETORNE À P1':'ACESSO FREE INDISPONÍVEL · RETORNE À P1');return false}
+ p2CortesiaSessao=data.sessao_id;p2CortesiaMostrarSaldo(data);return true;
+}
+async function p2CortesiaPulso(){
+ if(!p2CortesiaFree()||p2CortesiaOcupado||p2CortesiaSaindo||document.visibilityState!=='visible')return;
+ p2CortesiaOcupado=true;
+ try{
+  if(await p2SessaoValida()!==true)return;
+  if(!await p2CortesiaIniciar())return;
+  const {data,error}=await db.rpc('mrg_heartbeat_sessao_free',{p_sessao_id:p2CortesiaSessao});
+  if(error||data?.permitido!==true){p2CortesiaBloquear(data?.motivo==='LIMITE_DIARIO_ATINGIDO'?'LIMITE FREE DIÁRIO ATINGIDO · RETORNE À P1':'ACESSO FREE INDISPONÍVEL · RETORNE À P1');return}
+  p2CortesiaMostrarSaldo(data);
+ }catch(e){p2CortesiaBloquear('NÃO FOI POSSÍVEL VALIDAR O TEMPO FREE · RETORNE À P1')}
+ finally{p2CortesiaOcupado=false}
+}
+async function p2CortesiaEncerrar(){const id=p2CortesiaSessao;p2CortesiaSessao=null;if(id)try{await db.rpc('mrg_encerrar_sessao_free',{p_sessao_id:id})}catch(_){}}
+function p2CortesiaProgramar(){
+ clearTimeout(p2CortesiaPrazo);clearInterval(p2CortesiaTimer);
+ if(contrato?.cortesia_inicial?.ativa===true){
+  const ms=Date.parse(contrato.cortesia_inicial.fim_em)-Date.parse(contrato.consultado_em);
+  if(Number.isFinite(ms))p2CortesiaPrazo=setTimeout(()=>location.reload(),Math.max(0,ms)+50);
+ }else if(p2CortesiaFree()){
+  p2CortesiaTimer=setInterval(p2CortesiaPulso,30000);
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(!p2CortesiaFree())return;if(document.hidden){if(!p2CortesiaOcupado)void p2CortesiaEncerrar()}else void p2CortesiaPulso()});
+window.addEventListener('pagehide',()=>{if(p2CortesiaFree())void p2CortesiaEncerrar()});
+
 function p2Aviso(s){set('p2AtualizacaoTopo',s)}
 function p2NomeHipotese(k){return String(k||'HIPÓTESE').replace(/_/g,' ').trim().toUpperCase()}
 function p2TextoHip(h){if(h===null||h===undefined)return'';if(typeof h==='number'||typeof h==='string')return pct(h);const f=first(h,['forca','confianca','pct','percentual']);const ref=first(h,['ref','referencia','multiplicador']);return[f!==null?pct(f):'',ref!==null?mult(ref):''].filter(Boolean).join(' · ')}
@@ -445,7 +496,7 @@ async function p2SessaoValida(){
  return true;
 }
 async function p2ConferirAcesso(){try{const sessaoOk=await p2SessaoValida();if(sessaoOk===null)return permitido;if(sessaoOk===false){permitido=false;p2Aviso('SESSÃO ENCERRADA · RETORNE À P1');return false}const{data,error}=await db.rpc('obter_acesso_mrg');if(error)throw error;const c=Array.isArray(data)?(data[0]||{}):(data||{});contrato=c;permitido=c.pagina_1===true&&c.pagina_2===true;set('p2StatusAcesso',permitido?String(c.nivel_acesso||'LIBERADO').replaceAll('_',' '):'P2 NÃO LIBERADA');set('mrgFreeStatus',permitido?'ACESSO '+String(c.nivel_acesso||'LIBERADO').replaceAll('_',' ')+' · validado pelo Supabase':'ACESSO PENDENTE · retorne à P1');if(!permitido)p2Aviso('ACESSO RESTRITO · VOLTE À P1');return permitido}catch(e){console.warn('MRG P2 — validação:',e);permitido=false;p2Aviso('NÃO FOI POSSÍVEL VALIDAR A P2');return false}}
-async function p2Abrir(){const ok=await p2ConferirAcesso();if(!ok){byId('mrgPagina2').hidden=true;byId('mrgAcessoBloqueadoP2').hidden=false;return}byId('mrgPagina2').hidden=false;byId('mrgAcessoBloqueadoP2').hidden=true;await Promise.all([p2LerSnapshot(),p2LerHistorico(),p2LerProResumo(),p2NorteCarregar()]);p2IniciarTimers();p2TentarBridge()}
+async function p2Abrir(){const ok=await p2ConferirAcesso();if(ok){try{if(!await p2CortesiaIniciar()&&p2CortesiaFree()){if(document.hidden){document.addEventListener('visibilitychange',function retomar(){if(!document.hidden){document.removeEventListener('visibilitychange',retomar);location.reload()} });return}p2CortesiaBloquear('ACESSO FREE INDISPONÍVEL · RETORNE À P1');return}}catch(e){p2CortesiaBloquear('NÃO FOI POSSÍVEL VALIDAR O TEMPO FREE · RETORNE À P1');return}p2CortesiaProgramar()}if(!ok){byId('mrgPagina2').hidden=true;byId('mrgAcessoBloqueadoP2').hidden=false;return}byId('mrgPagina2').hidden=false;byId('mrgAcessoBloqueadoP2').hidden=true;await Promise.all([p2LerSnapshot(),p2LerHistorico(),p2LerProResumo(),p2NorteCarregar()]);p2IniciarTimers();p2TentarBridge()}
 async function p2LerSnapshot(){if(!p2Ativo()||p2Ocupado)return;p2Ocupado=true;try{const {data,error}=await db.from('mrg_analista_snapshot_app').select('snapshot_json,atualizado_em').eq('id',1).maybeSingle();if(error)throw error;if(!data?.snapshot_json){p2Aviso('AGUARDANDO PUBLICAÇÃO DO ANALISTA');return}const s=typeof data.snapshot_json==='string'?JSON.parse(data.snapshot_json):data.snapshot_json;const generated=first(s,['gerado_em','publicado_em','data_hora','atualizado_em'],data.atualizado_em);const nextKey=String(first(s,['numero_rodada'],'')||'')+'|'+String(generated||'');if(nextKey===p2SnapshotChave)return;p2SnapshotChave=nextKey;
  const tipo=String(first(s,['proxima_tipo','leitura_tipo','tipo','previsao_tipo'],'AGUARDANDO')).toUpperCase();const conf=first(s,['proxima_confianca','proxima_forca','leitura_confianca','confianca']);const aud=first(s,['auditoria30'],{})||{};const alt=String(first(s,['proxima_segundo_tipo','alternativa_tipo'],'--')).toUpperCase(),af=first(s,['proxima_segundo_forca','alternativa_confianca']);const ce=first(s,['convergencia_expansao']);let cv=first(s,['convergencia','forca','proxima_convergencia'],'--');if(ce&&typeof ce==='object'){const x=[ce.alvo?String(ce.alvo).toUpperCase():'',ce.score!=null?pct(ce.score):'',Number(ce.total_fontes)>0?String(ce.fontes||0)+'/'+ce.total_fontes+' FONTES':'',ce.nivel?String(ce.nivel).toUpperCase():''].filter(Boolean);if(x.length)cv=x.join(' · ')}
  set('p2Tipo',tipo);set('p2Confianca',pct(conf));set('p2Status',first(s,['proxima_status','status'],'Leitura publicada pelo Analista'));
