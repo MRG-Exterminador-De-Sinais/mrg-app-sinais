@@ -5968,7 +5968,13 @@ html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:214
     resumo.onclick=e=>{parar(e);if(!modal()?.classList.contains('escondido')){window.mrgFecharElite();return}modal()?.classList.remove('escondido');resumo.setAttribute('aria-expanded','true')};
     box.querySelector('.mrg-elite-reativar').onclick=e=>{parar(e);box.classList.remove('oculto');visivel(true)};return box;
   }
-  function selecionarFaixaElite(j,now=Date.now()){
+  function freqElite(j,min,start,end){
+  const f=j?.estimativas?.[String(min)];
+  if(!f||!Number.isFinite(start)||!Number.isFinite(end)||Date.parse(f.inicio)!==start||Date.parse(f.fim)!==end||!(Date.parse(f.calculado_em)<start)||!Number.isInteger(f.n)||f.n<1)return null;
+  if(![f.p100,f.p500,f.p1k].every(v=>typeof v==="number"&&Number.isFinite(v))||!(0<=f.p1k&&f.p1k<=f.p500&&f.p500<=f.p100&&f.p100<=100))return null;
+  return f;
+}
+function selecionarFaixaElite(j,now=Date.now()){
   if(!j||!["AGUARDANDO","ATIVA"].includes(j.status)||!(Date.parse(j.validade_ate)>now))return null;
   const specs=[[20,"restrita",5],[60,"ampliada",15],[120,"extensa",Infinity]];
   const valid=specs.map(([min,key,lead])=>({min,lead,start:Date.parse(j["inicio_"+key]),end:Date.parse(j["fim_"+key])})).filter(v=>Number.isFinite(v.start)&&Number.isFinite(v.end)&&Math.abs(v.end-v.start-v.min*60000)<1000&&now<v.end);
@@ -6000,10 +6006,10 @@ html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:214
     function read(p,j){
       if(!valid()||p?.possui_acesso!==true){reset();return}
       if(owner!==account()){reset();owner=account()}
-      access=true;const now=Date.now(),selected=selecionarFaixaElite(j,now),ok=!!selected,start=selected?.start,end=selected?.end;
+      access=true;const now=Date.now(),selected=selecionarFaixaElite(j,now),start=selected?.start,end=selected?.end,score=freqElite(j,selected?.min,start,end),ok=!!selected&&!!score&&score.p1k>=10;
       const id=ok?selected.min+"|"+start+"|"+end:null,first=previous===null,changed=previous!==id;
       previous=id||"";lastRead=ok?{start,end,id}:null;
-      const cfg=get();if(!cfg.on||!ok)return;
+      const cfg=get();if(!ok){dismiss();return}if(!cfg.on)return;
       const detail=selected.min+" min · "+faixa([start,end])+" · Estimativa sem garantia.";
       if(changed&&!first&&cfg.nova!==id){cfg.nova=id;put(cfg);show("1K · NOVA PROJEÇÃO",detail)}
       if(start<=now&&now<end&&cfg.inicio!==id){
@@ -6020,7 +6026,7 @@ html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:214
   })();
   function render(box,p,j,h){
     if(!p?.possui_acesso){removerElite();return}box.classList.toggle('oculto',oculto());const resumo=box.querySelector('.mrg-elite-resumo'),det=conteudo();if(!det)return;
-    const selecionada=selecionarFaixaElite(j);resumo.querySelector('.mrg-elite-horario').textContent=selecionada?faixa([selecionada.start,selecionada.end]):'Aguardando próxima janela';resumo.querySelector('.mrg-elite-status').textContent=selecionada?selecionada.min+' MIN':'ELITE';resumo.title=selecionada?'Faixa '+selecionada.min+' min · estimativa sem garantia':'';
+    const selecionada=selecionarFaixaElite(j),freq=freqElite(j,selecionada?.min,selecionada?.start,selecionada?.end),qualificada=!!freq&&freq.p1k>=10;resumo.querySelector('.mrg-elite-horario').textContent=selecionada?(qualificada?faixa([selecionada.start,selecionada.end]):(freq?'Abaixo do critério 1K':'Sem estimativa registrada')):'Aguardando próxima janela';resumo.querySelector('.mrg-elite-status').textContent=selecionada?selecionada.min+' MIN':'ELITE';resumo.title=selecionada?'Faixa '+selecionada.min+' min · frequência histórica, sem garantia':'';
     const scrollAnterior=det.scrollTop;const lista=Array.isArray(h)?h.slice(0,20):[];
     const rankElite={'SEM_100X':0,'100X':1,'500X':2,'1K':3,'ANTECIPADO':0,'ATRASADO':0};
     const coorteElite=lista.map(x=>x.faixas_resultados).filter(f=>{
@@ -6034,14 +6040,16 @@ html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:214
     const indicadoresElite=['20','60','120'].map(k=>{const valid=coorteElite.map(f=>f[k]);const n=valid.length;const taxa=levels=>{const a=valid.filter(f=>levels.includes(f.status)).length;return n?(100*a/n).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% ('+a+'/'+n+')':'—'};return {k,n,one:taxa(['1K']),five:taxa(['1K','500X']),hundred:taxa(['1K','500X','100X'])}});
     const estatisticas='<div class="mrg-elite-faixa"><small>ASSERTIVIDADE POR FAIXA · '+coorteElite.length+' CICLOS COMPARÁVEIS DE '+lista.length+'</small>'+indicadoresElite.map(v=>'<div style="padding:5px 0;border-bottom:1px solid #ffffff20"><b>'+v.k+' min · 1K: '+v.one+'</b><br><small>500x+: '+v.five+' · 100x+: '+v.hundred+'</small></div>').join('')+'<small>Mesmos ciclos nas três faixas. '+(lista.length-coorteElite.length)+' sem avaliação conjunta; histórico preservado.</small></div>';
     const faixaValidada=(a,b,min)=>{const d=Date.parse(b)-Date.parse(a);return Number.isFinite(d)&&Math.abs(d-min*60000)<1000?faixaDetalhada(a,b):'Sem faixa de '+min+' min registrada neste ciclo'};
-    const faixas=j?'<div class="mrg-elite-faixas"><div class="mrg-elite-faixa"><small>FAIXA PRINCIPAL · 20 MIN</small><b>'+faixaValidada(j.inicio_restrita,j.fim_restrita,20)+'</b></div><div class="mrg-elite-faixa"><small>FAIXA AMPLIADA · 60 MIN</small><b>'+faixaValidada(j.inicio_ampliada,j.fim_ampliada,60)+'</b></div><div class="mrg-elite-faixa"><small>FAIXA EXTENSA · 120 MIN</small><b>'+faixaValidada(j.inicio_extensa,j.fim_extensa,120)+'</b></div></div>':'<div class="mrg-elite-faixa">Sem janela calculada no momento. A próxima leitura será exibida aqui.</div>';
+    const pctFreq=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+    const detalheFreq=(k,a,b)=>{const f=freqElite(j,k,Date.parse(a),Date.parse(b));if(!f)return '<small>Frequência não registrada.</small>';const bars=[['100x+',f.p100,'#43b96e'],['500x+',f.p500,'#df9a32'],['1K+',f.p1k,'#dc62ab']].map(([label,val,color])=>'<div style="margin-top:5px;font-size:11px;display:flex;justify-content:space-between"><span>'+label+'</span><b>'+pctFreq(val)+'</b></div><div style="height:5px;background:#ffffff20;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+val+'%;background:'+color+'"></div></div>').join('');return bars+'<small>Máximo na faixa: 100–499x '+pctFreq(f.p100-f.p500)+' · 500–999x '+pctFreq(f.p500-f.p1k)+' · 1K+ '+pctFreq(f.p1k)+'</small><small>'+f.n+' referências · '+(f.p1k>=10?'Critério histórico ≥10% atendido':'Abaixo do critério histórico de 10%')+' · não é garantia de resultado.</small>'};
+    const faixas=j?'<div class="mrg-elite-faixas"><div class="mrg-elite-faixa"><small>FAIXA PRINCIPAL · 20 MIN</small><b>'+faixaValidada(j.inicio_restrita,j.fim_restrita,20)+'</b>'+detalheFreq(20,j.inicio_restrita,j.fim_restrita)+'</div><div class="mrg-elite-faixa"><small>FAIXA AMPLIADA · 60 MIN</small><b>'+faixaValidada(j.inicio_ampliada,j.fim_ampliada,60)+'</b>'+detalheFreq(60,j.inicio_ampliada,j.fim_ampliada)+'</div><div class="mrg-elite-faixa"><small>FAIXA EXTENSA · 120 MIN</small><b>'+faixaValidada(j.inicio_extensa,j.fim_extensa,120)+'</b>'+detalheFreq(120,j.inicio_extensa,j.fim_extensa)+'</div></div>':'<div class="mrg-elite-faixa">Sem janela calculada no momento. A próxima leitura será exibida aqui.</div>';
     const fmtElite=v=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:2})+'x';
-    const resumoFaixa=(x,k)=>{const f=x.faixas_resultados?.[k];if(!f)return k+'m: s/d';const labels={ANTECIPADO:'antecipado',ATRASADO:'atrasado','1K':'1K','500X':'500x+','100X':'100x+','SEM_100X':'abaixo 100x','SEM_DADOS':'s/d'};return k+'m: '+(labels[f.status]||'s/d')+(f.retroativo?' (reconst.)':'')+(f.maior!=null?' '+fmtElite(f.maior):'')};
+    const resumoFaixa=(x,k)=>{const f=x.faixas_resultados?.[k];if(!f)return k+'m: s/d';const labels={ANTECIPADO:'antecipado',ATRASADO:'atrasado','1K':'1K','500X':'500x+','100X':'100x+','SEM_100X':'abaixo 100x','SEM_DADOS':'s/d'};return k+'m: '+(labels[f.status]||'s/d')+(f.retroativo?' (reconst.)':'')+(f.maior!=null?' '+fmtElite(f.maior):'')+(f.estimativa&&[f.estimativa.p100,f.estimativa.p500,f.estimativa.p1k].every(v=>typeof v==='number'&&Number.isFinite(v))?' [freq. 100/500/1K: '+[f.estimativa.p100,f.estimativa.p500,f.estimativa.p1k].map(pctFreq).join('/')+']':'')};
     const regs=lista.length?lista.map(x=>'<div class="mrg-elite-registro"><b>'+datahora(x.inicio_exibido)+' – '+datahora(x.fim_exibido)+'</b><br>'+esc(x.faixas_resultados?.['20']?.status==='ANTECIPADO'?'ANTECIPADO':x.situacao)+' · '+fmtElite(x.maior_multiplicador)+'<br><small>'+esc(['20','60','120'].map(k=>resumoFaixa(x,k)).join(' · '))+'</small></div>').join(''):'<div class="mrg-elite-registro">Ainda não há registros concluídos.</div>';
     det.innerHTML='<div class="mrg-elite-detalhes-top"><b>1K · CÁLCULO ELITE</b><label class="mrg-elite-opcao"><input type="checkbox" checked> Mostrar no Norte</label></div>'+faixas+estatisticas+'<div class="mrg-elite-historico-titulo"><span>ÚLTIMOS '+lista.length+' DE 20 REGISTROS</span></div>'+regs+'<p class="mrg-elite-aviso">Leitura estatística proprietária. Eventos altos podem não ocorrer dentro da faixa. Não há garantia de resultado.</p>';det.querySelector('input').onchange=e=>{if(!e.target.checked){window.mrgFecharElite();box.classList.add('oculto');visivel(false)}};
     eliteAlerta.read(p,j);eliteAlerta.control(det);det.scrollTop=scrollAnterior;
   }
-  async function atualizar(){const host=norte();if(!host||typeof db==='undefined')return;try{const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual'),db.rpc('mrg_elite_historico_faixas_publico')]);if(a.error||b.error||c.error){eliteAlerta.reset();return}const p=Array.isArray(a.data)?a.data[0]:a.data;if(!p?.possui_acesso){removerElite();return}render(criar(host),p,Array.isArray(b.data)?b.data[0]:b.data,c.data)}catch(_){}}
+  async function atualizar(){const host=norte();if(!host||typeof db==='undefined')return;try{const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual_com_estimativas'),db.rpc('mrg_elite_historico_faixas_publico')]);if(a.error||b.error||c.error){eliteAlerta.reset();return}const p=Array.isArray(a.data)?a.data[0]:a.data;if(!p?.possui_acesso){removerElite();return}render(criar(host),p,Array.isArray(b.data)?b.data[0]:b.data,c.data)}catch(_){}}
   const obs=new MutationObserver(()=>{if(!document.getElementById('mrgEliteNoNorte'))atualizar()});obs.observe(document.documentElement,{childList:true,subtree:true});setTimeout(atualizar,900);setTimeout(atualizar,2800);setInterval(atualizar,60000);
 })();
 </script>
