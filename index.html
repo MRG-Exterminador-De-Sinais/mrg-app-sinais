@@ -5968,6 +5968,12 @@ html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:214
     resumo.onclick=e=>{parar(e);if(!modal()?.classList.contains('escondido')){window.mrgFecharElite();return}modal()?.classList.remove('escondido');resumo.setAttribute('aria-expanded','true')};
     box.querySelector('.mrg-elite-reativar').onclick=e=>{parar(e);box.classList.remove('oculto');visivel(true)};return box;
   }
+  function selecionarFaixaElite(j,now=Date.now()){
+  if(!j||!["AGUARDANDO","ATIVA"].includes(j.status)||!(Date.parse(j.validade_ate)>now))return null;
+  const specs=[[20,"restrita",5],[60,"ampliada",15],[120,"extensa",Infinity]];
+  const valid=specs.map(([min,key,lead])=>({min,lead,start:Date.parse(j["inicio_"+key]),end:Date.parse(j["fim_"+key])})).filter(v=>Number.isFinite(v.start)&&Number.isFinite(v.end)&&Math.abs(v.end-v.start-v.min*60000)<1000&&now<v.end);
+  return valid.find(v=>now>=v.start-v.lead*60000)||valid[valid.length-1]||null;
+}
   // Alerta opcional 1K: somente PC / Lista Online Android, sem consulta adicional.
   const eliteAlerta=(()=>{
     const enabledPlatform=()=>{const shell=window.MRG_APP_SHELL;
@@ -5994,12 +6000,11 @@ html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:214
     function read(p,j){
       if(!valid()||p?.possui_acesso!==true){reset();return}
       if(owner!==account()){reset();owner=account()}
-      access=true;const start=Date.parse(j?.inicio_extensa||j?.inicio_ampliada||j?.inicio_restrita||""),end=Date.parse(j?.fim_extensa||j?.fim_ampliada||j?.fim_restrita||""),expiry=Date.parse(j?.validade_ate||"");
-      const now=Date.now(),ok=["AGUARDANDO","ATIVA"].includes(j?.status)&&Number.isFinite(start)&&Number.isFinite(end)&&end>now&&start<end&&expiry>now;
-      const id=ok?start+"|"+end:null,first=previous===null,changed=previous!==id;
+      access=true;const now=Date.now(),selected=selecionarFaixaElite(j,now),ok=!!selected,start=selected?.start,end=selected?.end;
+      const id=ok?selected.min+"|"+start+"|"+end:null,first=previous===null,changed=previous!==id;
       previous=id||"";lastRead=ok?{start,end,id}:null;
       const cfg=get();if(!cfg.on||!ok)return;
-      const detail=faixa([start,end])+" · Projeção experimental, sem garantia.";
+      const detail=selected.min+" min · "+faixa([start,end])+" · Estimativa sem garantia.";
       if(changed&&!first&&cfg.nova!==id){cfg.nova=id;put(cfg);show("1K · NOVA PROJEÇÃO",detail)}
       if(start<=now&&now<end&&cfg.inicio!==id){
         cfg.inicio=id;put(cfg);
@@ -6015,7 +6020,7 @@ html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:214
   })();
   function render(box,p,j,h){
     if(!p?.possui_acesso){removerElite();return}box.classList.toggle('oculto',oculto());const resumo=box.querySelector('.mrg-elite-resumo'),det=conteudo();if(!det)return;
-    const ini=j?.inicio_extensa||j?.inicio_ampliada||j?.inicio_restrita,fim=j?.fim_extensa||j?.fim_ampliada||j?.fim_restrita;resumo.querySelector('.mrg-elite-horario').textContent=ini&&fim?faixa([ini,fim]):'Aguardando próxima janela';resumo.querySelector('.mrg-elite-status').textContent=j?.status?String(j.status).replaceAll('_',' '):'ELITE';
+    const selecionada=selecionarFaixaElite(j);resumo.querySelector('.mrg-elite-horario').textContent=selecionada?faixa([selecionada.start,selecionada.end]):'Aguardando próxima janela';resumo.querySelector('.mrg-elite-status').textContent=selecionada?selecionada.min+' MIN':'ELITE';resumo.title=selecionada?'Faixa '+selecionada.min+' min · estimativa sem garantia':'';
     const scrollAnterior=det.scrollTop;const lista=Array.isArray(h)?h.slice(0,20):[];
     const rankElite={'SEM_100X':0,'100X':1,'500X':2,'1K':3,'ANTECIPADO':0,'ATRASADO':0};
     const coorteElite=lista.map(x=>x.faixas_resultados).filter(f=>{
