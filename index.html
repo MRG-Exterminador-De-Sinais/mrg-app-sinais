@@ -1783,7 +1783,7 @@ function mrgP3EspelhoRestaurarMemoria(){
 }
 mrgP3EspelhoRestaurarMemoria();
 async function mrgP3EspelhoGarantirMemoria(dadosAtuais){
-  if(MRG_ESPELHO_MEMORIA_PRONTA){mrgP3EspelhoAtualizar(dadosAtuais);return;}
+  if(MRG_ESPELHO_MEMORIA_PRONTA){mrgP3EspelhoAtualizar(dadosAtuais);mrgP3Possivel10CompletarMemoria();return;}
   if(!MRG_ESPELHO_SEMENTE_PROMESSA){
     MRG_ESPELHO_SEMENTE_PROMESSA=(async()=>{
       try{
@@ -1791,7 +1791,7 @@ async function mrgP3EspelhoGarantirMemoria(dadosAtuais){
         if(error)throw error;
         mrgP3EspelhoAtualizar(Array.isArray(data)?data:dadosAtuais);
       }catch(e){mrgP3EspelhoAtualizar(dadosAtuais);}
-      finally{MRG_ESPELHO_MEMORIA_PRONTA=true;mrgP3EspelhoSalvarMemoria();}
+      finally{MRG_ESPELHO_MEMORIA_PRONTA=true;MRG_P3_10X_SEMENTE_TENTADA=true;mrgP3EspelhoSalvarMemoria();}
     })();
   }
   return MRG_ESPELHO_SEMENTE_PROMESSA;
@@ -1826,6 +1826,7 @@ function mrgP3EspelhoAtualizar(dados){
     const rosa={round:Number(r[1]),ms,mult};novas.push(rosa);
   }
   if(novas.length){
+    mrgP3Possivel10AtualizarRegistros(novas);
     const chave=r=>r.round+'|'+r.ms;
     const chaves=new Set(novas.map(chave));
     const overlap=MRG_ESPELHO_REGISTROS.some(r=>chaves.has(chave(r)));
@@ -1860,34 +1861,82 @@ function mrgP3Possivel10Conferir(rodadas){
   const fila=[],fechados=[];
   for(let i=0;i<rodadas.length;i++){
     const r=rodadas[i],anterior=rodadas[i-1];
-    // Mesmo critério temporal do Espelho: minuto-alvo ±40 segundos.
     for(let j=fila.length-1;j>=0;j--){
       const sinal=fila[j];
       const dentro=r.ms>=sinal.inicio&&r.ms<sinal.fim;
-      const virada=anterior&&r.round===anterior.round+1&&anterior.ms<r.ms&&anterior.ms>=sinal.alvo&&anterior.ms<sinal.alvo+60000;
+      const consecutiva=anterior&&r.round===anterior.round+1&&anterior.ms<r.ms;
+      const virada=consecutiva&&anterior.ms>=sinal.alvo&&anterior.ms<sinal.alvo+60000;
+      // Um acerto observado pode ser confirmado; ausência de dados nunca é erro.
+      if(r.ms>=sinal.inicio&&!consecutiva)sinal.lacuna=true;
       if(r.mult>=10&&(dentro||virada)){
         fechados.push({...sinal,acerto:true,resultado:r});fila.splice(j,1);
       }else if(r.ms>=sinal.fim){
-        fechados.push({...sinal,acerto:false,resultado:null});fila.splice(j,1);
+        if(!sinal.lacuna)fechados.push({...sinal,acerto:false,resultado:null});
+        fila.splice(j,1);
       }
     }
     const alvo=mrgP3Possivel10Calcular(r);
-    if(alvo!==null)fila.push({base:r,alvo,inicio:alvo-40000,fim:alvo+100000});
+    if(alvo!==null)fila.push({base:r,alvo,inicio:alvo-40000,fim:alvo+100000,lacuna:false});
   }
   return {fila:fila.sort((a,b)=>a.alvo-b.alvo||a.base.ms-b.base.ms),fechados:fechados.sort((a,b)=>a.alvo-b.alvo||a.base.ms-b.base.ms).slice(-10)};
 }
-let MRG_P3_10X_FONTE=null,MRG_P3_10X_RESULTADO={fila:[],fechados:[]};
+// Memória exclusiva do 10x: não depende da sequência contínua do Possível Rosa.
+const MRG_P3_10X_MEMORIA='mrg_p3_possivel10_memoria_v2';
+let MRG_P3_10X_REGISTROS=[],MRG_P3_10X_RESULTADO={fila:[],fechados:[]},MRG_P3_10X_ULTIMA_LEITURA=0,MRG_P3_10X_SEMENTE_TENTADA=false;
+const mrgP3Possivel10Chave=r=>r.round+'|'+r.ms;
+const mrgP3Possivel10Valido=r=>r&&Number.isSafeInteger(r.round)&&Number.isFinite(r.ms)&&Number.isFinite(r.mult)&&r.mult>=1;
+function mrgP3Possivel10Mesclar(registros,novas,anteriores,agora){
+  const mapa=new Map(registros.filter(mrgP3Possivel10Valido).map(r=>[mrgP3Possivel10Chave(r),r]));
+  for(const r of novas)if(mrgP3Possivel10Valido(r))mapa.set(mrgP3Possivel10Chave(r),r);
+  // A mesma rodada com timestamp corrigido não deve quebrar a continuidade.
+  const porRound=new Map();
+  for(const r of mapa.values())if(r.ms>=agora-86400000&&r.ms<=agora+60000){
+    const a=porRound.get(r.round);if(!a||r.ms>=a.ms)porRound.set(r.round,r);
+  }
+  const ordenadas=[...porRound.values()].sort((a,b)=>a.ms-b.ms||a.round-b.round).slice(-5000);
+  const calc=mrgP3Possivel10Conferir(ordenadas);
+  const f=new Map();
+  for(const x of calc.fechados)f.set(mrgP3Possivel10Chave(x.base),x);
+  for(const x of anteriores)if(x&&mrgP3Possivel10Valido(x.base)&&typeof x.acerto==='boolean'&&Number.isFinite(x.alvo)&&(!x.acerto||mrgP3Possivel10Valido(x.resultado)))f.set(mrgP3Possivel10Chave(x.base),x);
+  const fechados=[...f.values()].sort((a,b)=>a.alvo-b.alvo||a.base.ms-b.base.ms).slice(-10);
+  const fila=calc.fila.filter(x=>!f.has(mrgP3Possivel10Chave(x.base)));
+  return {registros:ordenadas,fila,fechados};
+}
+function mrgP3Possivel10AtualizarRegistros(novas,forcar=false){
+  if(!Array.isArray(novas))return;
+  const agora=Date.now(),atuais=new Map(MRG_P3_10X_REGISTROS.map(r=>[mrgP3Possivel10Chave(r),r.mult]));
+  if(!forcar&&!novas.some(r=>mrgP3Possivel10Valido(r)&&atuais.get(mrgP3Possivel10Chave(r))!==r.mult))return;
+  const x=mrgP3Possivel10Mesclar(MRG_P3_10X_REGISTROS,novas,MRG_P3_10X_RESULTADO.fechados,agora);
+  MRG_P3_10X_REGISTROS=x.registros;MRG_P3_10X_RESULTADO={fila:x.fila,fechados:x.fechados};
+  MRG_P3_10X_ULTIMA_LEITURA=x.registros.length?x.registros[x.registros.length-1].ms:0;
+  try{localStorage.setItem(MRG_P3_10X_MEMORIA,JSON.stringify({registros:x.registros,fechados:x.fechados}))}catch(e){}
+}
+function mrgP3Possivel10Restaurar(){
+  try{const m=JSON.parse(localStorage.getItem(MRG_P3_10X_MEMORIA)||'null');if(m){MRG_P3_10X_REGISTROS=Array.isArray(m.registros)?m.registros.filter(mrgP3Possivel10Valido):[];MRG_P3_10X_RESULTADO.fechados=Array.isArray(m.fechados)?m.fechados.slice(-10):[];}}
+  catch(e){}
+  mrgP3Possivel10AtualizarRegistros(MRG_ESPELHO_REGISTROS,true);
+}
+mrgP3Possivel10Restaurar();
+async function mrgP3Possivel10CompletarMemoria(){
+  // Só na primeira inicialização e somente se ainda faltarem conferências.
+  if(MRG_P3_10X_SEMENTE_TENTADA||MRG_P3_10X_RESULTADO.fechados.length>=10)return;
+  MRG_P3_10X_SEMENTE_TENTADA=true;
+  try{
+    const {data,error}=await db.from("mrg_analista_velas_24h").select("data_hora,multiplicador,numero_rodada").order("data_hora",{ascending:false}).limit(1000);
+    if(error)throw error;
+    const novas=(Array.isArray(data)?data:[]).map(v=>({round:Number(String(mrgNumeroRodada(v)).match(/(\d+)$/)?.[1]||NaN),ms:Date.parse(String(v.data_hora||'').replace(' ','T').replace(/([+-]\d{2})$/,'$1:00')),mult:Number(String(v.multiplicador??'').trim().replace(/x$/i,'').replace(',','.'))}));
+    mrgP3Possivel10AtualizarRegistros(novas);mrgP3Possivel10Exibir();
+  }catch(e){console.warn('[MRG] Memória 10x:',e)}
+}
 function mrgP3Possivel10Exibir(){
   const el=document.getElementById('p3AnalistaPossivel10');if(!el)return;
   const nota=document.getElementById('p3Possivel10Historico');
   const valido=mrgLogado&&MRG_PAGINA_ATUAL===3;
   if(!valido){if(el.textContent!=='Observando')el.textContent='Observando';if(nota)nota.textContent='Hist. — · 0/10';return}
-  const dados=MRG_ESPELHO_REGISTROS;
-  if(MRG_P3_10X_FONTE!==dados){MRG_P3_10X_FONTE=dados;MRG_P3_10X_RESULTADO=mrgP3Possivel10Conferir(dados);}
   const agora=Date.now(),fmt=t=>new Date(t).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false});
   const atual=MRG_P3_10X_RESULTADO.fila.find(x=>x.fim>agora);
   const lista=MRG_P3_10X_RESULTADO.fechados,n=lista.length,k=lista.filter(x=>x.acerto).length,ultimo=lista[n-1];
-  const fresco=MRG_ESPELHO_ULTIMA_LEITURA>0&&agora-MRG_ESPELHO_ULTIMA_LEITURA<120000;
+  const fresco=MRG_P3_10X_ULTIMA_LEITURA>0&&agora-MRG_P3_10X_ULTIMA_LEITURA<120000;
   const t=!fresco?'Sem leitura':atual?fmt(atual.alvo):'Observando';
   const resultado=n?'Hist. '+Math.round(k/n*100)+'% · '+k+'/'+n+' · '+(ultimo.acerto?'ACERTO':'ERRO'):'Hist. — · 0/10';
   if(el.textContent!==t)el.textContent=t;
