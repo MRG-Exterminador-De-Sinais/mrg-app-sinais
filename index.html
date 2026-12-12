@@ -5975,6 +5975,20 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator):not(.mrg-a5-p3) #mrgModalElite .mrg
 html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:2147483646;pointer-events:none;border:7px solid #ffd85c;box-shadow:inset 0 0 15px #e7b638;animation:mrgElitePulso 2s ease-in-out 3}
 @keyframes mrgElitePulso{0%,100%{opacity:.65}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){html.mrg-elite-alerta-borda::after{animation:none}}
+
+/* 1K PC: duas janelas independentes fora do retângulo nativo do Aviator. */
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalElite.mrg-elite-pc-lateral:not(.escondido){position:fixed!important;inset:0!important;width:100%!important;height:100%!important;padding:0!important;background:transparent!important;pointer-events:none!important;display:block!important;overflow:visible!important}
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalElite.mrg-elite-pc-lateral>.mrg-modal-extra-caixa,
+html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalElite.mrg-elite-pc-lateral #mrgEliteConteudo{display:contents!important;pointer-events:none!important}
+#mrgModalElite.mrg-elite-pc-lateral>.mrg-modal-extra-caixa>.mrg-modal-extra-topo{display:none!important}
+#mrgModalElite.mrg-elite-pc-lateral .mrg-elite-pc-pane{position:fixed!important;left:var(--elite-left);top:var(--elite-top);width:var(--elite-width);height:var(--elite-height);box-sizing:border-box;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px;background:#0c1015;border:2px solid #d9a82f;border-radius:10px;padding:8px;overflow:hidden;pointer-events:auto!important;box-shadow:0 3px 15px #0009;color:#eee}
+#mrgModalElite.mrg-elite-pc-lateral .mrg-elite-pc-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;flex:none;color:#ffe18a;font-weight:900;font-size:12px;border-bottom:1px solid #5a4b26;padding-bottom:5px}
+#mrgModalElite.mrg-elite-pc-lateral .mrg-elite-pc-head button{width:auto!important;margin:0!important;padding:5px 7px!important;background:#2d2617!important;border:1px solid #d9a82f!important;border-radius:5px!important;color:#ffe18a!important;font-size:10px!important;cursor:pointer}
+#mrgModalElite.mrg-elite-pc-lateral .mrg-elite-pc-scroll{flex:1 1 auto;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-gutter:stable;padding-right:3px}
+#mrgModalElite.mrg-elite-pc-lateral .mrg-elite-faixas{grid-template-columns:minmax(0,1fr)!important}
+#mrgModalElite.mrg-elite-pc-lateral .mrg-elite-detalhes-top{flex-wrap:wrap;gap:5px}
+#mrgModalElite.mrg-elite-pc-lateral .mrg-elite-detalhes-top>b{display:none}
+#mrgModalElite.mrg-elite-pc-lateral .mrg-elite-faixa,#mrgModalElite.mrg-elite-pc-lateral .mrg-elite-registro{font-size:12px;line-height:1.35}
 </style>
 <script id="mrg-elite-p3-v2-script">
 (function(){
@@ -5991,7 +6005,73 @@ html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:214
   const norte=()=>barra()||document.querySelector('.mrg-norte.p3-norte-horizontal')||document.querySelector('.mrg-norte');
   const modal=()=>document.getElementById('mrgModalElite');
   const conteudo=()=>document.getElementById('mrgEliteConteudo');
-  window.mrgFecharElite=()=>{modal()?.classList.add('escondido');document.querySelector('#mrgEliteNoNorte .mrg-elite-resumo')?.setAttribute('aria-expanded','false')};
+  // O PC usa a mesma identificação já validada nas Projeções Completas.
+  const elitePC=()=>typeof mrgProjecoesPCAtivo==='function'&&mrgProjecoesPCAtivo();
+  function elitePCGeometria(w,h,jogo){
+    if(!jogo||!(jogo.width>0)||!(jogo.height>0)||!Number.isFinite(w)||!Number.isFinite(h))return null;
+    const m=6,g=12,W=w-m,H=h-m;
+    const rect=(x,y,x2,y2)=>({left:Math.ceil(x),top:Math.ceil(y),width:Math.max(0,Math.floor(x2)-Math.ceil(x)),height:Math.max(0,Math.floor(y2)-Math.ceil(y))});
+    const left=rect(m,m,Math.min(W,jogo.left-g),H);
+    const right=rect(Math.max(m,jogo.right+g),m,W,H);
+    if(left.width>=150&&right.width>=150&&left.height>=150)return [left,right];
+    const above=rect(m,m,W,Math.min(H,jogo.top-g));
+    const below=rect(m,Math.max(m,jogo.bottom+g),W,H);
+    const areas=[left,right,above,below].filter(a=>a.width>=150&&a.height>=110).sort((a,b)=>b.width*b.height-a.width*a.height);
+    for(const a of areas){
+      if(a.width>=312){const mid=a.left+Math.floor(a.width/2);return [rect(a.left,a.top,mid-3,a.top+a.height),rect(mid+3,a.top,a.left+a.width,a.top+a.height)]}
+      if(a.height>=240){const mid=a.top+Math.floor(a.height/2);return [rect(a.left,a.top,a.left+a.width,mid-3),rect(a.left,mid+3,a.left+a.width,a.top+a.height)]}
+    }
+    return null;
+  }
+  let elitePCObserver=null;
+  const elitePCScroll=()=>Array.from(conteudo()?.querySelectorAll('.mrg-elite-pc-scroll')||[]).map(n=>n.scrollTop);
+  function elitePCDesmontar(){
+    const d=conteudo(),m=modal();if(!d||!m)return;
+    const panes=Array.from(d.querySelectorAll(':scope > .mrg-elite-pc-pane'));
+    if(panes.length){const f=document.createDocumentFragment();for(const pane of panes){const body=pane.querySelector('.mrg-elite-pc-scroll');if(body)while(body.firstChild)f.append(body.firstChild)}d.replaceChildren(f)}
+    m.classList.remove('mrg-elite-pc-lateral');m.setAttribute('aria-modal','true');
+    window.removeEventListener('resize',elitePCReajustar);window.removeEventListener('scroll',elitePCReajustar,true);
+    elitePCObserver?.disconnect();elitePCObserver=null;
+  }
+  function elitePCMontar(scroll=[]){
+    const d=conteudo(),m=modal();if(!d||!m)return false;
+    if(!d.querySelector(':scope > .mrg-elite-pc-pane')){
+      const titulo=d.querySelector('.mrg-elite-historico-titulo');
+      const estat=titulo?.previousElementSibling;
+      const nodes=Array.from(d.children);let div=estat?nodes.indexOf(estat):nodes.length;
+      if(div<1)div=nodes.length;
+      function pane(nome,partes){
+        const p=document.createElement('section');p.className='mrg-elite-pc-pane';p.setAttribute('aria-label',nome);
+        const head=document.createElement('div');head.className='mrg-elite-pc-head';
+        const label=document.createElement('span');label.textContent=nome;
+        const fechar=document.createElement('button');fechar.type='button';fechar.textContent='FECHAR 1K';fechar.onclick=()=>window.mrgFecharElite();
+        const body=document.createElement('div');body.className='mrg-elite-pc-scroll';head.append(label,fechar);p.append(head,body);body.append(...partes);return p;
+      }
+      d.replaceChildren(pane('1K · JANELAS ATUAIS',nodes.slice(0,div)),pane('1K · RESULTADOS / HISTÓRICO',nodes.slice(div)));
+      if(div===nodes.length){const body=d.querySelectorAll('.mrg-elite-pc-scroll')[1];body.textContent='Aguardando resultados...';body.dataset.elitePlaceholder='1'}
+    }
+    m.classList.add('mrg-elite-pc-lateral');m.setAttribute('aria-modal','false');
+    if(!elitePCPosicionar())return false;
+    d.querySelectorAll('.mrg-elite-pc-scroll').forEach((n,i)=>n.scrollTop=scroll[i]||0);
+    return true;
+  }
+  function elitePCPosicionar(){
+    if(!elitePC())return false;
+    const slot=document.getElementById('p3AviatorSlot'),panes=conteudo()?.querySelectorAll(':scope > .mrg-elite-pc-pane');
+    if(!slot||panes?.length!==2)return false;
+    const root=document.documentElement,lim=elitePCGeometria(root.clientWidth,root.clientHeight,slot.getBoundingClientRect());
+    if(!lim)return false;
+    panes.forEach((p,i)=>{for(const k of ['left','top','width','height'])p.style.setProperty('--elite-'+k,lim[i][k]+'px')});
+    return true;
+  }
+  function elitePCReajustar(){if(modal()?.classList.contains('mrg-elite-pc-lateral')&&!elitePCPosicionar())window.mrgFecharElite()}
+  function elitePCAbrir(){
+    if(!elitePCMontar()){elitePCDesmontar();alert('Não há espaço livre suficiente ao redor do Aviator. Maximize a janela do PC e abra o 1K novamente.');return false}
+    window.addEventListener('resize',elitePCReajustar);window.addEventListener('scroll',elitePCReajustar,true);
+    if(typeof ResizeObserver==='function'){elitePCObserver=new ResizeObserver(elitePCReajustar);const slot=document.getElementById('p3AviatorSlot');if(slot)elitePCObserver.observe(slot)}
+    return true;
+  }
+  window.mrgFecharElite=()=>{modal()?.classList.add('escondido');if(modal()?.classList.contains('mrg-elite-pc-lateral'))elitePCDesmontar();document.querySelector('#mrgEliteNoNorte .mrg-elite-resumo')?.setAttribute('aria-expanded','false')};
   modal()?.addEventListener('click',e=>{
     const root=document.documentElement;
     if(!root.classList.contains('mrg-p3-portal')||root.classList.contains('mrg-p3-host-aviator')||root.classList.contains('mrg-a5-p3'))return;
@@ -6021,7 +6101,7 @@ html.mrg-elite-alerta-borda::after{content:"";position:fixed;inset:0;z-index:214
     const parar=e=>{e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation()};
     ['pointerdown','mousedown','touchstart'].forEach(tipo=>box.addEventListener(tipo,e=>e.stopPropagation(),{passive:true}));
     box.addEventListener('click',e=>e.stopPropagation());
-    resumo.onclick=e=>{parar(e);if(!modal()?.classList.contains('escondido')){window.mrgFecharElite();return}modal()?.classList.remove('escondido');resumo.setAttribute('aria-expanded','true')};
+    resumo.onclick=e=>{parar(e);if(!modal()?.classList.contains('escondido')){window.mrgFecharElite();return}if(elitePC()&&!elitePCAbrir())return;modal()?.classList.remove('escondido');resumo.setAttribute('aria-expanded','true')};
     box.querySelector('.mrg-elite-reativar').onclick=e=>{parar(e);box.classList.remove('oculto');visivel(true)};return box;
   }
   function freqElite(j,min,start,end){
@@ -6083,7 +6163,7 @@ function selecionarFaixaElite(j,now=Date.now()){
   function render(box,p,j,h){
     if(!p?.possui_acesso){removerElite();return}box.classList.toggle('oculto',oculto());const resumo=box.querySelector('.mrg-elite-resumo'),det=conteudo();if(!det)return;
     const selecionada=selecionarFaixaElite(j),freq=freqElite(j,selecionada?.min,selecionada?.start,selecionada?.end),qualificada=!!freq&&freq.p1k>=10;resumo.querySelector('.mrg-elite-horario').textContent=selecionada?(qualificada?faixa([selecionada.start,selecionada.end]):(freq?'Abaixo do critério 1K':'Sem estimativa registrada')):'Aguardando próxima janela';resumo.querySelector('.mrg-elite-status').textContent=selecionada?selecionada.min+' MIN':'ELITE';resumo.title=selecionada?'Faixa '+selecionada.min+' min · frequência histórica, sem garantia':'';
-    const scrollAnterior=det.scrollTop;const lista=Array.isArray(h)?h.slice(0,20):[];
+    const scrollAnterior=det.scrollTop,pcAberto=elitePC()&&modal()?.classList.contains('mrg-elite-pc-lateral'),pcScroll=pcAberto?elitePCScroll():[];const lista=Array.isArray(h)?h.slice(0,20):[];
     const rankElite={'SEM_100X':0,'100X':1,'500X':2,'1K':3,'ANTECIPADO':0,'ATRASADO':0};
     const coorteElite=lista.map(x=>x.faixas_resultados).filter(f=>{
       if(!f)return false;const keys=['20','60','120'],v=keys.map(k=>f[k]);
@@ -6103,7 +6183,7 @@ function selecionarFaixaElite(j,now=Date.now()){
     const resumoFaixa=(x,k)=>{const f=x.faixas_resultados?.[k];if(!f)return k+'m: s/d';const labels={ANTECIPADO:'antecipado',ATRASADO:'atrasado','1K':'1K','500X':'500x+','100X':'100x+','SEM_100X':'abaixo 100x','SEM_DADOS':'s/d'};return k+'m: '+(labels[f.status]||'s/d')+(f.retroativo?' (reconst.)':'')+(f.maior!=null?' '+fmtElite(f.maior):'')+(f.estimativa&&[f.estimativa.p100,f.estimativa.p500,f.estimativa.p1k].every(v=>typeof v==='number'&&Number.isFinite(v))?' [freq. 100/500/1K: '+[f.estimativa.p100,f.estimativa.p500,f.estimativa.p1k].map(pctFreq).join('/')+']':'')};
     const regs=lista.length?lista.map(x=>'<div class="mrg-elite-registro"><b>'+datahora(x.inicio_exibido)+' – '+datahora(x.fim_exibido)+'</b><br>'+esc(x.faixas_resultados?.['20']?.status==='ANTECIPADO'?'ANTECIPADO':x.situacao)+' · '+fmtElite(x.maior_multiplicador)+'<br><small>'+esc(['20','60','120'].map(k=>resumoFaixa(x,k)).join(' · '))+'</small></div>').join(''):'<div class="mrg-elite-registro">Ainda não há registros concluídos.</div>';
     det.innerHTML='<div class="mrg-elite-detalhes-top"><b>1K · CÁLCULO ELITE</b><label class="mrg-elite-opcao"><input type="checkbox" checked> Mostrar no Norte</label></div>'+faixas+estatisticas+'<div class="mrg-elite-historico-titulo"><span>ÚLTIMOS '+lista.length+' DE 20 REGISTROS</span></div>'+regs+'<p class="mrg-elite-aviso">Leitura estatística proprietária. Eventos altos podem não ocorrer dentro da faixa. Não há garantia de resultado.</p>';det.querySelector('input').onchange=e=>{if(!e.target.checked){window.mrgFecharElite();box.classList.add('oculto');visivel(false)}};
-    eliteAlerta.read(p,j);eliteAlerta.control(det);det.scrollTop=scrollAnterior;
+    eliteAlerta.read(p,j);eliteAlerta.control(det);if(pcAberto){if(!elitePCMontar(pcScroll))window.mrgFecharElite()}else det.scrollTop=scrollAnterior;
   }
   async function atualizar(){const host=norte();if(!host||typeof db==='undefined')return;try{const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual_com_estimativas'),db.rpc('mrg_elite_historico_faixas_publico')]);if(a.error||b.error||c.error){eliteAlerta.reset();return}const p=Array.isArray(a.data)?a.data[0]:a.data;if(!p?.possui_acesso){removerElite();return}render(criar(host),p,Array.isArray(b.data)?b.data[0]:b.data,c.data)}catch(_){}}
   const obs=new MutationObserver(()=>{if(!document.getElementById('mrgEliteNoNorte'))atualizar()});obs.observe(document.documentElement,{childList:true,subtree:true});setTimeout(atualizar,900);setTimeout(atualizar,2800);setInterval(atualizar,60000);
