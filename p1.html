@@ -596,8 +596,16 @@ async function iniciarApp(){
   mrgAtualizarDispositivoP1();
   await carregarHistorico();
   mrgHistoricoP1Iniciar();
+  mrgAvisoFimCarenciaUmaVez(contrato,user.email);
 }
 
+function mrgAvisoFimCarenciaUmaVez(c,email){
+  const aviso=c?.aviso_pos_carencia;
+  if(!aviso?.referencia||!aviso?.mensagem||!email||c.regime_free!==true||c.pagina_1!==true||c.cortesia_inicial?.ativa===true)return;
+  const chave="mrg_aviso_fim_carencia_v1:"+String(email).trim().toLowerCase()+":"+aviso.referencia;
+  try{if(localStorage.getItem(chave)==="1")return;localStorage.setItem(chave,"1")}catch(e){}
+  alert(aviso.mensagem);
+}
 function rotuloStatusP1(estado){
   const nivel=String(estado||"").toUpperCase();
   if(nivel==="BLOQUEADO")return"STATUS BLOQUEADO";
