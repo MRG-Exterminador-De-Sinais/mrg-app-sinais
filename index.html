@@ -2655,6 +2655,13 @@ async function mrgUsarOutraConta(){
   finally{MRG_LOGIN_EM_ANDAMENTO=false}
 }
 
+function mrgAvisoFimCarenciaUmaVez(c,email){
+  const aviso=c?.aviso_pos_carencia;
+  if(!aviso?.referencia||!aviso?.mensagem||!email||c.regime_free!==true||c.pagina_1!==true||c.cortesia_inicial?.ativa===true)return;
+  const chave="mrg_aviso_fim_carencia_v1:"+String(email).trim().toLowerCase()+":"+aviso.referencia;
+  try{if(localStorage.getItem(chave)==="1")return;localStorage.setItem(chave,"1")}catch(e){}
+  alert(aviso.mensagem);
+}
 async function mrgConcluirEntrada(email,{restaurar=false}={}){
   if(document.documentElement.classList.contains('mrg-p3-portal'))return false;
   const contratoOk=await mrgGarantirContratoAcesso({forcar:true,origem:restaurar?'REABERTURA':'LOGIN'});
@@ -2684,6 +2691,7 @@ async function mrgConcluirEntrada(email,{restaurar=false}={}){
   document.getElementById('mrgLoginSenha').value='';
   mrgLiberarApp(email);
   await mrgAbrirPagina(primeira,{revalidar:false});
+  mrgAvisoFimCarenciaUmaVez(MRG_ACESSO.bruto,email);
   return true;
 }
 
