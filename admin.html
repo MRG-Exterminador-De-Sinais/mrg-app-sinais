@@ -1386,6 +1386,7 @@ async function salvarFree(){
   const id=$("freePerfilId").value,u=usuario(id),dias=Number($("freeDiasPermitidos").value||10),obs=$("freeObservacao").value.trim();
   if(!u||!Number.isInteger(dias)||dias<1||dias>10){alert("Informe de 1 a 10 dias.");return}
   if(mrgTesteFreeAdmMinhaConta(u)){if(await mrgTesteFreeAdmDefinir(true,dias)){fecharModalFree();alert("Modo FREE de teste ativado na sua conta. A validade do plano pago foi preservada.")}return}
+  if(u.bloqueio_administrativo===true&&!confirm("Desbloquear e liberar um novo período FREE de "+dias+" dia(s), sem restaurar o plano cancelado?"))return;
   const{data,error}=await db.rpc("admin_mrg_ativar_cadastro_free",{p_perfil_id:id,p_dias_permitidos:dias,p_observacao:obs||null});
   if(error){
     const msg=String(error.message||"");
@@ -1423,7 +1424,7 @@ async function bloquearUsuario(id){
   if(!u)return;
   const motivo=prompt("Motivo do bloqueio administrativo:","Bloqueio manual pelo administrador");
   if(motivo===null)return;
-  if(!confirm("Confirmar BLOQUEIO ADMINISTRATIVO deste usuário?"))return;
+  if(!confirm("BLOQUEAR E ENCERRAR O ACESSO DE "+u.nome+"?\n\nO período pago, a carência, cortesias e acessos premium atuais serão encerrados. O histórico de pagamentos será preservado. A ação não realiza estorno. Se liberar FREE depois, o PRO anterior não retornará."))return;
   const{error}=await db.rpc("admin_mrg_bloquear_usuario",{p_perfil_id:id,p_motivo:(motivo.trim()||"Bloqueio manual pelo administrador")});
   if(error){alert(error.message);return}
   try{await registrarHistorico({perfil_id:id,nome:u.nome,email:u.email,acao:"BLOQUEADO",total:0,obs:motivo.trim()||"Bloqueio manual pelo administrador"})}catch(e){}
@@ -1432,7 +1433,7 @@ async function bloquearUsuario(id){
 async function desbloquearUsuario(id){
   const u=usuario(id);
   if(!u)return;
-  if(!confirm("Confirmar DESBLOQUEIO ADMINISTRATIVO deste usuário? O acesso será recalculado pelo backend sem apagar pagamento ou validade."))return;
+  if(!confirm("Confirmar DESBLOQUEIO ADMINISTRATIVO deste usuário? Um período cancelado não será restaurado. Se desejar, libere FREE ou registre um novo pagamento."))return;
   const{error}=await db.rpc("admin_mrg_desbloquear_usuario",{p_perfil_id:id});
   if(error){alert(error.message);return}
   try{
