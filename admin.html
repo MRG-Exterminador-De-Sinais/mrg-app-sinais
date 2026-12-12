@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>MRG Admin - Sinais Alto Padrão</title>
-<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script><script src="/mrg-projecoes-15-v1.js"></script>
 <style>
 html,body{width:100%;max-width:100%;overflow-x:hidden}*{box-sizing:border-box}body{margin:0;background:#060606;color:#fff;font-family:Arial,sans-serif}.container{width:100%;max-width:860px;margin:auto;padding:14px}.header{text-align:center;margin-bottom:14px}.header h1{margin:0;font-size:24px;color:#00ff88}.header .sub{margin-top:5px;color:#ffaa00;font-weight:bold;font-size:14px}.card{background:#171717;border:1px solid #333;border-radius:16px;padding:14px;margin-bottom:12px}.titulo{color:#aaa;font-size:13px;margin-bottom:8px;letter-spacing:1px}input,textarea{width:100%;margin:7px 0;padding:14px;border-radius:10px;border:1px solid #444;background:#0b0b0b;color:#fff;font-size:16px}textarea{min-height:100px;font-family:Arial,sans-serif;resize:vertical}button{width:100%;padding:13px;margin-top:8px;border:0;border-radius:10px;background:#00ff88;color:#000;font-weight:bold;font-size:15px}button.bloquear{background:#7a2020;color:#fff}button.whats{background:#1fa855;color:#fff}button.cobranca{background:#ffaa00;color:#000}button.pago{background:#00ff88;color:#000}button.free{background:#2f80ff;color:#fff}button.hist{background:#333;color:#fff}button.pequeno{width:auto;padding:8px 10px;margin:4px;font-size:13px}.msg{margin-top:10px;color:#ffaa00;text-align:center;font-size:14px;line-height:1.4}.erro{color:#ff6666}.escondido{display:none!important}.usuario-admin{text-align:center;color:#aaa;font-size:13px;margin-bottom:10px}.usuario-card{background:#202020;border:1px solid #444;border-radius:14px;padding:12px;margin-bottom:10px}.linha{font-size:14px;color:#ddd;margin:4px 0;word-break:break-word}.nome{font-size:16px;color:#00ff88;font-weight:bold;margin-bottom:6px}.badge{display:inline-block;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold;margin-top:4px}.liberado,.financeiro-pago{background:#00ff88;color:#000}.bloqueado{background:#7a2020;color:#fff}.financeiro-pendente{background:#ffaa00;color:#000}.financeiro-free{background:#2f80ff;color:#fff}.financeiro-atrasado{background:#ff3333;color:#fff}.acoes{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.vazio{text-align:center;color:#aaa;padding:12px}.topo-controle{display:flex;justify-content:space-between;align-items:center;gap:10px}.btn-lupa{width:34px;height:34px;margin:0;padding:0;border-radius:8px;background:#00ff88;color:#000;font-size:16px;flex:0 0 auto}#campoBusca{display:none;margin-top:10px}.resumo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.resumo-item{background:#202020;border:1px solid #444;border-radius:12px;padding:10px;text-align:center}.resumo-num{font-size:22px;font-weight:bold;color:#00ff88}.resumo-label{font-size:12px;color:#aaa;margin-top:3px}.receita{margin-top:10px;text-align:center;color:#ffaa00;font-weight:bold;font-size:15px}.modal-fundo{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px}.modal-caixa{width:100%;max-width:760px;max-height:88vh;overflow:auto;background:#111;border:2px solid #00ff88;border-radius:16px;padding:14px}.historico-item{border-bottom:1px solid #333;padding:9px 0;color:#ddd;font-size:14px}.historico-data{color:#00ff88;font-weight:bold}.btn-fechar{background:#7a2020;color:#fff}.controle-operacional-botoes{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.btn-toggle{flex:1 1 30%;min-width:95px;padding:10px 8px;margin:0;border-radius:10px;font-size:13px}.btn-toggle.ativo{background:#00ff88;color:#000}.btn-toggle.pausado{background:#7a2020;color:#fff}.status-controle{margin-top:8px;font-size:13px;color:#aaa;text-align:center}.duas-colunas{display:grid;grid-template-columns:1fr 1fr;gap:10px}.aviso-modal{font-size:13px;color:#ffaa00;line-height:1.45;margin:8px 0}@media(max-width:600px){.container{padding:12px}.header h1{font-size:21px}.card{padding:13px}.acoes button{flex:1 1 100%}button.pequeno{width:100%;margin:4px 0}.duas-colunas{grid-template-columns:1fr}}
 
@@ -180,6 +180,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
   <button id="menuContato" onclick="mostrarSecaoAdm('contato')">📱 CONTATO ADM</button>
   <button id="menuOperacional" onclick="mostrarSecaoAdm('operacional')">⚙️ OPERACIONAL</button>
   <button id="menuListasFuturas" onclick="mostrarSecaoAdm('listasfuturas')">📋 LISTAS FUTURAS</button>
+  <button id="menuProjecoesAcesso" onclick="mostrarSecaoAdm('projecoesacesso')">🔐 ACESSO PROJEÇÕES</button>
   <button id="menuElite" onclick="mostrarSecaoAdm('elite')">♛ ELITE</button>
   <button class="bloquear" onclick="sair()">SAIR</button>
 </div>
@@ -410,7 +411,22 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
   </div>
 </section>
 
-<section id="secaoListasFuturas" class="secao-adm escondido">
+<section id="secaoProjecoesAcesso" class="secao-adm escondido">
+ <div class="card">
+ <div class="titulo">ACESSO EXCLUSIVO · PROJEÇÕES FUTURAS</div>
+ <p class="linha">Assinantes com P3 veem o radar de 15 minutos. A lista original só é entregue ao administrador e aos associados PRO autorizados aqui. Uma autorização não substitui o acesso à P3.</p>
+ <button type="button" onclick="mostrarSecaoAdm('listasfuturas')">COPIAR LISTA / ACOMPANHAMENTO ORIGINAL</button>
+ <div id="mrgRadarAdm15"></div>
+ </div>
+ <div class="card">
+ <div class="titulo">PERMISSÕES INDIVIDUAIS</div>
+ <input id="mrgRadarBusca" type="search" placeholder="Buscar nome ou e-mail" oninput="mrgRadarAdmRender()">
+ <button type="button" onclick="mrgRadarAdmCarregar()">ATUALIZAR PERMISSÕES</button>
+ <div id="mrgRadarAdmMsg" class="msg" aria-live="polite"></div>
+ <div id="mrgRadarAdmLista"></div>
+ </div>
+ </section>
+ <section id="secaoListasFuturas" class="secao-adm escondido">
   <div class="card">
     <div class="titulo">LISTAS FUTURAS — AVIATOR 1WIN</div>
     <div class="linha">Copia a Projeção Futura disponível no instante do clique e acompanha somente aqueles 10 horários pelas velas que continuam chegando ao sistema.</div>
@@ -621,7 +637,7 @@ function badgeLiberado(v){return v?"<span class='badge liberado'>LIBERADO</span>
 function badgeFinanceiro(st){if(st==="PAGO")return"<span class='badge financeiro-pago'>PAGO</span>";if(st==="FREE")return"<span class='badge financeiro-free'>FREE</span>";if(st==="ATRASADO")return"<span class='badge financeiro-atrasado'>CARÊNCIA</span>";if(st==="BLOQUEADO")return"<span class='badge bloqueado'>BLOQUEADO</span>";return"<span class='badge financeiro-pendente'>PENDENTE</span>"}
 
 function mostrarSecaoAdm(nome){
-  ["Resumo","Clientes","Vencimentos","Elite","Financeiro","Avisos","Conteudos","Contato","Operacional","ListasFuturas"].forEach(n=>{
+  ["Resumo","Clientes","Vencimentos","Elite","Financeiro","Avisos","Conteudos","Contato","Operacional","ListasFuturas","ProjecoesAcesso"].forEach(n=>{
     const sec=$("secao"+n),btn=$("menu"+n);
     if(sec)sec.classList.toggle("escondido",n.toLowerCase()!==nome);
     if(btn)btn.classList.toggle("ativo",n.toLowerCase()===nome);
@@ -632,7 +648,39 @@ function mostrarSecaoAdm(nome){
   if(nome==="listasfuturas"){carregarListaFuturaAdm(false);}
   if(nome==="elite"){mrgEliteCarregar();}
   if(nome==="vencimentos"){mrgVencCarregar();}
+  if(nome==="projecoesacesso"){mrgRadarAdmCarregar();mrgRadarAdmPainel();}
 }
+
+
+let mrgRadarAdmUsuarios=[],mrgRadarAdmBusy=false,mrgRadarAdmPainelBusy=false;
+function mrgRadarAdmRender(){
+ const root=$("mrgRadarAdmLista"),q=String($("mrgRadarBusca").value||"").toLowerCase().trim();root.replaceChildren();
+ const n=mrgRadarAdmUsuarios.filter(u=>u.autorizado).length;
+ const resumo=document.createElement("div");resumo.className="linha";resumo.textContent=n+" autorização(ões) individual(is). Administrador sempre autorizado.";root.append(resumo);
+ for(const u of mrgRadarAdmUsuarios.filter(u=>[u.nome,u.email].some(v=>String(v||"").toLowerCase().includes(q)))){
+  const card=document.createElement("div");card.style.cssText="border:1px solid #444;border-radius:8px;margin:8px 0;padding:9px;overflow-wrap:anywhere";
+  const nome=document.createElement("b");nome.textContent=u.nome||"Sem nome";
+  const info=document.createElement("div");info.className="linha";info.textContent=(u.email||"—")+" · "+(u.nivel||"—");
+  const status=document.createElement("div");status.style.color=u.autorizado?"#00ff88":"#ffc65a";status.textContent=u.autorizado?"LISTA AUTORIZADA (depende de P3)":"SOMENTE RADAR SE TIVER P3";
+  const b=document.createElement("button");b.type="button";b.className=u.autorizado?"bloquear":"hist";b.textContent=u.autorizado?"RETIRAR ACESSO À LISTA":"LIBERAR LISTA COMPLETA";b.disabled=mrgRadarAdmBusy;b.onclick=()=>mrgRadarAdmAlterar(u.id,!u.autorizado);
+  card.append(nome,info,status,b);root.append(card);
+ }
+}
+async function mrgRadarAdmCarregar(){
+ if(mrgRadarAdmBusy)return;mrgRadarAdmBusy=true;$("mrgRadarAdmMsg").textContent="Consultando...";
+ try{const {data,error}=await db.rpc("admin_mrg_projecoes_acessos");if(error)throw error;mrgRadarAdmUsuarios=Array.isArray(data)?data:[];$("mrgRadarAdmMsg").textContent="Permissões atualizadas."}catch(e){mrgRadarAdmUsuarios=[];$("mrgRadarAdmMsg").textContent="Falha: "+(e.message||e)}
+ finally{mrgRadarAdmBusy=false;mrgRadarAdmRender()}
+}
+async function mrgRadarAdmAlterar(id,on){
+ if(mrgRadarAdmBusy)return;mrgRadarAdmBusy=true;mrgRadarAdmRender();$("mrgRadarAdmMsg").textContent="Salvando...";
+ try{const {data,error}=await db.rpc("admin_mrg_projecoes_autorizar",{p_id:id,p_autorizar:on});if(error)throw error;const u=mrgRadarAdmUsuarios.find(x=>x.id===id);if(u)u.autorizado=data===true;$("mrgRadarAdmMsg").textContent=on?"Lista completa autorizada.":"Autorização retirada."}
+ catch(e){$("mrgRadarAdmMsg").textContent="Falha: "+(e.message||e)}
+ finally{mrgRadarAdmBusy=false;mrgRadarAdmRender()}
+}
+async function mrgRadarAdmPainel(){
+ if(mrgRadarAdmPainelBusy)return;mrgRadarAdmPainelBusy=true;try{const data=await MRGProjecoes15.ler(db);MRGProjecoes15.render($("mrgRadarAdm15"),data)}catch(e){MRGProjecoes15.render($("mrgRadarAdm15"),null,{erro:true})}finally{mrgRadarAdmPainelBusy=false}
+}
+setInterval(()=>{const sec=$("secaoProjecoesAcesso");if(sec&&!sec.classList.contains("escondido")&&!$("adminBox").classList.contains("escondido"))mrgRadarAdmPainel()},60000);
 
 let MRG_VENC_DADOS=null,MRG_VENC_CARREGANDO=false;
 function mrgVencSelecionar(lista,modo,data,periodo){
