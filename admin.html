@@ -169,6 +169,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <div id="loginBox" class="card"><div class="titulo">ENTRAR COMO ADMINISTRADOR</div><input id="loginEmail" type="email" placeholder="E-mail do administrador"><input id="loginSenha" type="password" placeholder="Senha"><button onclick="entrar()">ENTRAR</button><div id="loginMsg" class="msg">Use seu login cadastrado no Supabase.</div></div>
 <div id="adminBox" class="escondido">
 <div class="usuario-admin">Administrador: <span id="adminEmail"></span></div>
+<div id="mrgTesteFreeAdmBox" class="card" style="border:1px solid #b9a057;margin:8px 0;padding:10px"><div class="linha"><b>TESTE DE ACESSO DA MINHA CONTA</b></div><div id="mrgTesteFreeAdmEstado" class="linha" aria-live="polite">Consultando modo de teste...</div><button type="button" id="mrgTesteFreeAdmBtn" onclick="mrgTesteFreeAdmAlternar()" disabled>CONSULTANDO...</button><small style="display:block;color:#ccc">Teste FREE apenas na sua conta; o ADM e os pagamentos originais ficam preservados. Use o botão para restaurar seu plano real.</small></div>
 
 <div class="menu-adm">
   <button id="menuResumo" class="ativo" onclick="mostrarSecaoAdm('resumo')">📊 RESUMO</button>
@@ -636,6 +637,26 @@ function badgeNivelAcesso(u){const n=nivelAcessoReal(u);if(cortesiaInicialAtivaA
 function badgeLiberado(v){return v?"<span class='badge liberado'>LIBERADO</span>":"<span class='badge bloqueado'>BLOQUEADO / AGUARDANDO</span>"}
 function badgeFinanceiro(st){if(st==="PAGO")return"<span class='badge financeiro-pago'>PAGO</span>";if(st==="FREE")return"<span class='badge financeiro-free'>FREE</span>";if(st==="ATRASADO")return"<span class='badge financeiro-atrasado'>CARÊNCIA</span>";if(st==="BLOQUEADO")return"<span class='badge bloqueado'>BLOQUEADO</span>";return"<span class='badge financeiro-pendente'>PENDENTE</span>"}
 
+
+let mrgTesteFreeAdmAtivo=false,mrgTesteFreeAdmOcupado=false;
+function mrgTesteFreeAdmMinhaConta(u){return !!u&&String(u.email||"").trim().toLowerCase()===String(ADMIN_EMAIL).trim().toLowerCase()}
+async function mrgTesteFreeAdmConsultar(){
+ const btn=$("mrgTesteFreeAdmBtn"),estado=$("mrgTesteFreeAdmEstado");
+ try{const {data,error}=await db.rpc("admin_mrg_estado_teste_free");if(error)throw error;mrgTesteFreeAdmAtivo=data===true;estado.textContent=mrgTesteFreeAdmAtivo?"MODO FREE DE TESTE ATIVO · P3/P4 bloqueadas no aplicativo":"MODO NORMAL · plano real da conta";estado.style.color=mrgTesteFreeAdmAtivo?"#ffc85a":"#00ff88";btn.textContent=mrgTesteFreeAdmAtivo?"ENCERRAR TESTE · RESTAURAR PLANO REAL":"ATIVAR TESTE FREE";btn.disabled=mrgTesteFreeAdmOcupado}
+ catch(e){estado.textContent="Não foi possível confirmar o modo de teste: "+String(e.message||e);btn.disabled=true}
+}
+async function mrgTesteFreeAdmDefinir(on,dias=10){
+ if(mrgTesteFreeAdmOcupado)return false;mrgTesteFreeAdmOcupado=true;$("mrgTesteFreeAdmBtn").disabled=true;
+ try{const {data,error}=await db.rpc("admin_mrg_modo_teste_free",{p_ativar:on,p_dias:dias});if(error)throw error;if(data?.ativo!==on)throw Error("Modo de teste não confirmado");await recarregarMantendoBusca();return true}
+ catch(e){alert("Não foi possível alterar o modo de teste: "+String(e.message||e));return false}
+ finally{mrgTesteFreeAdmOcupado=false;await mrgTesteFreeAdmConsultar()}
+}
+async function mrgTesteFreeAdmAlternar(){
+ const on=!mrgTesteFreeAdmAtivo;
+ if(!confirm(on?"Ativar FREE de teste na sua conta? P3/P4 ficarão bloqueadas. A validade paga e o ADM permanecem preservados.":"Encerrar o teste e restaurar seu plano real, sem registrar novo pagamento?"))return;
+ if(await mrgTesteFreeAdmDefinir(on))alert(on?"Modo FREE de teste ativo. Reabra o aplicativo.":"Modo de teste encerrado. Plano original restaurado.");
+}
+
 function mostrarSecaoAdm(nome){
   ["Resumo","Clientes","Vencimentos","Elite","Financeiro","Avisos","Conteudos","Contato","Operacional","ListasFuturas","ProjecoesAcesso"].forEach(n=>{
     const sec=$("secao"+n),btn=$("menu"+n);
@@ -678,7 +699,7 @@ async function mrgRadarAdmAlterar(id,on){
  finally{mrgRadarAdmBusy=false;mrgRadarAdmRender()}
 }
 async function mrgRadarAdmPainel(){
- if(mrgRadarAdmPainelBusy)return;mrgRadarAdmPainelBusy=true;try{const data=await MRGProjecoes15.ler(db);MRGProjecoes15.render($("mrgRadarAdm15"),data)}catch(e){MRGProjecoes15.render($("mrgRadarAdm15"),null,{erro:true})}finally{mrgRadarAdmPainelBusy=false}
+ if(mrgRadarAdmPainelBusy)return;mrgRadarAdmPainelBusy=true;try{const {data,error}=await db.rpc("admin_mrg_projecoes_painel");if(error)throw error;MRGProjecoes15.render($("mrgRadarAdm15"),data)}catch(e){MRGProjecoes15.render($("mrgRadarAdm15"),null,{erro:true})}finally{mrgRadarAdmPainelBusy=false}
 }
 setInterval(()=>{const sec=$("secaoProjecoesAcesso");if(sec&&!sec.classList.contains("escondido")&&!$("adminBox").classList.contains("escondido"))mrgRadarAdmPainel()},60000);
 
@@ -829,7 +850,7 @@ async function salvarContatoAdm(){
 }
 
 async function entrar(){const email=$("loginEmail").value.trim(),password=$("loginSenha").value.trim();if(!email||!password){$("loginMsg").innerHTML="<span class='erro'>Informe e-mail e senha.</span>";return}if(email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){$("loginMsg").innerHTML="<span class='erro'>Este e-mail não é administrador.</span>";return}const{error}=await db.auth.signInWithPassword({email,password});if(error){$("loginMsg").innerHTML="<span class='erro'>Login inválido ou e-mail não confirmado.</span>";return}verificarAdmin()}
-async function verificarAdmin(){const{data}=await db.auth.getSession();const u=data?.session?.user;if(!u){$("loginBox").classList.remove("escondido");$("adminBox").classList.add("escondido");return}if(String(u.email).toLowerCase()!==ADMIN_EMAIL.toLowerCase()){await db.auth.signOut();return}$("loginBox").classList.add("escondido");$("adminBox").classList.remove("escondido");$("adminEmail").innerText=u.email;await carregarUsuarios();await carregarEstadoManutencao();await carregarModelosFinanceiros();await carregarAvisosAdmin();await carregarNovosCadastros();await carregarContatoAdm();await carregarPlataformasAdm();try{await carregarListaFuturaAdm(true)}catch(e){console.warn("Listas Futuras ainda não disponíveis:",e)}}
+async function verificarAdmin(){const{data}=await db.auth.getSession();const u=data?.session?.user;if(!u){$("loginBox").classList.remove("escondido");$("adminBox").classList.add("escondido");return}if(String(u.email).toLowerCase()!==ADMIN_EMAIL.toLowerCase()){await db.auth.signOut();return}$("loginBox").classList.add("escondido");$("adminBox").classList.remove("escondido");$("adminEmail").innerText=u.email;await carregarUsuarios();await mrgTesteFreeAdmConsultar();await carregarEstadoManutencao();await carregarModelosFinanceiros();await carregarAvisosAdmin();await carregarNovosCadastros();await carregarContatoAdm();await carregarPlataformasAdm();try{await carregarListaFuturaAdm(true)}catch(e){console.warn("Listas Futuras ainda não disponíveis:",e)}}
 async function carregarControleEnvio(){const{data,error}=await db.from("controle_envio").select("*").eq("id",1).single();if(error||!data){$("statusControleEnvio").innerText="Erro ao carregar controle operacional.";return}window.CONTROLE_ENVIO=data;$("mensagemControleEnvio").value=data.mensagem||"";atualizarBotoesControle()}
 function atualizarBotoesControle(){const c=window.CONTROLE_ENVIO,s=c.snarpy_ativo===true,h=c.hyper_ativo===true,t=s&&h;[["btnSnarpy",s,"SNARPY"],["btnHyper",h,"HYPER"],["btnTodos",t,"TODOS"]].forEach(([id,on,n])=>{const b=$(id);b.innerText=(on?"🟢 ":"🔴 ")+n;b.className="btn-toggle "+(on?"ativo":"pausado")});$("statusControleEnvio").innerText=t?"Envio de novos sinais liberado.":!s&&!h?"Novos sinais pausados para SNARPY e HYPER.":!s?"Novos sinais SNARPY pausados. HYPER liberado.":"Novos sinais HYPER pausados. SNARPY liberado."}
 async function salvarControleEnvio(s,h,m=null){const p={snarpy_ativo:s,hyper_ativo:h,atualizado_em:agoraISO()};if(m!==null)p.mensagem=m;const{error}=await db.from("controle_envio").update(p).eq("id",1);if(error){alert(error.message);return false}Object.assign(window.CONTROLE_ENVIO,p);atualizarBotoesControle();return true}
@@ -1303,7 +1324,7 @@ function atualizarPreviaPlanoP4(){
     :"PRO normal: renova somente P1/P2/P3. Uma P4 já ativa não será antecipadamente cancelada; terminará na própria validade.";
 }
 let mrgPagoScroll=0;
-function abrirModalPago(id){const u=usuario(id);if(!u)return;$("pagoPerfilId").value=id;$("pagoUsuario").innerText=`${u.nome} — ${u.email}`;$("pagoMensalidade").value="";$("pagoInscricao").value="0";$("pagoTotal").value="";$("pagoData").value=hojeISO();$("pagoValidade").value=fimMesSeguinte();$("pagoObservacao").value="";$("pagoPlanoP4").value="PRO";$("pagoTipo").value="PAGO";$("pagoCortesiaDias").value="";$("pagoCortesiaAtual").textContent=cortesiaInicialAtivaAdm(u)?"Cortesia vigente até "+formatarDataHoraBR(u._cortesiaInicial.fim_em)+". Nova concessão substituirá o prazo da cortesia atual.":"";atualizarPreviaPlanoP4();atualizarTipoPago();mrgPagoScroll=window.scrollY||0;document.body.style.setProperty("--mrg-pago-top",(-mrgPagoScroll)+"px");document.body.classList.add("mrg-pago-aberto");$("modalPago").classList.remove("escondido");$("pagoConteudo").scrollTop=0}
+function abrirModalPago(id){const u=usuario(id);if(!u)return;if(mrgTesteFreeAdmMinhaConta(u)&&mrgTesteFreeAdmAtivo){if(confirm("Você está em modo FREE de teste. Restaurar o plano real sem registrar pagamento?"))mrgTesteFreeAdmDefinir(false);return;}$("pagoPerfilId").value=id;$("pagoUsuario").innerText=`${u.nome} — ${u.email}`;$("pagoMensalidade").value="";$("pagoInscricao").value="0";$("pagoTotal").value="";$("pagoData").value=hojeISO();$("pagoValidade").value=fimMesSeguinte();$("pagoObservacao").value="";$("pagoPlanoP4").value="PRO";$("pagoTipo").value="PAGO";$("pagoCortesiaDias").value="";$("pagoCortesiaAtual").textContent=cortesiaInicialAtivaAdm(u)?"Cortesia vigente até "+formatarDataHoraBR(u._cortesiaInicial.fim_em)+". Nova concessão substituirá o prazo da cortesia atual.":"";atualizarPreviaPlanoP4();atualizarTipoPago();mrgPagoScroll=window.scrollY||0;document.body.style.setProperty("--mrg-pago-top",(-mrgPagoScroll)+"px");document.body.classList.add("mrg-pago-aberto");$("modalPago").classList.remove("escondido");$("pagoConteudo").scrollTop=0}
 function atualizarTipoPago(){const cortesia=$("pagoTipo").value==="CORTESIA";$("pagoCamposNormais").classList.toggle("escondido",cortesia);$("pagoCortesiaInicial").classList.toggle("escondido",!cortesia);$("pagoTitulo").textContent=cortesia?"REGISTRAR CORTESIA":"REGISTRAR PAGAMENTO";$("pagoSalvar").textContent=cortesia?"CONFIRMAR CORTESIA":"SALVAR PAGAMENTO";if(cortesia)atualizarPreviaCortesia()}
 function atualizarPreviaCortesia(){const dias=Number($("pagoCortesiaDias").value);$("pagoCortesiaPrevia").textContent=Number.isSafeInteger(dias)&&dias>0&&dias<=2147483647?dias+" dia(s) · "+(dias*24)+" horas a partir da confirmação":"Informe um número inteiro positivo de dias."}
 function salvarRegistroPago(){if($("pagoSalvar").disabled)return;if($("pagoTipo").value==="CORTESIA")return concederCortesiaAdm();return salvarPagamento()}
@@ -1364,6 +1385,7 @@ function fecharModalFree(){$("modalFree").classList.add("escondido")}
 async function salvarFree(){
   const id=$("freePerfilId").value,u=usuario(id),dias=Number($("freeDiasPermitidos").value||10),obs=$("freeObservacao").value.trim();
   if(!u||!Number.isInteger(dias)||dias<1||dias>10){alert("Informe de 1 a 10 dias.");return}
+  if(mrgTesteFreeAdmMinhaConta(u)){if(await mrgTesteFreeAdmDefinir(true,dias)){fecharModalFree();alert("Modo FREE de teste ativado na sua conta. A validade do plano pago foi preservada.")}return}
   const{data,error}=await db.rpc("admin_mrg_ativar_cadastro_free",{p_perfil_id:id,p_dias_permitidos:dias,p_observacao:obs||null});
   if(error){
     const msg=String(error.message||"");
