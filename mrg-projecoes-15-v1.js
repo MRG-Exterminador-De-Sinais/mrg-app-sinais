@@ -11,10 +11,10 @@ const range=(a,b)=>hora(a)+" – "+hora(b);
 function classe(s){
  if(s==null||!Number.isFinite(Number(s))||Number(s)<0||Number(s)>5)return null;
  const x=Number(s);
- if(x<1)return ["#ff68af","PAG DE TETO ELEVADO","Hipótese de velas altas, com períodos prolongados de coleta e maior espaçamento entre rosas."];
- if(x<2)return ["#f19cb0","PAG DE TETO ALTO","Possibilidade de tetos altos intercalados com bastante coleta intermediária."];
- if(x<3)return ["#f0c65f","PAG DE TETO MODERADO","Hipótese de tetos médios ou altos, alternando momentos de coleta e pagamento."];
- if(x<4)return ["#b3d96a","PAG EM NORMALIZAÇÃO","Hipótese de tetos médios e rosas mais regulares, com menos coletas intermediárias."];
+ if(x<1.5)return ["#ff68af","PAG DE TETO ELEVADO","Hipótese de velas altas, com períodos prolongados de coleta e maior espaçamento entre rosas."];
+ if(x<2.5)return ["#f19cb0","PAG DE TETO ALTO","Possibilidade de tetos altos intercalados com bastante coleta intermediária."];
+ if(x<3.5)return ["#f0c65f","PAG DE TETO MODERADO","Hipótese de tetos médios ou altos, alternando momentos de coleta e pagamento."];
+ if(x<4.3)return ["#b3d96a","PAG EM NORMALIZAÇÃO","Hipótese de tetos médios e rosas mais regulares, com menos coletas intermediárias."];
  return ["#4bc77c","PAG NORMALIZADO","Hipótese de tetos padrões, menor espaçamento entre rosas e maior regularidade."];
 }
 function card(title,interval,rec,observado){
