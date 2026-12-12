@@ -173,6 +173,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <div class="menu-adm">
   <button id="menuResumo" class="ativo" onclick="mostrarSecaoAdm('resumo')">📊 RESUMO</button>
   <button id="menuClientes" onclick="mostrarSecaoAdm('clientes')">👥 CLIENTES</button>
+  <button id="menuVencimentos" onclick="mostrarSecaoAdm('vencimentos')">📅 VENCIMENTOS / GRUPOS</button>
   <button id="menuFinanceiro" onclick="mostrarSecaoAdm('financeiro')">💰 FINANCEIRO</button>
   <button id="menuAvisos" onclick="mostrarSecaoAdm('avisos')">📣 AVISOS</button>
   <button id="menuConteudos" onclick="mostrarSecaoAdm('conteudos')">📚 CONTRATOS / CONTEÚDOS</button>
@@ -219,6 +220,26 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
     </div>
     <button onclick="carregarUsuarios()">ATUALIZAR LISTA</button>
     <div id="listaUsuarios" class="vazio">Carregando usuários...</div>
+  </div>
+</section>
+
+<section id="secaoVencimentos" class="secao-adm escondido">
+  <div class="card">
+    <div class="titulo">VENCIMENTOS / CONTROLE DOS GRUPOS</div>
+    <div class="linha">Confira quem perdeu o acesso PRO antes de retirar do grupo de ativos. Pagantes vigentes e cortesias ativas não aparecem na lista de remoção.</div>
+    <div class="linha"><b>Tipo de lista:</b></div>
+    <select id="mrgVencModo" onchange="mrgVencRender()" style="width:100%;max-width:100%;padding:12px;background:#111;color:#fff;border:1px solid #444;border-radius:10px;font-size:16px">
+      <option value="saida">SAÍRAM DOS ATIVOS — APÓS CARÊNCIA / CORTESIA</option>
+      <option value="vencimento">MENSALIDADES VENCIDAS — INCLUI CARÊNCIA</option>
+      <option value="todos">TODOS FORA DOS ATIVOS — FREE E OUTROS</option>
+    </select>
+    <div id="mrgVencFiltros">
+      <div class="duas-colunas"><div><div class="linha"><b>Data de referência (Brasília):</b></div><input type="date" id="mrgVencData" onchange="mrgVencRender()"></div>
+      <div><div class="linha"><b>Período:</b></div><select id="mrgVencPeriodo" onchange="mrgVencRender()" style="width:100%;max-width:100%;padding:12px;background:#111;color:#fff;border:1px solid #444;border-radius:10px;font-size:16px"><option value="ate">ATÉ A DATA</option><option value="dia">SOMENTE NO DIA</option></select></div></div>
+    </div>
+    <button type="button" onclick="mrgVencCarregar()">ATUALIZAR LISTA</button>
+    <div id="mrgVencResumo" class="aviso-modal" aria-live="polite"></div>
+    <div id="mrgVencLista" class="vazio" style="overflow-x:hidden;overflow-wrap:anywhere">Carregando...</div>
   </div>
 </section>
 
@@ -600,7 +621,7 @@ function badgeLiberado(v){return v?"<span class='badge liberado'>LIBERADO</span>
 function badgeFinanceiro(st){if(st==="PAGO")return"<span class='badge financeiro-pago'>PAGO</span>";if(st==="FREE")return"<span class='badge financeiro-free'>FREE</span>";if(st==="ATRASADO")return"<span class='badge financeiro-atrasado'>CARÊNCIA</span>";if(st==="BLOQUEADO")return"<span class='badge bloqueado'>BLOQUEADO</span>";return"<span class='badge financeiro-pendente'>PENDENTE</span>"}
 
 function mostrarSecaoAdm(nome){
-  ["Resumo","Clientes","Elite","Financeiro","Avisos","Conteudos","Contato","Operacional","ListasFuturas"].forEach(n=>{
+  ["Resumo","Clientes","Vencimentos","Elite","Financeiro","Avisos","Conteudos","Contato","Operacional","ListasFuturas"].forEach(n=>{
     const sec=$("secao"+n),btn=$("menu"+n);
     if(sec)sec.classList.toggle("escondido",n.toLowerCase()!==nome);
     if(btn)btn.classList.toggle("ativo",n.toLowerCase()===nome);
@@ -610,6 +631,53 @@ function mostrarSecaoAdm(nome){
   if(nome==="operacional"){carregarPlataformasAdm();}
   if(nome==="listasfuturas"){carregarListaFuturaAdm(false);}
   if(nome==="elite"){mrgEliteCarregar();}
+  if(nome==="vencimentos"){mrgVencCarregar();}
+}
+
+let MRG_VENC_DADOS=null,MRG_VENC_CARREGANDO=false;
+function mrgVencSelecionar(lista,modo,data,periodo){
+  return lista.filter(u=>{
+    if(modo==="todos")return u.fora_ativos===true;
+    if(modo==="saida"&&u.fora_ativos!==true)return false;
+    const d=modo==="vencimento"?u.vencimento:u.data_saida;
+    return !!d&&!!data&&(periodo==="dia"?d===data:d<=data);
+  }).sort((a,b)=>{
+    const k=modo==="vencimento"?"vencimento":"data_saida";
+    return String(b[k]||"").localeCompare(String(a[k]||""))||String(a.nome||"").localeCompare(String(b.nome||""),"pt-BR");
+  });
+}
+async function mrgVencCarregar(){
+  if(MRG_VENC_CARREGANDO)return;
+  MRG_VENC_CARREGANDO=true;MRG_VENC_DADOS=null;
+  $("mrgVencResumo").textContent="";$("mrgVencLista").textContent="Consultando vencimentos no Supabase...";
+  try{
+    const {data,error}=await db.rpc("admin_mrg_lista_vencimentos_grupos");
+    if(error)throw error;
+    if(!data||!Array.isArray(data.usuarios)||!data.hoje)throw Error("Resposta não confirmada.");
+    MRG_VENC_DADOS=data;
+    $("mrgVencData").max=data.hoje;
+    if(!$("mrgVencData").value||$("mrgVencData").value>data.hoje)$("mrgVencData").value=data.hoje;
+    mrgVencRender();
+  }catch(e){$("mrgVencLista").textContent="Não foi possível atualizar a lista. Não use dados antigos para remover associados. "+String(e.message||e)}
+  finally{MRG_VENC_CARREGANDO=false}
+}
+function mrgVencRender(){
+  const modo=$("mrgVencModo").value;
+  $("mrgVencFiltros").classList.toggle("escondido",modo==="todos");
+  if(!MRG_VENC_DADOS)return;
+  const data=$("mrgVencData").value,periodo=$("mrgVencPeriodo").value;
+  const lista=mrgVencSelecionar(MRG_VENC_DADOS.usuarios,modo,data,periodo);
+  const fora=lista.filter(u=>u.fora_ativos===true).length;
+  $("mrgVencResumo").textContent=lista.length+" associado(s) · "+fora+" fora dos ativos"+(lista.length>fora?" · "+(lista.length-fora)+" ainda em carência — NÃO remover":"")+" · Consulta de "+formatarDataBR(MRG_VENC_DADOS.hoje)+". A lista reflete a situação atual, excluindo renovações e cortesias vigentes.";
+  $("mrgVencLista").replaceChildren();
+  if(!lista.length){$("mrgVencLista").textContent="Nenhum associado encontrado para este filtro.";return}
+  for(const u of lista){
+    const item=document.createElement("div");item.className="usuario-card";item.style.textAlign="left";
+    const nome=document.createElement("div");nome.className="nome";nome.textContent=u.nome||"Sem nome";item.append(nome);
+    const campos=[["Situação",u.estado],["Grupo de ativos",u.fora_ativos?"FORA DOS ATIVOS — conferir remoção":"MANTER — CARÊNCIA VIGENTE"],["E-mail",u.email],["Telefone",u.telefone],["Vencimento da mensalidade",formatarDataBR(u.vencimento)],["Último dia de carência",formatarDataBR(u.fim_carencia)],["Término da cortesia",formatarDataHoraBR(u.fim_cortesia)],["Data da saída dos ativos",formatarDataBR(u.data_saida)]];
+    for(const [rotulo,valor] of campos){const linha=document.createElement("div");linha.className="linha";const b=document.createElement("b");b.textContent=rotulo+": ";linha.append(b,document.createTextNode(String(valor||"-")));item.append(linha)}
+    $("mrgVencLista").append(item);
+  }
 }
 
 function categoriaUsuario(u){
