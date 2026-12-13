@@ -6078,6 +6078,13 @@ html.mrg-a5-p3 #mrgA5Panel .a5-espelho-time{font-size:1.05em;font-weight:900;whi
 html.mrg-a5-p3 #mrgA5Panel .a5-espelho-rate{font-size:.8em;font-weight:800;color:#ddd;white-space:nowrap}
 html.mrg-a5-p3 #mrgA5Panel .a5-espelho-up{color:#71ec7c}
 html.mrg-a5-p3 #mrgA5Panel .a5-espelho-down{color:#ff7777}
+/* P3 Android: cartão de padrão em duas linhas, sem alterar altura do painel/iframe. */
+html.mrg-a5-p3 #mrgA5Panel .a5-metric:has(b[data-source="p3AnalistaPossivel10"]){justify-content:center;gap:1px}
+html.mrg-a5-p3 #mrgA5Panel .a5-metric b[data-source="p3AnalistaPossivel10"]{display:flex!important;flex-wrap:nowrap!important;align-items:baseline!important;gap:2px!important;font-size:clamp(7px,2.25vw,9px)!important;white-space:nowrap!important;overflow:hidden!important;width:100%}
+html.mrg-a5-p3 #mrgA5Panel .a5-metric b[data-source="p3AnalistaPossivel10"] .a5-espelho-time{font-size:.95em!important;min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}
+html.mrg-a5-p3 #mrgA5Panel .a5-metric b[data-source="p3AnalistaPossivel10"] .a5-espelho-rate{font-size:.84em!important;flex:0 0 auto}
+html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="5"] b[data-source="p3AnalistaPossivel10"],html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="6"] b[data-source="p3AnalistaPossivel10"]{font-size:clamp(6px,1.8vw,7px)!important;gap:1px!important}
+
 html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="5"] b[data-source="p3AnalistaEspelho"],html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="6"] b[data-source="p3AnalistaEspelho"]{font-size:8px!important;gap:0 2px}
 html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="5"] b[data-source="p3UltimaMobile"],html.mrg-a5-p3 #mrgA5Panel .a5-metrics[data-count="6"] b[data-source="p3UltimaMobile"]{font-size:8px!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-candle.mrg-vela-azul{background:linear-gradient(145deg,#004d70,#007c9f)!important;border-color:transparent!important}
