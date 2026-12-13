@@ -1859,7 +1859,7 @@ let MRG_PADROES_RESUMO=null,MRG_PADROES_ULTIMA_CONSULTA=0,MRG_PADROES_OCUPADO=fa
 try{MRG_PADRAO_ROSA_ATUAL=String(localStorage.getItem(MRG_PADROES_ESCOLHA)||'')}catch(e){}
 function mrgP3PadraoRotulo(p){return String(p||'').replace('.',',')}
 function mrgP3PadroesFresco(){const t=Date.parse(MRG_PADROES_RESUMO?.ultima_vela||'');return Number.isFinite(t)&&Date.now()-t<120000&&t<=Date.now()+30000}
-function mrgP3PadroesDados(){return Array.isArray(MRG_PADROES_RESUMO?.padroes)?MRG_PADROES_RESUMO.padroes.slice(0,10):[]}
+function mrgP3PadroesDados(){return Array.isArray(MRG_PADROES_RESUMO?.padroes)?MRG_PADROES_RESUMO.padroes.slice(0,15):[]}
 function mrgP3PadroesNormalizar(){
  const dados=mrgP3PadroesDados();if(!dados.some(x=>x.id===MRG_PADRAO_ROSA_ATUAL)&&dados.length)MRG_PADRAO_ROSA_ATUAL=dados[0].id;
 }
@@ -1871,7 +1871,7 @@ async function mrgP3PadroesAtualizar(){
   if(gen!==MRG_PADROES_GERACAO||!MRG_PADROES_ATIVO)return;
   if(error)throw error;
   if(!data){MRG_PADROES_RESUMO=null;return}
-  const itens=(Array.isArray(data.padroes)?data.padroes:[]).filter(x=>x&&typeof x.id==='string'&&/^\d+(?:\.\d{1,2})?$/.test(x.id)&&Number.isInteger(x.n)&&x.n>=1&&x.n<=10&&Number.isInteger(x.k)&&x.k>=0&&x.k<=x.n&&typeof x.ultimo==='boolean').slice(0,10);
+  const itens=(Array.isArray(data.padroes)?data.padroes:[]).filter(x=>x&&typeof x.id==='string'&&/^\d+(?:\.\d{1,2})?$/.test(x.id)&&Number.isInteger(x.n)&&x.n>=1&&x.n<=10&&Number.isInteger(x.k)&&x.k>=0&&x.k<=x.n&&typeof x.ultimo==='boolean').slice(0,15);
   MRG_PADROES_RESUMO={ultima_vela:data.ultima_vela,padroes:itens,ausencia:data.ausencia};
   mrgP3PadroesNormalizar();
  }catch(e){if(gen===MRG_PADROES_GERACAO)MRG_PADROES_RESUMO=null;console.warn('[MRG] Resumo de padrões indisponível.')}
@@ -1894,17 +1894,17 @@ function mrgP3PadroesRender(host){
  const key=JSON.stringify([MRG_PADRAO_ROSA_ATUAL,dados,!!MRG_PADROES_RESUMO]);
  if(host.dataset.padroesKey===key)return;host.dataset.padroesKey=key;
  const root=document.createElement('div');root.className='mrg-padroes-grade';
- const legenda=document.createElement('small');legenda.className='mrg-padroes-legenda';legenda.textContent='Cinco melhores históricos de cada faixa. Toque para escolher o padrão exibido no Norte. ↑/↓: último resultado.';root.append(legenda);
+ const legenda=document.createElement('small');legenda.className='mrg-padroes-legenda';legenda.textContent='Alvo observado: rosa de 10x ou mais. Ref. é a vela de referência, não o multiplicador esperado. Toque para escolher o padrão no Norte. ↑/↓: último resultado.';root.append(legenda);
  if(!dados.length){const vazio=document.createElement('small');vazio.textContent=MRG_PADROES_RESUMO?'Sem amostra histórica suficiente.':'Aguardando leitura do servidor.';root.append(vazio)}
  let grupoAnterior=null;
  for(const x of dados){
-  const grupo=Number(x.id)<10?'baixas':'altas';
-  if(grupo!==grupoAnterior){const label=document.createElement('b');label.className='mrg-padroes-grupo';label.textContent=grupo==='baixas'?'VELAS BAIXAS · abaixo de 10x':'VELAS ALTAS · 10x ou mais';root.append(label);grupoAnterior=grupo;}
+  const grupo=Number(x.id)<10?'baixas':Number(x.id)<40?'altas':'superiores';
+  if(grupo!==grupoAnterior){const label=document.createElement('b');label.className='mrg-padroes-grupo';label.textContent=grupo==='baixas'?'REFERÊNCIAS BAIXAS · abaixo de 10x':grupo==='altas'?'REFERÊNCIAS ROSAS · 10x a 39,99x':'REFERÊNCIAS ALTAS · 40x ou mais';root.append(label);grupoAnterior=grupo;}
   const b=document.createElement('button');b.type='button';b.className='mrg-padroes-item'+(x.id===MRG_PADRAO_ROSA_ATUAL?' selecionado':'');b.setAttribute('aria-pressed',String(x.id===MRG_PADRAO_ROSA_ATUAL));
-  const a=document.createElement('span');a.textContent=(x.id===MRG_PADRAO_ROSA_ATUAL?'● ':'○ ')+'Padrão '+x.p+'x';
+  const a=document.createElement('span');a.textContent=(x.id===MRG_PADRAO_ROSA_ATUAL?'● ':'○ ')+'Ref. '+x.p+'x';
   const h=document.createElement('b');h.textContent=x.tempo;
-  const q=document.createElement('strong');q.style.color=x.ultimo?.acerto?'#71ec7c':'#ff7777';q.textContent=x.n?x.pct+'% '+(x.ultimo.acerto?'↑':'↓'):'—';
-  const detalhe=document.createElement('small');detalhe.textContent=x.k+' acertos · '+(x.n-x.k)+' erros'+(x.ativo?' · Janela em observação':'');
+  const q=document.createElement('strong');q.style.color=x.n<10?'#cbd5e1':x.ultimo?.acerto?'#71ec7c':'#ff7777';q.textContent=x.n>=10?x.pct+'% '+(x.ultimo.acerto?'↑':'↓'):x.n+'/10';
+  const detalhe=document.createElement('small');detalhe.textContent=x.k+' '+(x.k===1?'acerto':'acertos')+' · '+(x.n-x.k)+' '+(x.n-x.k===1?'erro':'erros')+(x.n<10?' · Amostra inicial':'')+(x.ativo?' · Janela em observação':'');
   b.append(a,h,q,detalhe);b.onclick=e=>{e.stopPropagation();mrgP3PadraoEscolher(x.id);mrgP3PadroesRender(host)};root.append(b);
  }
  const nota=document.createElement('small');nota.className='mrg-padroes-legenda';nota.textContent='Desempenho histórico; não estima a chance das próximas rodadas.';root.append(nota);
@@ -1931,12 +1931,12 @@ function mrgP3Possivel10Exibir(){
   document.getElementById('mrgPadroesRosaOnline')?.setAttribute('hidden','');mrgP3AusenciaRosasExibir();return;
  }
  MRG_PADROES_ATIVO=true;mrgP3PadroesAtualizar();mrgP3PadroesNormalizar();
- const x=mrgP3PadraoResumo(MRG_PADRAO_ROSA_ATUAL),label=x.p?'Padrão '+x.p+'x ▾':'Formação de Padrões ▾';
+ const x=mrgP3PadraoResumo(MRG_PADRAO_ROSA_ATUAL),label=x.p?'Rosa · ref. '+x.p+'x ▾':'Padrões de Rosa ▾';
  if(titulo&&titulo.textContent!==label)titulo.textContent=label;
- const resultado=x.n?'Hist. '+x.pct+'% '+(x.ultimo.acerto?'↑':'↓')+' · '+x.k+'/'+x.n:'Hist. —';
+ const resultado=x.n>=10?'Hist. '+x.pct+'% '+(x.ultimo.acerto?'↑':'↓')+' · '+x.k+'/'+x.n:x.n?'Amostra '+x.n+'/10':'Hist. —';
  if(el.textContent!==x.tempo)el.textContent=x.tempo;el.style.color='#ffdf66';
- if(nota){if(nota.textContent!==resultado)nota.textContent=resultado;nota.style.color=x.ultimo?(x.ultimo.acerto?'#71ec7c':'#ff7777'):'#aab5c2';nota.title='Desempenho histórico, não probabilidade futura.'}
- el.title='Formação de Padrões. Toque para escolher.';
+ if(nota){if(nota.textContent!==resultado)nota.textContent=resultado;nota.style.color=x.n>=10&&x.ultimo?(x.ultimo.acerto?'#71ec7c':'#ff7777'):'#aab5c2';nota.title='Alvo observado: rosa de 10x ou mais. Desempenho histórico, não probabilidade futura.'}
+ el.title='Alvo observado: rosa de 10x ou mais. A referência não é o multiplicador esperado. Toque para escolher.';
  for(const host of document.querySelectorAll('[data-mrg-padroes]'))if(!host.closest('[hidden]')&&!host.closest('#mrgP3DetalheLateral:not(.mrg-p3-detalhe-aberto)'))mrgP3PadroesRender(host);
  mrgP3AusenciaRosasExibir();
 }
@@ -5746,7 +5746,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     liveRefs.forEach((ref,i)=>{ref.b.hidden=!(i?prefs.rosa:prefs.surf);set(ref.entry,(lines[i]?.textContent.trim()||"Aguardando leitura").replace(/^(?:🟣|🌹|🩷|🔵)\s*/u,""));set(ref.pct,$("mrgResumosAoVivo")?.querySelector(`.${i?"rosa":"roxa"} .mrg-resumo-percentual`)?.textContent||"—")});live.hidden=!prefs.surf&&!prefs.rosa;
     norte.hidden=!prefs.norte;nr.hidden=!prefs.bar;
     if(metrics.dataset.key!==prefs.metrics.join(",")){metrics.dataset.key=prefs.metrics.join(",");metrics.dataset.count=String(prefs.metrics.length);metrics.replaceChildren(...prefs.metrics.map(id=>{const x=el("div","a5-metric"),b=el("b");b.dataset.source=id;const full=metricList.find(a=>a[0]===id)?.[1]||"",short=({"Predominante":"Predom.","Alternativa":"Altern.","Possível Rosa":"Poss. Rosa","Formação de Padrões":"Padrões","Padrão 20–50x":"20–50x","Convicção":"Convic.","Última vela":"Últ. vela","Gatilho":"Gatilho","Round":"Round","Exato 30":"Exato 30","Família 30":"Fam. 30"})[full]||full;x.title=full;x.append(el("small","",prefs.metrics.length>=5?short:full),b);x.onclick=()=>id==="p3AnalistaPossivel10"?openPadroes():settings(true);return x}));metrics.style.gridTemplateColumns=`repeat(${Math.max(1,prefs.metrics.length)},minmax(0,1fr))`;metrics.hidden=!prefs.metrics.length}
-    for(const x of metrics.querySelectorAll("[data-source]")){const id=x.dataset.source,v=val(id);if(id!=="p3AnalistaEspelho"&&id!=="p3AnalistaPossivel10")set(x,v);x.title=v;let c=$(id)?.style.color||"";if(id==="p3AnalistaPrincipal"||id==="p3AnalistaAlt"){const t=v.toUpperCase();c=t.includes("ROSA")?"#ff86c2":t.includes("ROX")?"#c18aff":t.includes("AZUL")?"#60c5ff":"#eee"}if(id==="p3AnalistaEspelho"){c="#ffdf66";const data=typeof MRG_ESPELHO_CONFERENCIAS!=="undefined"?MRG_ESPELHO_CONFERENCIAS.slice(-10):[];const n=data.length,k=data.filter(Boolean).length;const mark=n?(data[n-1]?"↑":"↓"):"";const pct=n?Math.round(k/n*100)+"%":"—";const key=v+"|"+k+"|"+n+"|"+mark;if(x.dataset.espelhoKey!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.espelhoKey=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(mark==="↑"?"a5-espelho-up":mark==="↓"?"a5-espelho-down":""),pct+(mark?" "+mark:"")))}x.title=v+" · "+k+"/"+n+" conferências históricas disponíveis · seta: último resultado; não é probabilidade futura";}if(id==="p3AnalistaPossivel10"){c="#ffdf66";const p=mrgP3PadraoResumo(MRG_PADRAO_ROSA_ATUAL),n=p.n,k=p.k,last=p.ultimo,pct=n?p.pct+"%":"—",mark=last?(last.acerto?" ↑":" ↓"):"";set(x.parentElement.querySelector("small"),p.p?"Padrão "+p.p+"x ▾":"Padrões ▾");const key=p.p+"|"+v+"|"+k+"|"+n+"|"+mark;if(x.dataset.possivel10Key!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.possivel10Key=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(last?(last.acerto?"a5-espelho-up":"a5-espelho-down"):""),pct+mark))}x.title=v+" · "+k+"/"+n+" coincidências históricas; "+(last?(last.acerto?"último: acerto":"último: erro"):"sem conferência")+"; não é probabilidade futura"}if(id==="p3AnalistaAusenciaRosas"){const nota=$("p3AusenciaRosasNota")?.textContent||"";set(x.parentElement.querySelector("small"),"Padrão 20–50x");set(x,v==="Localizado"?nota:v);x.title=v+" · "+nota}if(c)x.style.color=c;else x.style.removeProperty("color")}
+    for(const x of metrics.querySelectorAll("[data-source]")){const id=x.dataset.source,v=val(id);if(id!=="p3AnalistaEspelho"&&id!=="p3AnalistaPossivel10")set(x,v);x.title=v;let c=$(id)?.style.color||"";if(id==="p3AnalistaPrincipal"||id==="p3AnalistaAlt"){const t=v.toUpperCase();c=t.includes("ROSA")?"#ff86c2":t.includes("ROX")?"#c18aff":t.includes("AZUL")?"#60c5ff":"#eee"}if(id==="p3AnalistaEspelho"){c="#ffdf66";const data=typeof MRG_ESPELHO_CONFERENCIAS!=="undefined"?MRG_ESPELHO_CONFERENCIAS.slice(-10):[];const n=data.length,k=data.filter(Boolean).length;const mark=n?(data[n-1]?"↑":"↓"):"";const pct=n?Math.round(k/n*100)+"%":"—";const key=v+"|"+k+"|"+n+"|"+mark;if(x.dataset.espelhoKey!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.espelhoKey=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(mark==="↑"?"a5-espelho-up":mark==="↓"?"a5-espelho-down":""),pct+(mark?" "+mark:"")))}x.title=v+" · "+k+"/"+n+" conferências históricas disponíveis · seta: último resultado; não é probabilidade futura";}if(id==="p3AnalistaPossivel10"){c="#ffdf66";const p=mrgP3PadraoResumo(MRG_PADRAO_ROSA_ATUAL),n=p.n,k=p.k,last=n>=10?p.ultimo:null,pct=n>=10?p.pct+"%":n?n+"/10":"—",mark=last?(last.acerto?" ↑":" ↓"):"";set(x.parentElement.querySelector("small"),p.p?"Rosa · ref. "+p.p+"x ▾":"Padrões de Rosa ▾");const key=p.p+"|"+v+"|"+k+"|"+n+"|"+mark;if(x.dataset.possivel10Key!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.possivel10Key=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(last?(last.acerto?"a5-espelho-up":"a5-espelho-down"):""),pct+mark))}x.title="Alvo observado: rosa 10x ou mais · "+v+" · "+k+"/"+n+" coincidências históricas; "+(last?(last.acerto?"último: acerto":"último: erro"):"amostra inicial")+"; não é probabilidade futura"}if(id==="p3AnalistaAusenciaRosas"){const nota=$("p3AusenciaRosasNota")?.textContent||"";set(x.parentElement.querySelector("small"),"Padrão 20–50x");set(x,v==="Localizado"?nota:v);x.title=v+" · "+nota}if(c)x.style.color=c;else x.style.removeProperty("color")}
     set(np,val("p3Norte10Pct"));np.style.color=$("p3Norte10Pct")?.style.color||"";
     const summary=$("p3Norte10Resumo");set(ns,summary?.textContent||"—");
     const pct=Math.max(0,Math.min(100,parseFloat(val("p3Norte10Pct"))||0));fill.style.width=pct+"%";fill.style.backgroundSize=(pct?10000/pct:100)+"% 100%";
