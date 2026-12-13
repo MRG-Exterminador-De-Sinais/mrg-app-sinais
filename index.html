@@ -1444,8 +1444,8 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
             <div class="mrg-norte-cell"><span>Exato 30</span><b id="p3AnalistaExato">--</b></div>
             <div class="mrg-norte-cell"><span>Família 30</span><b id="p3AnalistaFamilia">--</b></div>
             <div class="mrg-norte-cell mrg-espelho-cell"><span>Possível Rosa</span><b id="p3AnalistaEspelho">Observando</b><small>Hist. — · 0/10</small></div>
-            <div class="mrg-norte-cell mrg-espelho-cell mrg-possivel10-cell"><span id="p3PadraoRosaTitulo">Padrões · 10x ▾</span><b id="p3AnalistaPossivel10">Observando</b><small id="p3Possivel10Historico">Hist. — · 0/10</small></div>
-             <div class="mrg-norte-cell mrg-espelho-cell mrg-ausencia-rosas-cell"><span>Ausência de rosas</span><b id="p3AnalistaAusenciaRosas">Sem leitura</b><small id="p3AusenciaRosasNota">Aguardando dados confirmados.</small></div>
+            <div class="mrg-norte-cell mrg-espelho-cell mrg-possivel10-cell"><span id="p3PadraoRosaTitulo">Formação de Padrões ▾</span><b id="p3AnalistaPossivel10">Observando</b><small id="p3Possivel10Historico">Hist. — · 0/10</small></div>
+             <div class="mrg-norte-cell mrg-espelho-cell mrg-ausencia-rosas-cell"><span>Padrão 20–50x</span><b id="p3AnalistaAusenciaRosas">Sem leitura</b><small id="p3AusenciaRosasNota">Aguardando dados confirmados.</small></div>
           </div>
           <div id="mrgP3Norte10" class="mrg-p3-norte10" aria-live="polite">
             <strong>ÚLTIMAS 10 · ANALISTA</strong>
@@ -1784,7 +1784,7 @@ function mrgP3EspelhoRestaurarMemoria(){
 }
 mrgP3EspelhoRestaurarMemoria();
 async function mrgP3EspelhoGarantirMemoria(dadosAtuais){
-  if(MRG_ESPELHO_MEMORIA_PRONTA){mrgP3EspelhoAtualizar(dadosAtuais);mrgP3Possivel10CompletarMemoria();return;}
+  if(MRG_ESPELHO_MEMORIA_PRONTA){mrgP3EspelhoAtualizar(dadosAtuais);return;}
   if(!MRG_ESPELHO_SEMENTE_PROMESSA){
     MRG_ESPELHO_SEMENTE_PROMESSA=(async()=>{
       try{
@@ -1792,7 +1792,7 @@ async function mrgP3EspelhoGarantirMemoria(dadosAtuais){
         if(error)throw error;
         mrgP3EspelhoAtualizar(Array.isArray(data)?data:dadosAtuais);
       }catch(e){mrgP3EspelhoAtualizar(dadosAtuais);}
-      finally{MRG_ESPELHO_MEMORIA_PRONTA=true;MRG_P3_10X_SEMENTE_TENTADA=true;mrgP3EspelhoSalvarMemoria();}
+      finally{MRG_ESPELHO_MEMORIA_PRONTA=true;mrgP3EspelhoSalvarMemoria();}
     })();
   }
   return MRG_ESPELHO_SEMENTE_PROMESSA;
@@ -1827,7 +1827,6 @@ function mrgP3EspelhoAtualizar(dados){
     const rosa={round:Number(r[1]),ms,mult};novas.push(rosa);
   }
   if(novas.length){
-    mrgP3Possivel10AtualizarRegistros(novas);
     const chave=r=>r.round+'|'+r.ms;
     const chaves=new Set(novas.map(chave));
     const overlap=MRG_ESPELHO_REGISTROS.some(r=>chaves.has(chave(r)));
@@ -1853,190 +1852,100 @@ function mrgP3EspelhoAtualizar(dados){
   mrgP3EspelhoExibir();
   mrgP3Possivel10Exibir();
 }
-// Possível 10x: cálculo independente; usa somente a leitura histórica já carregada pelo Espelho.
-const MRG_PADROES_ROSA=[10,11,13,20,40,50];
-function mrgP3PadraoReferencia(mult){const n=Math.floor(mult);return Number.isFinite(mult)&&MRG_PADROES_ROSA.includes(n)&&mult<=n+0.99?n:null}
-function mrgP3Possivel10Calcular(base){
-  if(!base||!Number.isFinite(base.ms)||mrgP3PadraoReferencia(base.mult)===null)return null;
-  return Math.floor(base.ms/60000)*60000+Math.floor(base.mult)*60000;
-}
-function mrgP3PadroesUltimos(fechados){
-  return MRG_PADROES_ROSA.flatMap(p=>fechados.filter(x=>mrgP3PadraoReferencia(x.base.mult)===p).sort((a,b)=>a.alvo-b.alvo||a.base.ms-b.base.ms).slice(-10)).sort((a,b)=>a.alvo-b.alvo||a.base.ms-b.base.ms);
-}
-function mrgP3Possivel10Conferir(rodadas){
-  const fila=[],fechados=[];
-  for(let i=0;i<rodadas.length;i++){
-    const r=rodadas[i],anterior=rodadas[i-1];
-    for(let j=fila.length-1;j>=0;j--){
-      const sinal=fila[j];
-      const dentro=r.ms>=sinal.inicio&&r.ms<sinal.fim;
-      const consecutiva=anterior&&r.round===anterior.round+1&&anterior.ms<r.ms;
-      const virada=consecutiva&&anterior.ms>=sinal.alvo&&anterior.ms<sinal.alvo+60000;
-      // Um acerto observado pode ser confirmado; ausência de dados nunca é erro.
-      if(r.ms>=sinal.inicio&&!consecutiva)sinal.lacuna=true;
-      if(r.mult>=10&&(dentro||virada)){
-        fechados.push({...sinal,acerto:true,resultado:r});fila.splice(j,1);
-      }else if(r.ms>=sinal.fim){
-        if(!sinal.lacuna)fechados.push({...sinal,acerto:false,resultado:null});
-        fila.splice(j,1);
-      }
-    }
-    const alvo=mrgP3Possivel10Calcular(r);
-    if(alvo!==null)fila.push({base:r,alvo,inicio:alvo-40000,fim:alvo+100000,lacuna:false});
-  }
-  return {fila:fila.sort((a,b)=>a.alvo-b.alvo||a.base.ms-b.base.ms),fechados:mrgP3PadroesUltimos(fechados)};
-}
-// Memória exclusiva do 10x: não depende da sequência contínua do Possível Rosa.
-const MRG_P3_10X_MEMORIA='mrg_p3_possivel10_memoria_v2';
-let MRG_P3_10X_REGISTROS=[],MRG_P3_10X_RESULTADO={fila:[],fechados:[]},MRG_P3_10X_ULTIMA_LEITURA=0,MRG_P3_10X_SEMENTE_TENTADA=false;
-const mrgP3Possivel10Chave=r=>r.round+'|'+r.ms;
-const mrgP3Possivel10Valido=r=>r&&Number.isSafeInteger(r.round)&&Number.isFinite(r.ms)&&Number.isFinite(r.mult)&&r.mult>=1;
-function mrgP3Possivel10Mesclar(registros,novas,anteriores,agora){
-  const mapa=new Map(registros.filter(mrgP3Possivel10Valido).map(r=>[mrgP3Possivel10Chave(r),r]));
-  for(const r of novas)if(mrgP3Possivel10Valido(r))mapa.set(mrgP3Possivel10Chave(r),r);
-  // A mesma rodada com timestamp corrigido não deve quebrar a continuidade.
-  const porRound=new Map();
-  for(const r of mapa.values())if(r.ms>=agora-86400000&&r.ms<=agora+60000){
-    const a=porRound.get(r.round);if(!a||r.ms>=a.ms)porRound.set(r.round,r);
-  }
-  const ordenadas=[...porRound.values()].sort((a,b)=>a.ms-b.ms||a.round-b.round).slice(-5000);
-  const calc=mrgP3Possivel10Conferir(ordenadas);
-  const f=new Map();
-  for(const x of calc.fechados)f.set(mrgP3Possivel10Chave(x.base),x);
-  for(const x of anteriores)if(x&&mrgP3Possivel10Valido(x.base)&&typeof x.acerto==='boolean'&&Number.isFinite(x.alvo)&&(!x.acerto||mrgP3Possivel10Valido(x.resultado)))f.set(mrgP3Possivel10Chave(x.base),x);
-  const fechados=mrgP3PadroesUltimos([...f.values()]);
-  const fila=calc.fila.filter(x=>!f.has(mrgP3Possivel10Chave(x.base)));
-  return {registros:ordenadas,fila,fechados};
-}
-function mrgP3Possivel10AtualizarRegistros(novas,forcar=false){
-  if(!Array.isArray(novas))return;
-  const agora=Date.now(),atuais=new Map(MRG_P3_10X_REGISTROS.map(r=>[mrgP3Possivel10Chave(r),r.mult]));
-  if(!forcar&&!novas.some(r=>mrgP3Possivel10Valido(r)&&atuais.get(mrgP3Possivel10Chave(r))!==r.mult))return;
-  const x=mrgP3Possivel10Mesclar(MRG_P3_10X_REGISTROS,novas,MRG_P3_10X_RESULTADO.fechados,agora);
-  MRG_P3_10X_REGISTROS=x.registros;MRG_P3_10X_RESULTADO={fila:x.fila,fechados:x.fechados};
-  MRG_P3_10X_ULTIMA_LEITURA=x.registros.length?x.registros[x.registros.length-1].ms:0;
-  try{localStorage.setItem(MRG_P3_10X_MEMORIA,JSON.stringify({registros:x.registros,fechados:x.fechados}))}catch(e){}
-}
-function mrgP3Possivel10Restaurar(){
-  try{const m=JSON.parse(localStorage.getItem(MRG_P3_10X_MEMORIA)||'null');if(m){MRG_P3_10X_REGISTROS=Array.isArray(m.registros)?m.registros.filter(mrgP3Possivel10Valido):[];MRG_P3_10X_RESULTADO.fechados=Array.isArray(m.fechados)?m.fechados.filter(x=>x&&mrgP3Possivel10Valido(x.base)&&Number.isFinite(x.alvo)&&typeof x.acerto==='boolean'&&(!x.acerto||mrgP3Possivel10Valido(x.resultado))).slice(-60):[];}}
-  catch(e){}
-  mrgP3Possivel10AtualizarRegistros(MRG_ESPELHO_REGISTROS,true);
-}
-mrgP3Possivel10Restaurar();
-async function mrgP3Possivel10CompletarMemoria(){
-  // Só na primeira inicialização e somente se ainda faltarem conferências.
-  if(MRG_P3_10X_SEMENTE_TENTADA||MRG_PADROES_ROSA.every(p=>MRG_P3_10X_RESULTADO.fechados.filter(x=>mrgP3PadraoReferencia(x.base.mult)===p).length>=10)||MRG_P3_10X_REGISTROS.length>=1000)return;
-  MRG_P3_10X_SEMENTE_TENTADA=true;
-  try{
-    const {data,error}=await db.from("mrg_analista_velas_24h").select("data_hora,multiplicador,numero_rodada").order("data_hora",{ascending:false}).limit(1000);
-    if(error)throw error;
-    const novas=(Array.isArray(data)?data:[]).map(v=>({round:Number(String(mrgNumeroRodada(v)).match(/(\d+)$/)?.[1]||NaN),ms:Date.parse(String(v.data_hora||'').replace(' ','T').replace(/([+-]\d{2})$/,'$1:00')),mult:Number(String(v.multiplicador??'').trim().replace(/x$/i,'').replace(',','.'))}));
-    mrgP3Possivel10AtualizarRegistros(novas);mrgP3Possivel10Exibir();
-  }catch(e){console.warn('[MRG] Memória 10x:',e)}
-}
-function mrgP3Possivel10Faixa(alvo){
-  const fmt=t=>new Date(t).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false});
-  const antes=fmt(alvo-60000),depois=fmt(alvo);
-  return antes.slice(0,2)===depois.slice(0,2)?antes+'/'+depois.slice(-2):antes+'/'+depois;
-}
+// Formação de padrões: somente resumo autorizado do servidor.
 const MRG_PADROES_ESCOLHA='mrg.p3.padroes.rosa.escolha.v1';
-let MRG_PADRAO_ROSA_ATUAL=10;
-try{const p=Number(localStorage.getItem(MRG_PADROES_ESCOLHA));if(MRG_PADROES_ROSA.includes(p))MRG_PADRAO_ROSA_ATUAL=p}catch(e){}
+let MRG_PADRAO_ROSA_ATUAL='';
+let MRG_PADROES_RESUMO=null,MRG_PADROES_ULTIMA_CONSULTA=0,MRG_PADROES_OCUPADO=false,MRG_PADROES_GERACAO=0,MRG_PADROES_ATIVO=false;
+try{MRG_PADRAO_ROSA_ATUAL=String(localStorage.getItem(MRG_PADROES_ESCOLHA)||'')}catch(e){}
+function mrgP3PadraoRotulo(p){return String(p||'').replace('.',',')}
+function mrgP3PadroesFresco(){const t=Date.parse(MRG_PADROES_RESUMO?.ultima_vela||'');return Number.isFinite(t)&&Date.now()-t<120000&&t<=Date.now()+30000}
+function mrgP3PadroesDados(){return Array.isArray(MRG_PADROES_RESUMO?.padroes)?MRG_PADROES_RESUMO.padroes.slice(0,5):[]}
+function mrgP3PadroesNormalizar(){
+ const dados=mrgP3PadroesDados();if(!dados.some(x=>x.id===MRG_PADRAO_ROSA_ATUAL)&&dados.length)MRG_PADRAO_ROSA_ATUAL=dados[0].id;
+}
+async function mrgP3PadroesAtualizar(){
+ if(!MRG_PADROES_ATIVO||document.hidden||MRG_PADROES_OCUPADO||Date.now()-MRG_PADROES_ULTIMA_CONSULTA<10000)return;
+ MRG_PADROES_OCUPADO=true;MRG_PADROES_ULTIMA_CONSULTA=Date.now();const gen=MRG_PADROES_GERACAO;
+ try{
+  const {data,error}=await db.from('mrg_p3_padroes_resumo_v1').select('ultima_vela,padroes,ausencia').eq('id',1).maybeSingle();
+  if(gen!==MRG_PADROES_GERACAO||!MRG_PADROES_ATIVO)return;
+  if(error)throw error;
+  if(!data){MRG_PADROES_RESUMO=null;return}
+  const itens=(Array.isArray(data.padroes)?data.padroes:[]).filter(x=>x&&typeof x.id==='string'&&/^\d+(?:\.\d{1,2})?$/.test(x.id)&&Number.isInteger(x.n)&&x.n>=1&&x.n<=10&&Number.isInteger(x.k)&&x.k>=0&&x.k<=x.n&&typeof x.ultimo==='boolean').slice(0,5);
+  MRG_PADROES_RESUMO={ultima_vela:data.ultima_vela,padroes:itens,ausencia:data.ausencia};
+  mrgP3PadroesNormalizar();
+ }catch(e){if(gen===MRG_PADROES_GERACAO)MRG_PADROES_RESUMO=null;console.warn('[MRG] Resumo de padrões indisponível.')}
+ finally{MRG_PADROES_OCUPADO=false;if(gen===MRG_PADROES_GERACAO&&MRG_PADROES_ATIVO)mrgP3Possivel10Exibir()}
+}
 function mrgP3PadraoResumo(p,agora=Date.now()){
-  const lista=MRG_P3_10X_RESULTADO.fechados.filter(x=>mrgP3PadraoReferencia(x.base.mult)===p).slice(-10);
-  const fila=MRG_P3_10X_RESULTADO.fila.filter(x=>mrgP3PadraoReferencia(x.base.mult)===p&&x.fim>agora);
-  const n=lista.length,k=lista.filter(x=>x.acerto).length,ultimo=lista[n-1],atual=fila[0];
-  const fresco=MRG_P3_10X_ULTIMA_LEITURA>0&&agora-MRG_P3_10X_ULTIMA_LEITURA<120000;
-  return {p,lista,n,k,ultimo,atual,pendentes:fila.length,fresco,pct:n?Math.round(k/n*100):null,tempo:!fresco?'Sem leitura':atual?mrgP3Possivel10Faixa(atual.alvo):'Observando'};
+ const x=mrgP3PadroesDados().find(z=>z.id===String(p));
+ const fresco=mrgP3PadroesFresco(),n=x?.n||0,k=x?.k||0;
+ const hora=x&&typeof x.hora==='string'&&/^\d{2}:\d{2}\/\d{2}(?::\d{2})?$/.test(x.hora)&&Date.parse(x.expira)>agora?x.hora:null;
+ return {p:x?mrgP3PadraoRotulo(x.id):'',id:x?.id||'',n,k,ultimo:x?{acerto:x.ultimo}:null,pct:n?Math.round(k/n*100):null,tempo:!fresco?'Sem leitura':hora||'Observando',ativo:!!(fresco&&hora)};
 }
 function mrgP3PadraoEscolher(p){
-  if(!MRG_PADROES_ROSA.includes(p))return;
-  MRG_PADRAO_ROSA_ATUAL=p;
-  try{localStorage.setItem(MRG_PADROES_ESCOLHA,String(p))}catch(e){}
-  mrgP3Possivel10Exibir();
+ if(!mrgP3PadroesDados().some(x=>x.id===String(p)))return;
+ MRG_PADRAO_ROSA_ATUAL=String(p);try{localStorage.setItem(MRG_PADROES_ESCOLHA,MRG_PADRAO_ROSA_ATUAL)}catch(e){}
+ mrgP3Possivel10Exibir();
 }
 function mrgP3PadroesRender(host){
-  if(!host||!host.isConnected)return;
-  const dados=MRG_PADROES_ROSA.map(p=>mrgP3PadraoResumo(p));
-  const key=JSON.stringify([MRG_PADRAO_ROSA_ATUAL,dados.map(x=>[x.p,x.tempo,x.n,x.k,x.ultimo?.acerto,x.atual?.base?.mult,x.pendentes])]);
-  if(host.dataset.padroesKey===key)return;
-  host.dataset.padroesKey=key;
-  const root=document.createElement('div');root.className='mrg-padroes-grade';
-  const legenda=document.createElement('small');legenda.className='mrg-padroes-legenda';legenda.textContent='Escolha a regra que ficará no Norte. Todas são conferidas separadamente. Histórico: até 10 resultados por faixa; ↑/↓ = último acerto/erro.';
-  root.append(legenda);
-  for(const x of dados){
-    const b=document.createElement('button');b.type='button';b.className='mrg-padroes-item'+(x.p===MRG_PADRAO_ROSA_ATUAL?' selecionado':'');b.setAttribute('aria-pressed',String(x.p===MRG_PADRAO_ROSA_ATUAL));
-    const a=document.createElement('span');a.textContent=(x.p===MRG_PADRAO_ROSA_ATUAL?'● ':'○ ')+'Regra '+x.p+'x';
-    const h=document.createElement('b');h.textContent=x.tempo;
-    const q=document.createElement('strong');q.style.color=x.ultimo?(x.ultimo.acerto?'#71ec7c':'#ff7777'):'#aab5c2';q.textContent=x.n?x.pct+'% '+(x.ultimo.acerto?'↑':'↓'):'—';
-    const detalhe=document.createElement('small');detalhe.textContent=x.k+'/'+x.n+' conferências · '+x.pendentes+' pendente(s)'+(x.atual?' · Ref. '+x.atual.base.mult.toFixed(2)+'x':'');
-    b.append(a,h,q,detalhe);b.onclick=e=>{e.stopPropagation();mrgP3PadraoEscolher(x.p);mrgP3PadroesRender(host)};root.append(b);
-  }
-  const nota=document.createElement('small');nota.className='mrg-padroes-legenda';nota.textContent='Somatórias experimentais, não estimativas de chance futura. Amostras pequenas podem variar bastante.';
-  root.append(nota);
-  const pos=host.scrollTop;host.replaceChildren(root);host.scrollTop=pos;
+ if(!host||!host.isConnected)return;
+ const dados=mrgP3PadroesDados().map(x=>mrgP3PadraoResumo(x.id));
+ const key=JSON.stringify([MRG_PADRAO_ROSA_ATUAL,dados,!!MRG_PADROES_RESUMO]);
+ if(host.dataset.padroesKey===key)return;host.dataset.padroesKey=key;
+ const root=document.createElement('div');root.className='mrg-padroes-grade';
+ const legenda=document.createElement('small');legenda.className='mrg-padroes-legenda';legenda.textContent='Até cinco melhores resultados históricos. Toque para escolher o padrão exibido no Norte. ↑/↓: último resultado.';root.append(legenda);
+ if(!dados.length){const vazio=document.createElement('small');vazio.textContent=MRG_PADROES_RESUMO?'Sem amostra histórica suficiente.':'Aguardando leitura do servidor.';root.append(vazio)}
+ for(const x of dados){
+  const b=document.createElement('button');b.type='button';b.className='mrg-padroes-item'+(x.id===MRG_PADRAO_ROSA_ATUAL?' selecionado':'');b.setAttribute('aria-pressed',String(x.id===MRG_PADRAO_ROSA_ATUAL));
+  const a=document.createElement('span');a.textContent=(x.id===MRG_PADRAO_ROSA_ATUAL?'● ':'○ ')+'Padrão '+x.p+'x';
+  const h=document.createElement('b');h.textContent=x.tempo;
+  const q=document.createElement('strong');q.style.color=x.ultimo?.acerto?'#71ec7c':'#ff7777';q.textContent=x.n?x.pct+'% '+(x.ultimo.acerto?'↑':'↓'):'—';
+  const detalhe=document.createElement('small');detalhe.textContent=x.k+' acertos · '+(x.n-x.k)+' erros'+(x.ativo?' · Janela em observação':'');
+  b.append(a,h,q,detalhe);b.onclick=e=>{e.stopPropagation();mrgP3PadraoEscolher(x.id);mrgP3PadroesRender(host)};root.append(b);
+ }
+ const nota=document.createElement('small');nota.className='mrg-padroes-legenda';nota.textContent='Desempenho histórico; não estima a chance das próximas rodadas.';root.append(nota);
+ const pos=host.scrollTop;host.replaceChildren(root);host.scrollTop=pos;
 }
 function mrgP3PadroesAbrir(){
   if(!mrgLogado||MRG_PAGINA_ATUAL!==3)return;
   if(mrgProjecoesPCAtivo()&&typeof window.mrgP3AbrirDetalheLateral==='function'){
-    const alvo=window.mrgP3AbrirDetalheLateral('PADRÕES DE ROSAS IDENTIFICADOS','Carregando...','padroes');
+    const alvo=window.mrgP3AbrirDetalheLateral('FORMAÇÃO DE PADRÕES','Carregando...','padroes');
     if(alvo){alvo.dataset.mrgPadroes='1';mrgP3PadroesRender(alvo);return}
   }
   const painel=document.querySelector('#mrgPagina3 .p3-norte-horizontal');if(!painel)return;
   let box=document.getElementById('mrgPadroesRosaOnline');
-  if(!box){box=document.createElement('section');box.id='mrgPadroesRosaOnline';box.className='mrg-padroes-online';const head=document.createElement('div');head.className='mrg-padroes-topo';const title=document.createElement('b');title.textContent='PADRÕES DE ROSAS IDENTIFICADOS';const fechar=document.createElement('button');fechar.type='button';fechar.textContent='FECHAR';fechar.onclick=e=>{e.stopPropagation();box.hidden=true};head.append(title,fechar);const alvo=document.createElement('div');alvo.dataset.mrgPadroes='1';box.append(head,alvo);painel.append(box)}
+  if(!box){box=document.createElement('section');box.id='mrgPadroesRosaOnline';box.className='mrg-padroes-online';const head=document.createElement('div');head.className='mrg-padroes-topo';const title=document.createElement('b');title.textContent='FORMAÇÃO DE PADRÕES';const fechar=document.createElement('button');fechar.type='button';fechar.textContent='FECHAR';fechar.onclick=e=>{e.stopPropagation();box.hidden=true};head.append(title,fechar);const alvo=document.createElement('div');alvo.dataset.mrgPadroes='1';box.append(head,alvo);painel.append(box)}
   box.hidden=false;mrgP3PadroesRender(box.querySelector('[data-mrg-padroes]'));
 }
 function mrgP3Possivel10Exibir(){
-  const el=document.getElementById('p3AnalistaPossivel10');if(!el)return;
-  const nota=document.getElementById('p3Possivel10Historico'),titulo=document.getElementById('p3PadraoRosaTitulo');
-  if(titulo&&titulo.textContent!=='Padrões · '+MRG_PADRAO_ROSA_ATUAL+'x ▾')titulo.textContent='Padrões · '+MRG_PADRAO_ROSA_ATUAL+'x ▾';
-  const valido=mrgLogado&&MRG_PAGINA_ATUAL===3;
-  if(!valido){if(el.textContent!=='Observando')el.textContent='Observando';if(nota&&nota.textContent!=='Hist. — · 0/10')nota.textContent='Hist. — · 0/10';document.getElementById('mrgPadroesRosaOnline')?.setAttribute('hidden','');mrgP3AusenciaRosasExibir();return}
-  const x=mrgP3PadraoResumo(MRG_PADRAO_ROSA_ATUAL);
-  const resultado=x.n?'Hist. '+x.pct+'% '+(x.ultimo.acerto?'↑':'↓')+' · '+x.k+'/'+x.n:'Hist. — · 0/10';
-  if(el.textContent!==x.tempo)el.textContent=x.tempo;el.style.color='#ffdf66';
-  if(nota){if(nota.textContent!==resultado)nota.textContent=resultado;nota.style.color=x.ultimo?(x.ultimo.acerto?'#71ec7c':'#ff7777'):'#aab5c2'}
-  el.title='Regra '+x.p+'x. Toque para escolher. Somatória experimental, não probabilidade futura.';
-  if(nota)nota.title=x.lista.map(z=>mrgP3Possivel10Faixa(z.alvo)+' '+(z.acerto?'ACERTO '+z.resultado.mult.toFixed(2)+'x':'ERRO')).join(' | ');
-  for(const host of document.querySelectorAll('[data-mrg-padroes]'))if(!host.closest('[hidden]')&&!host.closest('#mrgP3DetalheLateral:not(.mrg-p3-detalhe-aberto)'))mrgP3PadroesRender(host);
-  mrgP3AusenciaRosasExibir();
-}
-// Indicador experimental independente: somente rounds consecutivos confirmados.
-function mrgP3AusenciaRosasCalcular(rodadas){
-  if(!Array.isArray(rodadas)||!rodadas.length)return {estado:'sem_dados',casas:0,base:null};
-  let casas=0,base=null;
-  for(let i=rodadas.length-1;i>=0;i--){
-    const r=rodadas[i];
-    if(i<rodadas.length-1&&rodadas[i+1].round!==r.round+1)return {estado:'lacuna',casas,base:null};
-    if(r.mult>=10){base=r;break}
-    casas++;
-  }
-  if(!base)return {estado:'sem_referencia',casas,base:null};
-  if(base.mult<=20)return {estado:'fora_regra',casas,base};
-  if(casas<50)return {estado:'observando',casas,base};
-  if(casas<55)return {estado:'janela',casas,base,restantes:55-casas};
-  return {estado:'encerrada',casas,base};
+ const el=document.getElementById('p3AnalistaPossivel10');if(!el)return;
+ const nota=document.getElementById('p3Possivel10Historico'),titulo=document.getElementById('p3PadraoRosaTitulo');
+ const valido=mrgLogado&&MRG_PAGINA_ATUAL===3&&!!MRG_ACESSO?.pagina_3;
+ if(!valido){
+  if(MRG_PADROES_ATIVO){MRG_PADROES_ATIVO=false;MRG_PADROES_GERACAO++;MRG_PADROES_RESUMO=null;MRG_PADROES_ULTIMA_CONSULTA=0}
+  if(el.textContent!=='Observando')el.textContent='Observando';if(nota&&nota.textContent!=='Hist. —')nota.textContent='Hist. —';
+  document.getElementById('mrgPadroesRosaOnline')?.setAttribute('hidden','');mrgP3AusenciaRosasExibir();return;
+ }
+ MRG_PADROES_ATIVO=true;mrgP3PadroesAtualizar();mrgP3PadroesNormalizar();
+ const x=mrgP3PadraoResumo(MRG_PADRAO_ROSA_ATUAL),label=x.p?'Padrão '+x.p+'x ▾':'Formação de Padrões ▾';
+ if(titulo&&titulo.textContent!==label)titulo.textContent=label;
+ const resultado=x.n?'Hist. '+x.pct+'% '+(x.ultimo.acerto?'↑':'↓')+' · '+x.k+'/'+x.n:'Hist. —';
+ if(el.textContent!==x.tempo)el.textContent=x.tempo;el.style.color='#ffdf66';
+ if(nota){if(nota.textContent!==resultado)nota.textContent=resultado;nota.style.color=x.ultimo?(x.ultimo.acerto?'#71ec7c':'#ff7777'):'#aab5c2';nota.title='Desempenho histórico, não probabilidade futura.'}
+ el.title='Formação de Padrões. Toque para escolher.';
+ for(const host of document.querySelectorAll('[data-mrg-padroes]'))if(!host.closest('[hidden]')&&!host.closest('#mrgP3DetalheLateral:not(.mrg-p3-detalhe-aberto)'))mrgP3PadroesRender(host);
+ mrgP3AusenciaRosasExibir();
 }
 function mrgP3AusenciaRosasExibir(){
-  const el=document.getElementById('p3AnalistaAusenciaRosas'),nota=document.getElementById('p3AusenciaRosasNota');
-  if(!el||!nota)return;
-  const valido=mrgLogado&&MRG_PAGINA_ATUAL===3;
-  const fresco=MRG_P3_10X_ULTIMA_LEITURA>0&&Date.now()-MRG_P3_10X_ULTIMA_LEITURA<120000;
-  const r=valido&&fresco?mrgP3AusenciaRosasCalcular(MRG_P3_10X_REGISTROS):{estado:'sem_dados',casas:0,base:null};
-  let t='Sem leitura',n='Aguardando dados confirmados.',c='#aab5c2';
-  if(r.estado==='lacuna'||r.estado==='sem_referencia'){t=r.casas+' sem rosa';n='Referência não confirmada';}
-  if(r.estado==='fora_regra'){t=r.casas+' sem rosa';n='Última rosa não supera 20x';}
-  if(r.estado==='observando'){t=r.casas+'/50';n='Última rosa '+r.base.mult.toFixed(2)+'x';c='#ffdf66'}
-  if(r.estado==='janela'){t=r.casas+' · '+r.restantes+' casas';n='Janela experimental '+(r.casas+1)+'–55';c='#ff86c2' }
-  if(r.estado==='encerrada'){t=r.casas+' sem rosa';n='Janela 51–55 encerrada';}
-  if(el.textContent!==t)el.textContent=t;
-  if(nota.textContent!==n)nota.textContent=n;
-  if(el.style.color!==c)el.style.color=c;
-  el.title=n+' · Indicador experimental; ausência de rosas não torna a próxima rodada mais provável.';
-  el.closest('.mrg-ausencia-rosas-cell')?.classList.toggle('mrg-espelho-referencia',r.estado==='janela');
+ const el=document.getElementById('p3AnalistaAusenciaRosas'),nota=document.getElementById('p3AusenciaRosasNota');if(!el||!nota)return;
+ const r=MRG_PADROES_ATIVO&&mrgP3PadroesFresco()?MRG_PADROES_RESUMO?.ausencia:null;
+ const restantes=Number(r?.restantes),ativo=r?.ativo===true&&Number.isInteger(restantes)&&restantes>=1&&restantes<=6;
+ const t=!r?'Sem leitura':ativo?'Localizado':'Observando';
+ const n=ativo?'Até '+restantes+' entradas':'Acompanhamento experimental';
+ if(el.textContent!==t)el.textContent=t;if(nota.textContent!==n)nota.textContent=n;el.style.color=ativo?'#ff86c2':'#ffdf66';el.title=n+' · Não indica maior chance de resultado.';
+ el.closest('.mrg-ausencia-rosas-cell')?.classList.toggle('mrg-espelho-referencia',ativo);
 }
-
 function mrgP3PassaFiltro(v){const f=MRG_P3_HIST_FILTRO;const n=Number(v?.multiplicador)||0;if(f==="TODAS")return true;if(["AZUL","ROXO","ROSA"].includes(f))return mrgP2CorRegistro(v)===f;if(f==="10-50")return n>=10&&n<50;if(f==="50-100")return n>=50&&n<100;if(f==="100-200")return n>=100&&n<200;if(f==="200+")return n>=200;return true}
 function mrgP3RoundSomenteNumeros(v){
   const original=mrgNumeroRodada(v);
@@ -2108,17 +2017,8 @@ let MRG_P3_HIST_ULTIMA_CHAVE="";
 let MRG_P3_HIST_ULTIMA_CARGA=0;
 function mrgP3RenderHistorico(){const g=document.getElementById("p3HistoricoGrid");const meta=document.getElementById("p3HistoricoMeta");if(!g)return;const dados=MRG_P3_HIST_DADOS.filter(mrgP3PassaFiltro);if(meta)meta.textContent=`${dados.length} velas carregadas`;const acoes=document.querySelector(".p3-history-actions");if(acoes)acoes.style.display=MRG_P3_HIST_FILTRO==="TODAS"?"":"none";g.innerHTML=dados.length?dados.map(v=>{const mult=Number(v.multiplicador)||0;let hora=String(v.hora||"").slice(-8);if(!hora&&v.data_hora)try{hora=new Date(v.data_hora).toLocaleTimeString("pt-BR",{hour12:false})}catch(e){};return `<div class="mrg-vela-card ${mrgCorVela(mult)}"><div class="mrg-vela-mult">${mrgP3MultExato(v.multiplicador)}</div><div class="mrg-vela-hora">${hora||"--:--:--"}</div>${mrgP3RoundSomenteNumeros(v)}</div>`}).join(""):'<div class="empty">Sem velas para este filtro.</div>';mrgP3AgendarFonteGrade()}
 function mrgP3AplicarFiltroHistorico(consulta,filtro){if(filtro==="AZUL"||filtro==="ROXO"||filtro==="ROSA")return consulta.eq("cor",filtro);if(filtro==="10-50")return consulta.gte("multiplicador",10).lt("multiplicador",50);if(filtro==="50-100")return consulta.gte("multiplicador",50).lt("multiplicador",100);if(filtro==="100-200")return consulta.gte("multiplicador",100).lt("multiplicador",200);if(filtro==="200+")return consulta.gte("multiplicador",200);return consulta}
-let mrgP3AusenciaFiltroOcupado=false,mrgP3AusenciaFiltroUltima=0;
-async function mrgP3Possivel10AtualizarFiltrado(){
-  if(!mrgLogado||MRG_PAGINA_ATUAL!==3||MRG_P3_HIST_FILTRO==="TODAS"||mrgP3AusenciaFiltroOcupado||Date.now()-mrgP3AusenciaFiltroUltima<10000)return;
-  mrgP3AusenciaFiltroOcupado=true;mrgP3AusenciaFiltroUltima=Date.now();
-  try{const {data,error}=await db.from("mrg_analista_velas_24h").select("data_hora,multiplicador,numero_rodada").order("data_hora",{ascending:false}).limit(65);
-    if(error)throw error;
-    const novas=(Array.isArray(data)?data:[]).map(v=>({round:Number(String(mrgNumeroRodada(v)).match(/(\d+)$/)?.[1]||NaN),ms:Date.parse(String(v.data_hora||'').replace(' ','T').replace(/([+-]\d{2})$/,'$1:00')),mult:Number(String(v.multiplicador??'').trim().replace(/x$/i,'').replace(',','.'))}));
-    mrgP3Possivel10AtualizarRegistros(novas);mrgP3Possivel10Exibir();
-  }catch(e){console.warn('[MRG] Leitura filtrada 10x/ausência:',e)}finally{mrgP3AusenciaFiltroOcupado=false}
-}
-async function mrgP3CarregarHistorico24h(){if(!mrgLogado)return;mrgP3Possivel10AtualizarFiltrado();const filtro=MRG_P3_HIST_FILTRO||"TODAS";const limite=filtro==="TODAS"?MRG_P3_HIST_LIMITE:100;const chave=filtro+"|"+limite;const agora=Date.now();if(filtro!=="TODAS"&&MRG_P3_HIST_ULTIMA_CHAVE===chave&&agora-MRG_P3_HIST_ULTIMA_CARGA<10000){mrgP3RenderHistorico();return}try{let consulta=db.from("mrg_analista_velas_24h").select("*").order("data_hora",{ascending:false}).limit(limite);consulta=mrgP3AplicarFiltroHistorico(consulta,filtro);const{data,error}=await consulta;if(error)throw error;MRG_P3_HIST_DADOS=Array.isArray(data)?data:[];MRG_P3_HIST_ULTIMA_CHAVE=chave;MRG_P3_HIST_ULTIMA_CARGA=agora;mrgP3RenderHistorico();if(filtro==="TODAS")try{Promise.resolve(mrgP3EspelhoGarantirMemoria(MRG_P3_HIST_DADOS)).catch(e=>console.warn('[MRG] Espelho local:',e))}catch(e){console.warn('[MRG] Espelho local:',e)}}catch(e){const g=document.getElementById("p3HistoricoGrid");if(g)g.innerHTML='<div class="empty">Histórico 24h temporariamente indisponível.</div>'}}
+
+async function mrgP3CarregarHistorico24h(){if(!mrgLogado)return;const filtro=MRG_P3_HIST_FILTRO||"TODAS";const limite=filtro==="TODAS"?MRG_P3_HIST_LIMITE:100;const chave=filtro+"|"+limite;const agora=Date.now();if(filtro!=="TODAS"&&MRG_P3_HIST_ULTIMA_CHAVE===chave&&agora-MRG_P3_HIST_ULTIMA_CARGA<10000){mrgP3RenderHistorico();return}try{let consulta=db.from("mrg_analista_velas_24h").select("*").order("data_hora",{ascending:false}).limit(limite);consulta=mrgP3AplicarFiltroHistorico(consulta,filtro);const{data,error}=await consulta;if(error)throw error;MRG_P3_HIST_DADOS=Array.isArray(data)?data:[];MRG_P3_HIST_ULTIMA_CHAVE=chave;MRG_P3_HIST_ULTIMA_CARGA=agora;mrgP3RenderHistorico();if(filtro==="TODAS")try{Promise.resolve(mrgP3EspelhoGarantirMemoria(MRG_P3_HIST_DADOS)).catch(e=>console.warn('[MRG] Espelho local:',e))}catch(e){console.warn('[MRG] Espelho local:',e)}}catch(e){const g=document.getElementById("p3HistoricoGrid");if(g)g.innerHTML='<div class="empty">Histórico 24h temporariamente indisponível.</div>'}}
 function mrgP3Filtro(f,btn){MRG_P3_HIST_FILTRO=f||"TODAS";MRG_P3_HIST_ULTIMA_CHAVE="";document.querySelectorAll('[data-p3f]').forEach(b=>b.classList.toggle('ativo',b===btn));mrgP3CarregarHistorico24h()}
 function mrgP3CarregarMais(){if(MRG_P3_HIST_FILTRO!=="TODAS")return;MRG_P3_HIST_LIMITE+=100;MRG_P3_HIST_ULTIMA_CHAVE="";mrgP3CarregarHistorico24h()}
 function mrgP3VoltarInicio(){MRG_P3_HIST_LIMITE=50;MRG_P3_HIST_ULTIMA_CHAVE="";mrgP3CarregarHistorico24h()}
@@ -5586,7 +5486,7 @@ html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking .mrg-modal-s
     ['p3AnalistaConv','Convicção',true],['p3AnalistaUltima','Última vela',true],
     ['p3AnalistaRound','Round',true],['p3AnalistaExato','Exato 30',true],
     ['p3AnalistaFamilia','Família 30',true],['p3UltimaMobile','Gatilho (última vela)',false],
-    ['p3AnalistaEspelho','Possível Rosa',false],['p3AnalistaPossivel10','Padrões de Rosas Identificados',false],['p3AnalistaAusenciaRosas','Ausência de rosas',false],
+    ['p3AnalistaEspelho','Possível Rosa',false],['p3AnalistaPossivel10','Formação de Padrões',false],['p3AnalistaAusenciaRosas','Padrão 20–50x',false],
     ['mrgMinutoBomMini','Minuto bom — Rosa',true],['mrgP3Norte10','Últimas 10 — barra de assertividade',true]
   ].map(([id,nome,padrao],i)=>({id,nome,padrao,el:i<11?document.getElementById(id)?.closest('.mrg-norte-cell'):document.getElementById(id),celula:i<11})).filter(x=>x.el);
   const chave='mrg.p3.norte.pc.preferencias.v1';
@@ -5686,7 +5586,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   const itens=[
     ['p3AnalistaPrincipal','Predominante'],['p3AnalistaAlt','Alternativa'],['p3UltimaMobile','Gatilho (última vela)'],
     ['p3AnalistaConv','Convicção'],['p3AnalistaUltima','Última vela'],['p3AnalistaRound','Round'],['p3AnalistaExato','Exato 30'],
-    ['p3AnalistaFamilia','Família 30'],['p3AnalistaEspelho','Possível Rosa'],['p3AnalistaPossivel10','Padrões de Rosas Identificados'],['p3AnalistaAusenciaRosas','Ausência de rosas'],
+    ['p3AnalistaFamilia','Família 30'],['p3AnalistaEspelho','Possível Rosa'],['p3AnalistaPossivel10','Formação de Padrões'],['p3AnalistaAusenciaRosas','Padrão 20–50x'],
     ['mrgMinutoBomMini','Minuto Bom — Rosa'],['mrgP3Norte10','Últimas 10 — assertividade']
   ].map(([id,nome],i)=>({id,nome,celula:i<11,el:i<11?document.getElementById(id)?.closest('.mrg-norte-cell'):document.getElementById(id)})).filter(x=>x.el);
   const limite=()=>mobile.matches?6:8;
@@ -5737,7 +5637,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   const dh=el("header","a5-dhead"),dt=el("b"),body=el("div","a5-dbody");
   dh.append(dt,btn("✕ FECHAR",closeDialog));dialog.append(dh,body);
   const key="mrg.p3.android.v5.layout.1";
-  const metricList=[["p3AnalistaPrincipal","Predominante"],["p3AnalistaAlt","Alternativa"],["p3AnalistaEspelho","Possível Rosa"],["p3AnalistaConv","Convicção"],["p3AnalistaUltima","Última vela"],["p3UltimaMobile","Gatilho"],["p3AnalistaRound","Round"],["p3AnalistaExato","Exato 30"],["p3AnalistaFamilia","Família 30"],["p3AnalistaPossivel10","Padrões de Rosas Identificados"],["p3AnalistaAusenciaRosas","Ausência de rosas"]];
+  const metricList=[["p3AnalistaPrincipal","Predominante"],["p3AnalistaAlt","Alternativa"],["p3AnalistaEspelho","Possível Rosa"],["p3AnalistaConv","Convicção"],["p3AnalistaUltima","Última vela"],["p3UltimaMobile","Gatilho"],["p3AnalistaRound","Round"],["p3AnalistaExato","Exato 30"],["p3AnalistaFamilia","Família 30"],["p3AnalistaPossivel10","Formação de Padrões"],["p3AnalistaAusenciaRosas","Padrão 20–50x"]];
   const defaultMetrics=()=>metricList.slice(0,3).map(a=>a[0]);
   const defaults=()=>({surf:true,rosa:true,norte:true,bar:true,stats:true,clock:true,rosas:true,minuto:true,projecoes:true,metrics:defaultMetrics()});
   let prefs=defaults();
@@ -5806,7 +5706,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     for(const id of infoIds){const source=$(id);if(!source)continue;const block=el("section","a5-info"),title=el("h3","",({ativosTopo:"Sinais ativos",resumoFechados:"Últimos 5 fechados",historicoRecente:"Histórico recente"})[id]||"Detalhes");block.append(title);for(const child of source.children){if(id==="historicoRecente"||id==="resumoFechados"){block.append(child.cloneNode(true))}else{const p=el("p","",child.innerText||child.textContent);block.append(p)}}body.append(block)}
   }
   function openInfo(title,...ids){begin(title,"info");infoIds=ids;renderInfo()}
-  function openPadroes(){if(!authorized())return;begin("Padrões de Rosas Identificados","padroes");body.dataset.mrgPadroes="1";delete body.dataset.padroesKey;mrgP3PadroesRender(body)}
+  function openPadroes(){if(!authorized())return;begin("Formação de Padrões","padroes");body.dataset.mrgPadroes="1";delete body.dataset.padroesKey;mrgP3PadroesRender(body)}
   function settings(norteOnly){
     begin(norteOnly?"Personalizar Norte do Analista":"Personalizar painel Android","settings");
     const label=(txt,checked,change)=>{const l=el("label","a5-option"),i=el("input");i.type="checkbox";i.checked=checked;i.addEventListener("change",()=>change(i.checked));l.append(i,el("span","",txt));return l};
@@ -5841,8 +5741,8 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     const lines=$("leituraAoVivo")?.querySelectorAll(".mrg-entrada-linha")||[];
     liveRefs.forEach((ref,i)=>{ref.b.hidden=!(i?prefs.rosa:prefs.surf);set(ref.entry,(lines[i]?.textContent.trim()||"Aguardando leitura").replace(/^(?:🟣|🌹|🩷|🔵)\s*/u,""));set(ref.pct,$("mrgResumosAoVivo")?.querySelector(`.${i?"rosa":"roxa"} .mrg-resumo-percentual`)?.textContent||"—")});live.hidden=!prefs.surf&&!prefs.rosa;
     norte.hidden=!prefs.norte;nr.hidden=!prefs.bar;
-    if(metrics.dataset.key!==prefs.metrics.join(",")){metrics.dataset.key=prefs.metrics.join(",");metrics.dataset.count=String(prefs.metrics.length);metrics.replaceChildren(...prefs.metrics.map(id=>{const x=el("div","a5-metric"),b=el("b");b.dataset.source=id;const full=metricList.find(a=>a[0]===id)?.[1]||"",short=({"Predominante":"Predom.","Alternativa":"Altern.","Possível Rosa":"Poss. Rosa","Padrões de Rosas Identificados":"Padrões","Ausência de rosas":"Aus. rosas","Convicção":"Convic.","Última vela":"Últ. vela","Gatilho":"Gatilho","Round":"Round","Exato 30":"Exato 30","Família 30":"Fam. 30"})[full]||full;x.title=full;x.append(el("small","",prefs.metrics.length>=5?short:full),b);x.onclick=()=>id==="p3AnalistaPossivel10"?openPadroes():settings(true);return x}));metrics.style.gridTemplateColumns=`repeat(${Math.max(1,prefs.metrics.length)},minmax(0,1fr))`;metrics.hidden=!prefs.metrics.length}
-    for(const x of metrics.querySelectorAll("[data-source]")){const id=x.dataset.source,v=val(id);if(id!=="p3AnalistaEspelho"&&id!=="p3AnalistaPossivel10")set(x,v);x.title=v;let c=$(id)?.style.color||"";if(id==="p3AnalistaPrincipal"||id==="p3AnalistaAlt"){const t=v.toUpperCase();c=t.includes("ROSA")?"#ff86c2":t.includes("ROX")?"#c18aff":t.includes("AZUL")?"#60c5ff":"#eee"}if(id==="p3AnalistaEspelho"){c="#ffdf66";const data=typeof MRG_ESPELHO_CONFERENCIAS!=="undefined"?MRG_ESPELHO_CONFERENCIAS.slice(-10):[];const n=data.length,k=data.filter(Boolean).length;const mark=n?(data[n-1]?"↑":"↓"):"";const pct=n?Math.round(k/n*100)+"%":"—";const key=v+"|"+k+"|"+n+"|"+mark;if(x.dataset.espelhoKey!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.espelhoKey=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(mark==="↑"?"a5-espelho-up":mark==="↓"?"a5-espelho-down":""),pct+(mark?" "+mark:"")))}x.title=v+" · "+k+"/"+n+" conferências históricas disponíveis · seta: último resultado; não é probabilidade futura";}if(id==="p3AnalistaPossivel10"){c="#ffdf66";const p=mrgP3PadraoResumo(MRG_PADRAO_ROSA_ATUAL),n=p.n,k=p.k,last=p.ultimo,pct=n?p.pct+"%":"—",mark=last?(last.acerto?" ↑":" ↓"):"";set(x.parentElement.querySelector("small"),"Padrão "+p.p+"x ▾");const key=p.p+"|"+v+"|"+k+"|"+n+"|"+mark;if(x.dataset.possivel10Key!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.possivel10Key=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(last?(last.acerto?"a5-espelho-up":"a5-espelho-down"):""),pct+mark))}x.title=v+" · "+k+"/"+n+" coincidências históricas; "+(last?(last.acerto?"último: acerto":"último: erro"):"sem conferência")+"; não é probabilidade futura"}if(id==="p3AnalistaAusenciaRosas")x.title=v+" · "+($("p3AusenciaRosasNota")?.textContent||"");if(c)x.style.color=c;else x.style.removeProperty("color")}
+    if(metrics.dataset.key!==prefs.metrics.join(",")){metrics.dataset.key=prefs.metrics.join(",");metrics.dataset.count=String(prefs.metrics.length);metrics.replaceChildren(...prefs.metrics.map(id=>{const x=el("div","a5-metric"),b=el("b");b.dataset.source=id;const full=metricList.find(a=>a[0]===id)?.[1]||"",short=({"Predominante":"Predom.","Alternativa":"Altern.","Possível Rosa":"Poss. Rosa","Formação de Padrões":"Padrões","Padrão 20–50x":"20–50x","Convicção":"Convic.","Última vela":"Últ. vela","Gatilho":"Gatilho","Round":"Round","Exato 30":"Exato 30","Família 30":"Fam. 30"})[full]||full;x.title=full;x.append(el("small","",prefs.metrics.length>=5?short:full),b);x.onclick=()=>id==="p3AnalistaPossivel10"?openPadroes():settings(true);return x}));metrics.style.gridTemplateColumns=`repeat(${Math.max(1,prefs.metrics.length)},minmax(0,1fr))`;metrics.hidden=!prefs.metrics.length}
+    for(const x of metrics.querySelectorAll("[data-source]")){const id=x.dataset.source,v=val(id);if(id!=="p3AnalistaEspelho"&&id!=="p3AnalistaPossivel10")set(x,v);x.title=v;let c=$(id)?.style.color||"";if(id==="p3AnalistaPrincipal"||id==="p3AnalistaAlt"){const t=v.toUpperCase();c=t.includes("ROSA")?"#ff86c2":t.includes("ROX")?"#c18aff":t.includes("AZUL")?"#60c5ff":"#eee"}if(id==="p3AnalistaEspelho"){c="#ffdf66";const data=typeof MRG_ESPELHO_CONFERENCIAS!=="undefined"?MRG_ESPELHO_CONFERENCIAS.slice(-10):[];const n=data.length,k=data.filter(Boolean).length;const mark=n?(data[n-1]?"↑":"↓"):"";const pct=n?Math.round(k/n*100)+"%":"—";const key=v+"|"+k+"|"+n+"|"+mark;if(x.dataset.espelhoKey!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.espelhoKey=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(mark==="↑"?"a5-espelho-up":mark==="↓"?"a5-espelho-down":""),pct+(mark?" "+mark:"")))}x.title=v+" · "+k+"/"+n+" conferências históricas disponíveis · seta: último resultado; não é probabilidade futura";}if(id==="p3AnalistaPossivel10"){c="#ffdf66";const p=mrgP3PadraoResumo(MRG_PADRAO_ROSA_ATUAL),n=p.n,k=p.k,last=p.ultimo,pct=n?p.pct+"%":"—",mark=last?(last.acerto?" ↑":" ↓"):"";set(x.parentElement.querySelector("small"),p.p?"Padrão "+p.p+"x ▾":"Padrões ▾");const key=p.p+"|"+v+"|"+k+"|"+n+"|"+mark;if(x.dataset.possivel10Key!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.possivel10Key=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(last?(last.acerto?"a5-espelho-up":"a5-espelho-down"):""),pct+mark))}x.title=v+" · "+k+"/"+n+" coincidências históricas; "+(last?(last.acerto?"último: acerto":"último: erro"):"sem conferência")+"; não é probabilidade futura"}if(id==="p3AnalistaAusenciaRosas"){const nota=$("p3AusenciaRosasNota")?.textContent||"";set(x.parentElement.querySelector("small"),"Padrão 20–50x");set(x,v==="Localizado"?nota:v);x.title=v+" · "+nota}if(c)x.style.color=c;else x.style.removeProperty("color")}
     set(np,val("p3Norte10Pct"));np.style.color=$("p3Norte10Pct")?.style.color||"";
     const summary=$("p3Norte10Resumo");set(ns,summary?.textContent||"—");
     const pct=Math.max(0,Math.min(100,parseFloat(val("p3Norte10Pct"))||0));fill.style.width=pct+"%";fill.style.backgroundSize=(pct?10000/pct:100)+"% 100%";
