@@ -1859,7 +1859,7 @@ let MRG_PADROES_RESUMO=null,MRG_PADROES_ULTIMA_CONSULTA=0,MRG_PADROES_OCUPADO=fa
 try{MRG_PADRAO_ROSA_ATUAL=String(localStorage.getItem(MRG_PADROES_ESCOLHA)||'')}catch(e){}
 function mrgP3PadraoRotulo(p){return String(p||'').replace('.',',')}
 function mrgP3PadroesFresco(){const t=Date.parse(MRG_PADROES_RESUMO?.ultima_vela||'');return Number.isFinite(t)&&Date.now()-t<120000&&t<=Date.now()+30000}
-function mrgP3PadroesDados(){return Array.isArray(MRG_PADROES_RESUMO?.padroes)?MRG_PADROES_RESUMO.padroes.slice(0,5):[]}
+function mrgP3PadroesDados(){return Array.isArray(MRG_PADROES_RESUMO?.padroes)?MRG_PADROES_RESUMO.padroes.slice(0,10):[]}
 function mrgP3PadroesNormalizar(){
  const dados=mrgP3PadroesDados();if(!dados.some(x=>x.id===MRG_PADRAO_ROSA_ATUAL)&&dados.length)MRG_PADRAO_ROSA_ATUAL=dados[0].id;
 }
@@ -1871,7 +1871,7 @@ async function mrgP3PadroesAtualizar(){
   if(gen!==MRG_PADROES_GERACAO||!MRG_PADROES_ATIVO)return;
   if(error)throw error;
   if(!data){MRG_PADROES_RESUMO=null;return}
-  const itens=(Array.isArray(data.padroes)?data.padroes:[]).filter(x=>x&&typeof x.id==='string'&&/^\d+(?:\.\d{1,2})?$/.test(x.id)&&Number.isInteger(x.n)&&x.n>=1&&x.n<=10&&Number.isInteger(x.k)&&x.k>=0&&x.k<=x.n&&typeof x.ultimo==='boolean').slice(0,5);
+  const itens=(Array.isArray(data.padroes)?data.padroes:[]).filter(x=>x&&typeof x.id==='string'&&/^\d+(?:\.\d{1,2})?$/.test(x.id)&&Number.isInteger(x.n)&&x.n>=1&&x.n<=10&&Number.isInteger(x.k)&&x.k>=0&&x.k<=x.n&&typeof x.ultimo==='boolean').slice(0,10);
   MRG_PADROES_RESUMO={ultima_vela:data.ultima_vela,padroes:itens,ausencia:data.ausencia};
   mrgP3PadroesNormalizar();
  }catch(e){if(gen===MRG_PADROES_GERACAO)MRG_PADROES_RESUMO=null;console.warn('[MRG] Resumo de padrões indisponível.')}
@@ -1894,9 +1894,12 @@ function mrgP3PadroesRender(host){
  const key=JSON.stringify([MRG_PADRAO_ROSA_ATUAL,dados,!!MRG_PADROES_RESUMO]);
  if(host.dataset.padroesKey===key)return;host.dataset.padroesKey=key;
  const root=document.createElement('div');root.className='mrg-padroes-grade';
- const legenda=document.createElement('small');legenda.className='mrg-padroes-legenda';legenda.textContent='Até cinco melhores resultados históricos. Toque para escolher o padrão exibido no Norte. ↑/↓: último resultado.';root.append(legenda);
+ const legenda=document.createElement('small');legenda.className='mrg-padroes-legenda';legenda.textContent='Cinco melhores históricos de cada faixa. Toque para escolher o padrão exibido no Norte. ↑/↓: último resultado.';root.append(legenda);
  if(!dados.length){const vazio=document.createElement('small');vazio.textContent=MRG_PADROES_RESUMO?'Sem amostra histórica suficiente.':'Aguardando leitura do servidor.';root.append(vazio)}
+ let grupoAnterior=null;
  for(const x of dados){
+  const grupo=Number(x.id)<10?'baixas':'altas';
+  if(grupo!==grupoAnterior){const label=document.createElement('b');label.className='mrg-padroes-grupo';label.textContent=grupo==='baixas'?'VELAS BAIXAS · abaixo de 10x':'VELAS ALTAS · 10x ou mais';root.append(label);grupoAnterior=grupo;}
   const b=document.createElement('button');b.type='button';b.className='mrg-padroes-item'+(x.id===MRG_PADRAO_ROSA_ATUAL?' selecionado':'');b.setAttribute('aria-pressed',String(x.id===MRG_PADRAO_ROSA_ATUAL));
   const a=document.createElement('span');a.textContent=(x.id===MRG_PADRAO_ROSA_ATUAL?'● ':'○ ')+'Padrão '+x.p+'x';
   const h=document.createElement('b');h.textContent=x.tempo;
@@ -5619,6 +5622,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
 </script>
 <style id="mrg-padroes-rosa-css">
 .mrg-padroes-grade{display:grid;gap:6px;min-width:0;white-space:normal;color:#e4e8ed;font:12px/1.3 Arial,sans-serif}
+.mrg-padroes-grade .mrg-padroes-grupo{font-size:11px!important;font-weight:800!important;color:#b9c5cb!important;letter-spacing:.15px;padding:7px 2px 2px;border-top:1px solid #37444c}
 .mrg-padroes-grade .mrg-padroes-item{display:grid!important;grid-template-columns:minmax(64px,1fr) minmax(66px,1.15fr) auto!important;gap:4px!important;align-items:center;width:100%!important;min-width:0!important;padding:7px!important;margin:0!important;border:1px solid #46515c!important;border-radius:6px!important;background:#131a23!important;color:#e4e8ed!important;text-align:left!important;font-size:12px!important;white-space:normal!important;cursor:pointer}
 .mrg-padroes-item.selecionado{border-color:#71ec7c!important;background:#19291d!important}.mrg-padroes-item b{color:#ffdf66!important;font-size:12px!important;overflow-wrap:anywhere}.mrg-padroes-item strong{text-align:right;white-space:nowrap}.mrg-padroes-item small{grid-column:1/-1;color:#aab5c2;font-size:10px!important}.mrg-padroes-legenda{color:#abb7c4;font-size:10px;line-height:1.3}.mrg-padroes-online{padding:8px;margin-top:5px;border:1px solid #776543;border-radius:7px;background:#080d14;max-height:340px;overflow-y:auto}.mrg-padroes-online[hidden]{display:none!important}.mrg-padroes-topo{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:6px;color:#e9cc87;font-size:11px}.mrg-padroes-topo button{font-size:10px;width:auto!important}.mrg-possivel10-cell{cursor:pointer} 
 </style>
