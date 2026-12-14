@@ -353,7 +353,7 @@ html.modo-split .mrg-web-p2 .mrg-p2-acoes .p2-alerta-toggle{font-size:8px;min-he
   <nav class="mrg-p2-acoes" aria-label="Navegação das páginas MRG">
     <button type="button" onclick="mrgP2Navegar(1)" title="P1 Estudos">P1 · ESTUDOS</button>
     <button type="button" onclick="mrgP2Navegar(3)" title="P3 PRO">P3 · PRO</button>
-    <button type="button" onclick="mrgP2Navegar(4)" title="P4 Mercado IQ">P4 · IQ</button>
+    <button type="button" onclick="mrgP2Navegar(4)" title="P4 Aviator Elite">P4 · ELITE</button>
     <div class="p2-alerta-area"><div class="p2-live" id="p2AlertaEstado">ALERTAS OPCIONAIS</div><button aria-pressed="false" class="p2-alerta-toggle" id="p2AlertaToggle" onclick="mrgP2AlternarAlertas()" type="button">Ativar notificações</button></div>
   </nav>
   <div class="p2-live" id="p2AtualizacaoTopo" hidden>AGUARDANDO LEITURA</div>
@@ -793,7 +793,7 @@ const val=id=>$(id)?.textContent.trim()||"—";
 const panel=el("section","b5-panel");panel.id="mrgB5Panel";panel.hidden=true;
 const dialog=el("section","b5-dialog");dialog.id="mrgB5Dialog";dialog.hidden=true;dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");
 const head=el("header","b5-dhead"),title=el("b"),body=el("div","b5-dbody");head.append(title,btn("✕ FECHAR",close));dialog.append(head,body);
-const nav=el("nav","b5-nav");for(const [n,t] of [[1,"P1 INICIAL"],[2,"P2 FREE"],[3,"P3 PRO"],[4,"P4 IQ"]])nav.append(btn(t,()=>{if(n!==2)mrgP2Navegar(n)},n===2?"b5-current":""));
+const nav=el("nav","b5-nav");for(const [n,t] of [[1,"P1 INICIAL"],[2,"P2 FREE"],[3,"P3 PRO"],[4,"P4 ELITE"]])nav.append(btn(t,()=>{if(n!==2)mrgP2Navegar(n)},n===2?"b5-current":""));
 const maint=el("div","b5-maint");maint.hidden=true;
 const frame=el("div","b5-frame"),water=el("div","b5-water");water.setAttribute("aria-hidden","true");const art=src.querySelector(".mrg-identidade-arte img");if(art?.getAttribute("src")){const img=el("img");img.src=art.getAttribute("src");img.alt="";water.append(img)}frame.append(water);
 const pred=el("div","b5-pred"),ph=el("div","b5-pred-head"),pt=el("strong"),pa=el("strong"),pg=el("strong","b5-trigger"),ps=el("div","b5-pred-status");

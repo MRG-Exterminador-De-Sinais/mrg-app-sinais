@@ -748,7 +748,7 @@
 /* P4 SOMENTE: titulo na faixa de navegacao escura existente. P1/P2/P3 inalteradas. */
 @media(min-width:851px){
  #mrgApp.mrg-logado:has(#mrgPagina4.mrg-pagina-ativa) #mrgNavPaginas::before{
-  content:"MRG EXTERMINADOR DE SINAIS / MERCADO";
+  content:"MRG EXTERMINADOR DE SINAIS / ELITE";
   display:block;flex:0 1 auto;min-width:0;margin-right:auto;
   color:#d8eee7;font:800 clamp(10px,1.05vw,13px) Arial,sans-serif;
   letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
@@ -1306,7 +1306,7 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
   <button id="mrgNavP1" type="button" onclick="mrgAbrirPagina(1)">P1 · ESTUDOS</button>
   <button id="mrgNavP2" type="button" onclick="mrgAbrirPagina(2)">P2 · ANALISTA</button>
   <button id="mrgNavP3" type="button" class="ativo" onclick="mrgAbrirPagina(3)">P3 · PRO</button>
-  <button id="mrgNavP4" type="button" onclick="mrgAbrirPagina(4)">P4 · IQ</button>
+  <button id="mrgNavP4" type="button" onclick="mrgAbrirPagina(4)">P4 · ELITE</button>
 </nav>
 <div id="mrgPagina1" class="mrg-pagina mrg-pagina-1 mrg-pagina-ativa mrg-pagina-base">
 <iframe id="mrgP1Online" class="mrg-pagina-online" title="P1 Estudos — Vercel oficial" data-src="/p1.html" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-write"></iframe>
@@ -1405,7 +1405,7 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
         <div class="mrg-p3-nav-mini" aria-label="Navegação P3">
           <button id="mrgP3NavP1" type="button" onclick="mrgP3Navegar(1)" hidden>← P1</button>
           <button id="mrgP3NavP2" type="button" onclick="mrgP3Navegar(2)" hidden>← P2</button>
-          <button id="mrgP3NavP4" type="button" onclick="mrgP3Navegar(4)" hidden>P4 →</button>
+          <button id="mrgP3NavP4" type="button" onclick="mrgP3Navegar(4)" hidden>P4 ELITE →</button>
           <button id="mrgP3NavGrafico2" type="button" disabled aria-disabled="true" title="Gráfico 2 (P5) ainda não disponível">GRÁFICO 2 →</button>
           <button type="button" id="mrgP3AlertaUnicoMobile" title="Ativar notificações" aria-label="Ativar notificações" aria-pressed="false">Ativar notificações</button>
           <button id="mrgP3SomToggle" type="button" class="mrg-p3-alerta-icone" aria-label="Ativar ou desativar alerta sonoro" aria-pressed="false" title="Ativar som" onclick="mrgP3AlternarAviso('som')">♪</button>
@@ -1488,7 +1488,7 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
 </div>
 
 <div id="mrgPagina4" class="mrg-pagina mrg-pagina-4 mrg-pagina-base">
-<iframe id="mrgP4Online" title="MRG Mercado IQ — P4 oficial da Vercel" data-src="/p4.html" allow="fullscreen; autoplay; clipboard-write"></iframe>
+<iframe id="mrgP4Online" title="MRG Aviator Elite — P4 oficial da Vercel" data-src="/p4.html" allow="fullscreen; autoplay; clipboard-write"></iframe>
 </div>
 
 
@@ -2437,7 +2437,7 @@ function mrgAplicarPermissoesVisuais(){
 function mrgAvisarPaginaSemAcesso(numero){
   const n=Number(numero);
   const msg=n===4
-    ?"Página 4 PRO+ Mercado não liberada para o estado atual da conta."
+    ?"Página 4 ELITE não liberada para o estado atual da conta."
     :n===3
       ?"Página 3 PRO não liberada para o estado atual da conta."
       :n===2
@@ -5648,7 +5648,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   try{const p=JSON.parse(localStorage.getItem(key)||"null");if(p){for(const k of Object.keys(prefs))if(k!=="metrics"&&typeof p[k]==="boolean")prefs[k]=p[k];if(Array.isArray(p.metrics))prefs.metrics=[...new Set(p.metrics.filter(id=>metricList.some(a=>a[0]===id)))].slice(0,6)}}catch(_){}
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(prefs))}catch(_){}};
   const nav=el("nav","a5-nav");
-  for(const [n,t] of [[1,"P1 INICIAL"],[2,"P2 FREE"],[3,"P3 PRO"],[4,"P4 IQ"]])nav.append(btn(t,()=>{if(n!==3)window.mrgP3Navegar(n)},n===3?"a5-current":""));
+  for(const [n,t] of [[1,"P1 INICIAL"],[2,"P2 FREE"],[3,"P3 PRO"],[4,"P4 ELITE"]])nav.append(btn(t,()=>{if(n!==3)window.mrgP3Navegar(n)},n===3?"a5-current":""));
   const signals=el("div","a5-signals");signals.tabIndex=0;signals.setAttribute("role","button");signals.setAttribute("aria-label","Sinais ativos e histórico");signals.onclick=()=>openInfo("Sinais ativos e histórico","ativosTopo","resumoFechados","historicoRecente");
   const stats=btn("—",()=>openInfo("Resultados dos sinais","resumoFechados","historicoRecente"),"a5-stats");
   const live=el("div","a5-live"),liveRefs=[];
