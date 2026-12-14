@@ -718,7 +718,7 @@
 #mrgApp.mrg-logado #mrgPagina1 .p1-session{display:flex!important;gap:8px;align-items:center;justify-content:space-between;min-width:0}
 #mrgApp.mrg-logado #mrgPagina1 .p1-session>span{min-width:0;overflow-wrap:anywhere;flex:1}
 #mrgApp.mrg-logado #mrgPagina1 .p1-session #mrgNavPaginas{width:auto!important;flex:0 1 auto!important;margin:0!important;padding:2px 0!important}
-/* P3: restaurar P1/P2/P4 diretamente ao lado do botão GRÁFICO 2 já aprovado. */
+/* Navegação entre as páginas disponíveis ao usuário. */
 #mrgPagina3 .mrg-p3-nav-mini{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
 #mrgPagina3 .mrg-p3-nav-mini button{min-width:0;padding:6px 8px;white-space:nowrap}
 #mrgPagina3 .mrg-p3-nav-mini button:disabled{opacity:.3;cursor:not-allowed}
@@ -1402,11 +1402,10 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
     <div class="p3-titlebar">
       <div class="p3-titlebar-brand"><strong>MRG SINAIS ALTO PADRÃO · ELITE</strong><span>P4 ELITE · APOSTABOOM · AVIATOR NO APLICATIVO</span></div>
       <div class="p3-tools">
-        <div class="mrg-p3-nav-mini" aria-label="Navegação P3">
+        <div class="mrg-p3-nav-mini" aria-label="Navegação P4">
           <button id="mrgP3NavP1" type="button" onclick="mrgP3Navegar(1)" hidden>← P1</button>
           <button id="mrgP3NavP2" type="button" onclick="mrgP3Navegar(2)" hidden>← P2</button>
           <button id="mrgP3NavP4" type="button" onclick="mrgP3Navegar(3)" hidden>← P3 PRO</button>
-          <button id="mrgP3NavGrafico2" type="button" disabled aria-disabled="true" title="Gráfico 2 (P5) ainda não disponível">GRÁFICO 2 →</button>
           <button type="button" id="mrgP3AlertaUnicoMobile" title="Ativar notificações" aria-label="Ativar notificações" aria-pressed="false">Ativar notificações</button>
           <button id="mrgP3SomToggle" type="button" class="mrg-p3-alerta-icone" aria-label="Ativar ou desativar alerta sonoro" aria-pressed="false" title="Ativar som" onclick="mrgP3AlternarAviso('som')">♪</button>
           <button id="mrgP3VibrarToggle" type="button" class="mrg-p3-alerta-icone" aria-label="Ativar ou desativar alerta e vibração" aria-pressed="false" title="Ativar notificações" onclick="mrgP3AlternarAviso('notificacao')"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
@@ -5058,7 +5057,7 @@ function mrgAbrirP4Online(){
  function iniciar(){
   const p3=document.getElementById('mrgPagina3');if(!p3)return;
   const img=document.createElement('img');img.id='mrgP3MarcaFixaMobile';img.alt='';img.setAttribute('aria-hidden','true');img.src=window.MRG_P3_IMAGEM_OFICIAL||'';document.body.appendChild(img);
-  const cards=[p3.querySelector('.p3-left-real > .panel:nth-child(2)'),p3.querySelector('.p3-left-real > .panel:nth-child(3)'),p3.querySelector('.p3-history'),p3.querySelector('.mrg-proj-panel'),p3.querySelector('.p3-right-real > .panel:last-child')].filter(Boolean);
+  const cards=[p3.querySelector('.p3-history'),p3.querySelector('.p3-right-real > .panel:last-child')].filter(Boolean);
   for(const card of cards){
     card.classList.add('mrg-mobile-recolhivel','mrg-mobile-fechado');
     const t=card.querySelector(':scope > .panel-title');if(!t)continue;
@@ -5143,7 +5142,7 @@ function mrgAbrirP4Online(){
 })();
 </script>
 
-<!-- P3 Lista Online: apresentacao operacional, baseada no padrao aprovado de 14/11. -->
+<!-- P4: lista online também nos aplicativos sem suporte ao jogo ApostaBoom. -->
 <style id="mrg-p3-lista-online-padrao-profissional">
 html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-identidade-marca-coluna,
 html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgP3MarcaFixaMobile{display:none!important}
@@ -5207,7 +5206,10 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgP3OnlineFlow #p3HistoricoGrid .
 </style>
 <script id="mrg-p3-lista-online-padrao-profissional-logica">
 (function(){
- function ehListaOnline(){return !window.MRG_APP_SHELL&&!document.documentElement.classList.contains('mrg-p3-host-aviator')}
+ function ehListaOnline(){
+   return window.MRG_APP_SHELL?.supportsApostaBoom !== true &&
+     !document.documentElement.classList.contains('mrg-p3-host-aviator');
+ }
  function abrirFechar(painel,conteudo,titulo){
    if(!painel||!conteudo)return;
    painel.classList.add('mrg-online-toggle');titulo.setAttribute('role','button');titulo.setAttribute('tabindex','0');titulo.setAttribute('aria-expanded','false');
@@ -5257,7 +5259,7 @@ html.mrg-p3-portal #mrgPagina3 .mrg-proj-panel.mrg-proj-teste-recolhida.mrg-proj
   function iniciar(){
     const painel=document.querySelector('#mrgPagina3 .mrg-proj-panel');
     const titulo=painel?.querySelector(':scope > .panel-title');
-    if(!painel||!titulo||painel.dataset.mrgTesteProjecoes==='1')return;
+    if(!painel||!titulo||painel.closest('#mrgP3OnlineFlow')||painel.dataset.mrgTesteProjecoes==='1')return;
     painel.dataset.mrgTesteProjecoes='1';
     painel.classList.add('mrg-proj-teste-recolhida');
     titulo.setAttribute('role','button');titulo.setAttribute('tabindex','0');titulo.setAttribute('aria-expanded','false');
@@ -5292,7 +5294,7 @@ html.mrg-p3-portal.mrg-p3-host-aviator #mrgPagina3 .mrg-p3-painel-recolhivel.mrg
       const conteudo=document.getElementById(id);
       const painel=conteudo&&conteudo.closest('.panel');
       const titulo=painel&&painel.querySelector(':scope > .panel-title');
-      if(!painel||!titulo||painel.dataset.mrgP3Recolhivel==='1')return;
+      if(!painel||!titulo||painel.closest('#mrgP3OnlineFlow')||painel.dataset.mrgP3Recolhivel==='1')return;
       painel.dataset.mrgP3Recolhivel='1';
       painel.classList.add('mrg-p3-painel-recolhivel');
       titulo.setAttribute('role','button');titulo.setAttribute('tabindex','0');titulo.setAttribute('aria-expanded','true');
@@ -5360,7 +5362,10 @@ html.mrg-p3-portal.mrg-p3-host-aviator #mrgP3DetalheLateral.mrg-p3-milionarias-l
     const limites={left:Math.max(6,Math.round(r.left)),right:6,top:Math.max(6,Math.round(r.top)),bottom:6};
     for(const k of Object.keys(limites))painel.style.setProperty('--mrg-p3-milionarias-'+k,limites[k]+'px');
   }
-  function ehPC(){return window.MRG_APP_SHELL?.platform!=='ANDROID'&&(!!window.MRG_APP_SHELL||document.documentElement.classList.contains('mrg-p3-host-aviator'))}
+  function ehPC(){
+    const host=window.MRG_APP_SHELL;
+    return host?.supportsApostaBoom===true&&host.platform!=='ANDROID';
+  }
   function fecharSobrejanela(painel){painel.querySelector('.mrg-p3-rosas-sobrejanela')?.remove()}
   function fecharPainel(painel){fecharSobrejanela(painel);limparMilionarias(painel);horasAtivas=null;painel.classList.remove('mrg-p3-detalhe-aberto')}
   function criarPainel(){
