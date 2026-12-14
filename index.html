@@ -1855,6 +1855,8 @@ function mrgP3EspelhoAtualizar(dados){
 // Formação de padrões: somente resumo autorizado do servidor.
 const MRG_PADROES_ESCOLHA='mrg.p3.padroes.rosa.escolha.v1';
 let MRG_PADRAO_ROSA_ATUAL='';
+let MRG_PADROES_AUTO=true;
+try{MRG_PADROES_AUTO=localStorage.getItem('mrg.p3.padroes.auto.v1')!=='0'}catch(e){}
 let MRG_PADROES_RESUMO=null,MRG_PADROES_ULTIMA_CONSULTA=0,MRG_PADROES_OCUPADO=false,MRG_PADROES_GERACAO=0,MRG_PADROES_ATIVO=false;
 try{MRG_PADRAO_ROSA_ATUAL=String(localStorage.getItem(MRG_PADROES_ESCOLHA)||'')}catch(e){}
 function mrgP3PadraoRotulo(p){return String(p||'').replace('.',',')}
@@ -1883,25 +1885,88 @@ function mrgP3PadraoResumo(p,agora=Date.now()){
  const hora=x&&typeof x.hora==='string'&&/^\d{2}:\d{2}\/\d{2}(?::\d{2})?$/.test(x.hora)&&Date.parse(x.expira)>agora?x.hora:null;
  return {p:x?mrgP3PadraoRotulo(x.id):'',id:x?.id||'',n,k,ultimo:x?{acerto:x.ultimo}:null,pct:n?Math.round(k/n*100):null,tempo:!fresco?'Sem leitura':hora||'Observando',ativo:!!(fresco&&hora)};
 }
+function mrgP3AgruparAuto(dados,agora){
+ const g=new Map();
+ for(const x of dados){
+  const exp=Date.parse(x.expira||'');
+  const m=/^(\d{2}):(\d{2})\/\d{2}(?::\d{2})?$/.exec(x.tempo||'');
+  if(!x.ativo||x.n!==10||!(x.pct>=60||(x.pct>=50&&x.ultimo?.acerto===true))||!m||!Number.isFinite(exp)||exp<=agora)continue;
+  const h=Number(m[1]),min=Number(m[2]);if(h>23||min>59)continue;
+  const partes=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(exp);
+  const eh=Number(partes.find(p=>p.type==='hour')?.value),em=Number(partes.find(p=>p.type==='minute')?.value);
+  const delta=(eh*60+em-h*60-min+1440)%1440;if(!Number.isFinite(delta)||delta>30)continue;
+  const inicio=Math.floor(exp/60000)*60000-delta*60000;
+  const old=g.get(inicio)||[];old.push(x);g.set(inicio,old);
+ }
+ return [...g.entries()].sort((a,b)=>a[0]-b[0]).map(([inicio,refs])=>{
+  refs.sort((a,b)=>b.pct-a.pct||Number(b.ultimo?.acerto===true)-Number(a.ultimo?.acerto===true)||String(a.id).localeCompare(String(b.id)));
+  return {...refs[0],auto:true,count:refs.length,refs:refs.map(x=>x.id),inicio};
+ });
+}
+function mrgP3AutoFila(agora=Date.now()){
+ if(!MRG_PADROES_ATIVO||!mrgP3PadroesFresco())return [];
+ return mrgP3AgruparAuto(mrgP3PadroesDados().map(x=>({...mrgP3PadraoResumo(x.id,agora),expira:x.expira})),agora);
+}
+function mrgP3PadraoExibido(){
+ if(!MRG_PADROES_AUTO)return mrgP3PadraoResumo(MRG_PADRAO_ROSA_ATUAL);
+ return mrgP3AutoFila()[0]||{auto:true,count:0,p:'',id:'',n:0,k:0,pct:null,ultimo:null,tempo:mrgP3PadroesFresco()?'Observando':'Sem leitura',ativo:false};
+}
+function mrgP3AutoEscolher(){
+ MRG_PADROES_AUTO=true;try{localStorage.setItem('mrg.p3.padroes.auto.v1','1')}catch(e){}
+ mrgP3Possivel10Exibir();
+}
+function mrgP3AltasMemoria(){
+ const agora=Date.now();
+ const registros=(Array.isArray(MRG_ESPELHO_REGISTROS)?MRG_ESPELHO_REGISTROS:[]).filter(r=>Number.isFinite(r.ms)&&Number.isFinite(r.mult)&&r.ms>=agora-86400000&&r.ms<=agora).slice().sort((a,b)=>a.ms-b.ms);
+ return [20,50,100].map(alvo=>{
+  const eventos=registros.filter(r=>r.mult>=alvo);
+  const ult=eventos.slice(-4),intervalos=ult.slice(1).map((r,i)=>Math.round((r.ms-ult[i].ms)/6000)/10);
+  return {alvo,total:eventos.length,intervalos};
+ });
+}
 function mrgP3PadraoEscolher(p){
  if(!mrgP3PadroesDados().some(x=>x.id===String(p)))return;
- MRG_PADRAO_ROSA_ATUAL=String(p);try{localStorage.setItem(MRG_PADROES_ESCOLHA,MRG_PADRAO_ROSA_ATUAL)}catch(e){}
+ MRG_PADROES_AUTO=false;MRG_PADRAO_ROSA_ATUAL=String(p);try{localStorage.setItem(MRG_PADROES_ESCOLHA,MRG_PADRAO_ROSA_ATUAL);localStorage.setItem('mrg.p3.padroes.auto.v1','0')}catch(e){}
  mrgP3Possivel10Exibir();
 }
 function mrgP3PadroesRender(host){
  if(!host||!host.isConnected)return;
  const dados=mrgP3PadroesDados().map(x=>mrgP3PadraoResumo(x.id));
- const key=JSON.stringify([MRG_PADRAO_ROSA_ATUAL,dados,!!MRG_PADROES_RESUMO]);
+ const fila=mrgP3AutoFila(),tab=host.dataset.mrgPadroesTab==='altas'?'altas':'10x',altas=tab==='altas'?mrgP3AltasMemoria():null;
+ const key=JSON.stringify([MRG_PADRAO_ROSA_ATUAL,MRG_PADROES_AUTO,dados,fila,tab,altas,!!MRG_PADROES_RESUMO]);
  if(host.dataset.padroesKey===key)return;host.dataset.padroesKey=key;
  const root=document.createElement('div');root.className='mrg-padroes-grade';
+
+ const tabs=document.createElement('div');tabs.style.cssText='display:flex;flex-wrap:wrap;gap:4px;min-width:0';
+ for(const [id,label] of [['10x','Padrões 10x'],['altas','Observação velas altas']]){
+  const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.setAttribute('aria-pressed',String(tab===id));btn.style.cssText='flex:1 1 100px;min-width:0;white-space:normal;font-size:10px;padding:5px;'+(tab===id?'border-color:#ffdf66;color:#ffdf66;':'');btn.onclick=e=>{e.stopPropagation();host.dataset.mrgPadroesTab=id;mrgP3PadroesRender(host)};tabs.append(btn);
+ }
+ root.append(tabs);
+ if(tab==='altas'){
+  const aviso=document.createElement('small');aviso.className='mrg-padroes-legenda';aviso.textContent='Observações da memória local já carregada (até 24h, amostra parcial). Motores preditivos ainda não validados.';root.append(aviso);
+  for(const a of altas){
+   const line=document.createElement('div');line.className='mrg-padroes-item';
+   const nome=document.createElement('b');nome.textContent=a.alvo+'x+';
+   const cont=document.createElement('span');cont.textContent=a.total+' ocorr.';
+   const st=document.createElement('small');st.textContent='Últimos intervalos reais (min): '+(a.intervalos.length?a.intervalos.map(n=>n.toLocaleString('pt-BR')).join(' · '):'amostra insuficiente');line.append(nome,cont,st);root.append(line);
+  }
+  const pos=host.scrollTop;host.replaceChildren(root);host.scrollTop=pos;return;
+ }
+ const auto=document.createElement('button');auto.type='button';auto.className='mrg-padroes-item'+(MRG_PADROES_AUTO?' selecionado':'');auto.setAttribute('aria-pressed',String(MRG_PADROES_AUTO));auto.textContent=(MRG_PADROES_AUTO?'● ':'○ ')+'Automático · ordem dos horários';auto.onclick=e=>{e.stopPropagation();mrgP3AutoEscolher();mrgP3PadroesRender(host)};root.append(auto);
+ const filaTitulo=document.createElement('small');filaTitulo.className='mrg-padroes-legenda';filaTitulo.textContent='Horários dos cálculos existentes: ≥60% ou ≥50% com último acerto ↑, amostra 10. Coincidências agrupadas; não representam probabilidade futura.';root.append(filaTitulo);
+ for(const f of fila){
+  const line=document.createElement('div');line.className='mrg-padroes-item';const a=document.createElement('b');a.textContent=f.tempo;const b=document.createElement('span');b.textContent=f.count+' ref.';const q=document.createElement('strong');q.textContent=f.pct+'% '+(f.ultimo?.acerto?'↑':'↓');const d=document.createElement('small');d.textContent='Maior histórico do grupo · refs. '+f.refs.map(mrgP3PadraoRotulo).join(', ');line.append(a,b,q,d);root.append(line);
+ }
+ if(!fila.length){const empty=document.createElement('small');empty.textContent='Nenhum horário elegível no resumo atual.';root.append(empty)}
+
  const legenda=document.createElement('small');legenda.className='mrg-padroes-legenda';legenda.textContent='Alvo observado: rosa de 10x ou mais. Ref. é a vela de referência, não o multiplicador esperado. Toque para escolher o padrão no Norte. ↑/↓: último resultado.';root.append(legenda);
  if(!dados.length){const vazio=document.createElement('small');vazio.textContent=MRG_PADROES_RESUMO?'Sem amostra histórica suficiente.':'Aguardando leitura do servidor.';root.append(vazio)}
  let grupoAnterior=null;
  for(const x of dados){
   const grupo=Number(x.id)<10?'baixas':Number(x.id)<40?'altas':'superiores';
   if(grupo!==grupoAnterior){const label=document.createElement('b');label.className='mrg-padroes-grupo';label.textContent=grupo==='baixas'?'REFERÊNCIAS BAIXAS · abaixo de 10x':grupo==='altas'?'REFERÊNCIAS ROSAS · 10x a 39,99x':'REFERÊNCIAS ALTAS · 40x ou mais';root.append(label);grupoAnterior=grupo;}
-  const b=document.createElement('button');b.type='button';b.className='mrg-padroes-item'+(x.id===MRG_PADRAO_ROSA_ATUAL?' selecionado':'');b.setAttribute('aria-pressed',String(x.id===MRG_PADRAO_ROSA_ATUAL));
-  const a=document.createElement('span');a.textContent=(x.id===MRG_PADRAO_ROSA_ATUAL?'● ':'○ ')+'Ref. '+x.p+'x';
+  const b=document.createElement('button');b.type='button';b.className='mrg-padroes-item'+(!MRG_PADROES_AUTO&&x.id===MRG_PADRAO_ROSA_ATUAL?' selecionado':'');b.setAttribute('aria-pressed',String(!MRG_PADROES_AUTO&&x.id===MRG_PADRAO_ROSA_ATUAL));
+  const a=document.createElement('span');a.textContent=(!MRG_PADROES_AUTO&&x.id===MRG_PADRAO_ROSA_ATUAL?'● ':'○ ')+'Ref. '+x.p+'x';
   const h=document.createElement('b');h.textContent=x.tempo;
   const q=document.createElement('strong');q.style.color=x.n<10?'#cbd5e1':x.ultimo?.acerto?'#71ec7c':'#ff7777';q.textContent=x.n>=10?x.pct+'% '+(x.ultimo.acerto?'↑':'↓'):x.n+'/10';
   const detalhe=document.createElement('small');detalhe.textContent=x.k+' '+(x.k===1?'acerto':'acertos')+' · '+(x.n-x.k)+' '+(x.n-x.k===1?'erro':'erros')+(x.n<10?' · Amostra inicial':'')+(x.ativo?' · Janela em observação':'');
@@ -1931,9 +1996,9 @@ function mrgP3Possivel10Exibir(){
   document.getElementById('mrgPadroesRosaOnline')?.setAttribute('hidden','');mrgP3AusenciaRosasExibir();return;
  }
  MRG_PADROES_ATIVO=true;mrgP3PadroesAtualizar();mrgP3PadroesNormalizar();
- const x=mrgP3PadraoResumo(MRG_PADRAO_ROSA_ATUAL),label=x.p?'Rosa · ref. '+x.p+'x ▾':'Padrões de Rosa ▾';
+ const x=mrgP3PadraoExibido(),label=x.auto?'Padrões · Auto ▾':x.p?'Rosa · ref. '+x.p+'x ▾':'Padrões de Rosa ▾';
  if(titulo&&titulo.textContent!==label)titulo.textContent=label;
- const resultado=x.n>=10?'Hist. '+x.pct+'% '+(x.ultimo.acerto?'↑':'↓')+' · '+x.k+'/'+x.n:x.n?'Amostra '+x.n+'/10':'Hist. —';
+ const resultado=x.n>=10?'Hist. '+x.pct+'% '+(x.ultimo.acerto?'↑':'↓')+' · '+(x.auto?x.count+' ref.':x.k+'/'+x.n):x.n?'Amostra '+x.n+'/10':'Hist. —';
  if(el.textContent!==x.tempo)el.textContent=x.tempo;el.style.color='#ffdf66';
  if(nota){if(nota.textContent!==resultado)nota.textContent=resultado;nota.style.color=x.n>=10&&x.ultimo?(x.ultimo.acerto?'#71ec7c':'#ff7777'):'#aab5c2';nota.title='Alvo observado: rosa de 10x ou mais. Desempenho histórico, não probabilidade futura.'}
  el.title='Alvo observado: rosa de 10x ou mais. A referência não é o multiplicador esperado. Toque para escolher.';
@@ -5746,7 +5811,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     liveRefs.forEach((ref,i)=>{ref.b.hidden=!(i?prefs.rosa:prefs.surf);set(ref.entry,(lines[i]?.textContent.trim()||"Aguardando leitura").replace(/^(?:🟣|🌹|🩷|🔵)\s*/u,""));set(ref.pct,$("mrgResumosAoVivo")?.querySelector(`.${i?"rosa":"roxa"} .mrg-resumo-percentual`)?.textContent||"—")});live.hidden=!prefs.surf&&!prefs.rosa;
     norte.hidden=!prefs.norte;nr.hidden=!prefs.bar;
     if(metrics.dataset.key!==prefs.metrics.join(",")){metrics.dataset.key=prefs.metrics.join(",");metrics.dataset.count=String(prefs.metrics.length);metrics.replaceChildren(...prefs.metrics.map(id=>{const x=el("div","a5-metric"),b=el("b");b.dataset.source=id;const full=metricList.find(a=>a[0]===id)?.[1]||"",short=({"Predominante":"Predom.","Alternativa":"Altern.","Possível Rosa":"Poss. Rosa","Formação de Padrões":"Padrões","Padrão 20–50x":"20–50x","Convicção":"Convic.","Última vela":"Últ. vela","Gatilho":"Gatilho","Round":"Round","Exato 30":"Exato 30","Família 30":"Fam. 30"})[full]||full;x.title=full;x.append(el("small","",prefs.metrics.length>=5?short:full),b);x.onclick=()=>id==="p3AnalistaPossivel10"?openPadroes():settings(true);return x}));metrics.style.gridTemplateColumns=`repeat(${Math.max(1,prefs.metrics.length)},minmax(0,1fr))`;metrics.hidden=!prefs.metrics.length}
-    for(const x of metrics.querySelectorAll("[data-source]")){const id=x.dataset.source,v=val(id);if(id!=="p3AnalistaEspelho"&&id!=="p3AnalistaPossivel10")set(x,v);x.title=v;let c=$(id)?.style.color||"";if(id==="p3AnalistaPrincipal"||id==="p3AnalistaAlt"){const t=v.toUpperCase();c=t.includes("ROSA")?"#ff86c2":t.includes("ROX")?"#c18aff":t.includes("AZUL")?"#60c5ff":"#eee"}if(id==="p3AnalistaEspelho"){c="#ffdf66";const data=typeof MRG_ESPELHO_CONFERENCIAS!=="undefined"?MRG_ESPELHO_CONFERENCIAS.slice(-10):[];const n=data.length,k=data.filter(Boolean).length;const mark=n?(data[n-1]?"↑":"↓"):"";const pct=n?Math.round(k/n*100)+"%":"—";const key=v+"|"+k+"|"+n+"|"+mark;if(x.dataset.espelhoKey!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.espelhoKey=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(mark==="↑"?"a5-espelho-up":mark==="↓"?"a5-espelho-down":""),pct+(mark?" "+mark:"")))}x.title=v+" · "+k+"/"+n+" conferências históricas disponíveis · seta: último resultado; não é probabilidade futura";}if(id==="p3AnalistaPossivel10"){c="#ffdf66";const p=mrgP3PadraoResumo(MRG_PADRAO_ROSA_ATUAL),n=p.n,k=p.k,last=n>=10?p.ultimo:null,pct=n>=10?p.pct+"%":n?n+"/10":"—",mark=last?(last.acerto?" ↑":" ↓"):"";set(x.parentElement.querySelector("small"),p.p?"Rosa · ref. "+p.p+"x ▾":"Padrões de Rosa ▾");const key=p.p+"|"+v+"|"+k+"|"+n+"|"+mark;if(x.dataset.possivel10Key!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.possivel10Key=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(last?(last.acerto?"a5-espelho-up":"a5-espelho-down"):""),pct+mark))}x.title="Alvo observado: rosa 10x ou mais · "+v+" · "+k+"/"+n+" coincidências históricas; "+(last?(last.acerto?"último: acerto":"último: erro"):"amostra inicial")+"; não é probabilidade futura"}if(id==="p3AnalistaAusenciaRosas"){const nota=$("p3AusenciaRosasNota")?.textContent||"";set(x.parentElement.querySelector("small"),"Padrão 20–50x");set(x,v==="Localizado"?nota:v);x.title=v+" · "+nota}if(c)x.style.color=c;else x.style.removeProperty("color")}
+    for(const x of metrics.querySelectorAll("[data-source]")){const id=x.dataset.source,v=val(id);if(id!=="p3AnalistaEspelho"&&id!=="p3AnalistaPossivel10")set(x,v);x.title=v;let c=$(id)?.style.color||"";if(id==="p3AnalistaPrincipal"||id==="p3AnalistaAlt"){const t=v.toUpperCase();c=t.includes("ROSA")?"#ff86c2":t.includes("ROX")?"#c18aff":t.includes("AZUL")?"#60c5ff":"#eee"}if(id==="p3AnalistaEspelho"){c="#ffdf66";const data=typeof MRG_ESPELHO_CONFERENCIAS!=="undefined"?MRG_ESPELHO_CONFERENCIAS.slice(-10):[];const n=data.length,k=data.filter(Boolean).length;const mark=n?(data[n-1]?"↑":"↓"):"";const pct=n?Math.round(k/n*100)+"%":"—";const key=v+"|"+k+"|"+n+"|"+mark;if(x.dataset.espelhoKey!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.espelhoKey=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(mark==="↑"?"a5-espelho-up":mark==="↓"?"a5-espelho-down":""),pct+(mark?" "+mark:"")))}x.title=v+" · "+k+"/"+n+" conferências históricas disponíveis · seta: último resultado; não é probabilidade futura";}if(id==="p3AnalistaPossivel10"){c="#ffdf66";const p=mrgP3PadraoExibido(),n=p.n,k=p.k,last=n>=10?p.ultimo:null,pct=n>=10?p.pct+"%":n?n+"/10":"—",mark=last?(last.acerto?" ↑":" ↓"):"";set(x.parentElement.querySelector("small"),p.auto?"Padrões · Auto ▾":p.p?"Rosa · ref. "+p.p+"x ▾":"Padrões de Rosa ▾");const key=p.p+"|"+v+"|"+k+"|"+n+"|"+mark+"|"+(p.auto?p.count:0);if(x.dataset.possivel10Key!==key||!x.querySelector(".a5-espelho-rate")){x.dataset.possivel10Key=key;x.replaceChildren(el("span","a5-espelho-time",v),el("span","a5-espelho-rate "+(last?(last.acerto?"a5-espelho-up":"a5-espelho-down"):""),pct+mark+(p.auto&&p.count>1?" · "+p.count:"")))}x.title="Alvo observado: rosa 10x ou mais · "+v+" · "+k+"/"+n+" coincidências históricas; "+(last?(last.acerto?"último: acerto":"último: erro"):"amostra inicial")+"; não é probabilidade futura"}if(id==="p3AnalistaAusenciaRosas"){const nota=$("p3AusenciaRosasNota")?.textContent||"";set(x.parentElement.querySelector("small"),"Padrão 20–50x");set(x,v==="Localizado"?nota:v);x.title=v+" · "+nota}if(c)x.style.color=c;else x.style.removeProperty("color")}
     set(np,val("p3Norte10Pct"));np.style.color=$("p3Norte10Pct")?.style.color||"";
     const summary=$("p3Norte10Resumo");set(ns,summary?.textContent||"—");
     const pct=Math.max(0,Math.min(100,parseFloat(val("p3Norte10Pct"))||0));fill.style.width=pct+"%";fill.style.backgroundSize=(pct?10000/pct:100)+"% 100%";
