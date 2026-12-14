@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="mrg-p3-portal">
-<!-- P3 PRO online: substitui index.html antigo; P1 é única entrada/login. Arquivo HTML, não XML. -->
+<!-- P4 ELITE APOSTABOOM: matriz isolada da P3; P1 é a única entrada/login. -->
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta charset="UTF-8">
-  <title>MRG Exterminador de Sinais — P3 PRO</title>
+  <title>MRG Exterminador de Sinais — P4 ELITE ApostaBoom</title>
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script><script src="/mrg-projecoes-15-apostaboom-v1.js"></script>
   <style>
     *{box-sizing:border-box}
@@ -1303,10 +1303,10 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
 
 <div id="mrgApp" class="app">
 <nav id="mrgNavPaginas" class="mrg-nav-paginas" aria-label="Navegação MRG">
-  <button id="mrgNavP1" type="button" onclick="mrgAbrirPagina(1)">P1 · ESTUDOS</button>
-  <button id="mrgNavP2" type="button" onclick="mrgAbrirPagina(2)">P2 · ANALISTA</button>
-  <button id="mrgNavP3" type="button" class="ativo" onclick="mrgAbrirPagina(3)">P3 · PRO</button>
-  <button id="mrgNavP4" type="button" onclick="mrgAbrirPagina(4)">P4 · ELITE</button>
+  <button id="mrgNavP1" type="button" onclick="mrgP3Navegar(1)">P1 · ESTUDOS</button>
+  <button id="mrgNavP2" type="button" onclick="mrgP3Navegar(2)">P2 · ANALISTA</button>
+  <button id="mrgNavP3" type="button" onclick="mrgP3Navegar(3)">P3 · PRO</button>
+  <button id="mrgNavP4" type="button" class="ativo" onclick="mrgP3Navegar(4)">P4 · ELITE</button>
 </nav>
 <div id="mrgPagina1" class="mrg-pagina mrg-pagina-1 mrg-pagina-ativa mrg-pagina-base">
 <iframe id="mrgP1Online" class="mrg-pagina-online" title="P1 Estudos — Vercel oficial" data-src="/p1.html" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-write"></iframe>
@@ -1391,7 +1391,7 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
   <header class="mrg-identidade-pc mrg-identidade-compacta">
     <div class="mrg-identidade-main">
       <div class="mrg-identidade-arte"><img src="" data-mrg-img="original" alt="Soldado MRG segurando avião Aviator"></div>
-      <div class="mrg-identidade-texto"><div class="mrg-identidade-mrg">MRG</div><div class="mrg-identidade-nome">EXTERMINADOR DE SINAIS</div><div class="mrg-identidade-plataforma">AVIATOR · 1WIN</div><div class="mrg-identidade-tag">CONHECIMENTO · ESTUDO · EVOLUÇÃO</div></div>
+      <div class="mrg-identidade-texto"><div class="mrg-identidade-mrg">MRG</div><div class="mrg-identidade-nome">EXTERMINADOR DE SINAIS</div><div class="mrg-identidade-plataforma">AVIATOR · APOSTABOOM</div><div class="mrg-identidade-tag">CONHECIMENTO · ESTUDO · EVOLUÇÃO</div></div>
       <div class="mrg-identidade-sistema p3-status-stack">
         <div class="mrg-identidade-box"><small>STATUS</small><b id="p3StatusAcesso">STATUS EM ANÁLISE</b></div>
       </div>
@@ -1400,7 +1400,7 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
   </header>
   <div class="shell p3-shell-real">
     <div class="p3-titlebar">
-      <div class="p3-titlebar-brand"><strong>MRG SINAIS ALTO PADRÃO · PRO</strong><span>P3 PRO ONLINE · AVIATOR NO APLICATIVO · DADOS OFICIAIS</span></div>
+      <div class="p3-titlebar-brand"><strong>MRG SINAIS ALTO PADRÃO · ELITE</strong><span>P4 ELITE · APOSTABOOM · AVIATOR NO APLICATIVO</span></div>
       <div class="p3-tools">
         <div class="mrg-p3-nav-mini" aria-label="Navegação P3">
           <button id="mrgP3NavP1" type="button" onclick="mrgP3Navegar(1)" hidden>← P1</button>
@@ -1469,7 +1469,7 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
             <div class="game-area"><div id="viewAviator" data-mrg-aviator-host="nativo" aria-hidden="true"></div><div class="mrg-p3-instrucao-jogo" id="mrgP3JogoOnlineAviso">Aviator disponível no aplicativo MRG. O painel e os sinais PRO continuam online.</div></div>
           </section>
         </div>
-        <div class="center-footer mrg-footer-operacao"><span>MRG EXTERMINADOR DE SINAIS · AVIATOR 1WIN</span><div class="mrg-footer-botoes"><button type="button" class="mrg-btn-depositar" onclick="mrgDepositarAviator()">DEPOSITAR</button><button type="button" class="mrg-btn-atualizar" onclick="mrgAtualizarAviator()" title="Atualizar Aviator">↻</button></div></div>
+        <div class="center-footer mrg-footer-operacao"><span>MRG EXTERMINADOR DE SINAIS · AVIATOR APOSTABOOM</span><div class="mrg-footer-botoes"><button type="button" class="mrg-btn-depositar" onclick="mrgDepositarAviator()">DEPOSITAR</button><button type="button" class="mrg-btn-atualizar" onclick="mrgAtualizarAviator()" title="Atualizar Aviator">↻</button></div></div>
     <section class="panel p3-history mrg-analise-pausavel"><div class="panel-title"><span>📊 HISTÓRICO AO VIVO · ÚLTIMAS 24H</span><button type="button" onclick="mrgAbrirMilionarias()" title="Últimas 10 velas acima de 999x" style="margin-left:auto;padding:4px 7px;border:1px solid #ff4fa3;border-radius:7px;background:#190a13;color:#ff79b8;font-size:10px;font-weight:800;white-space:nowrap">10 · 1K+</button></div><div class="p3-history-tools"><button type="button" class="ativo" data-p3f="TODAS" onclick="mrgP3Filtro('TODAS',this)">TODAS</button><button type="button" data-p3f="AZUL" onclick="mrgP3Filtro('AZUL',this)">AZUIS</button><button type="button" data-p3f="ROXO" onclick="mrgP3Filtro('ROXO',this)">ROXAS</button><button type="button" data-p3f="ROSA" onclick="mrgP3Filtro('ROSA',this)">ROSAS</button><button type="button" data-p3f="10-50" onclick="mrgP3Filtro('10-50',this)">10–50x</button><button type="button" data-p3f="50-100" onclick="mrgP3Filtro('50-100',this)">50–100x</button><button type="button" data-p3f="100-200" onclick="mrgP3Filtro('100-200',this)">100–200x</button><button type="button" data-p3f="200+" onclick="mrgP3Filtro('200+',this)">200x+</button><label style="display:inline-flex;align-items:center;gap:3px;font-size:9px;color:inherit">Colunas <select id="mrgP3HistoricoColunas" aria-label="Colunas do histórico" style="width:auto;min-width:0;margin:0;padding:3px;background:#080808;color:#ccc;border:1px solid #303030;border-radius:5px;font-size:10px"><option value="12">12</option><option value="10">10</option><option value="8" selected>8</option><option value="6">6</option></select></label><span id="p3HistoricoMeta" class="p3-history-meta">0 velas</span></div><div id="p3HistoricoGrid" class="p3-history-grid"><div class="empty">Aguardando histórico...</div></div><div class="p3-history-actions"><button type="button" onclick="mrgP3CarregarMais()">CARREGAR +100</button><button type="button" onclick="mrgP3VoltarInicio()">VOLTAR AO INÍCIO (50)</button></div></section>
       </section>
 
@@ -2153,8 +2153,8 @@ let mrgLinkAtualizacao="";
 let mrgLinkAtualizacaoPc="";
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 async function mrgBoomLerBloco(bloco){
- const {data,error}=await db.from('mrg_p4_blocos_apostaboom').select('payload,atualizado_em').eq('bloco',bloco).maybeSingle();
- if(error)return {data:null,error};return {data:data?.payload??[],error:null};
+ const {data,error}=await db.rpc('mrg_p4_elite_ler_bloco',{p_bloco:bloco});
+ if(error)return {data:null,error};return {data:data??[],error:null};
 }
 const viewAviator=document.getElementById("viewAviator");
 const viewIq=document.getElementById("viewIq");
@@ -2424,8 +2424,8 @@ function mrgAplicarPermissoesVisuais(){
     const permitido=mrgPodeAbrirPagina(n);
     btn.disabled=!permitido;
     btn.classList.toggle("mrg-nav-bloqueado",!permitido);
-    btn.classList.toggle("mrg-nav-atual",n===MRG_PAGINA_ATUAL);
-    btn.classList.toggle("ativo",n===MRG_PAGINA_ATUAL);
+    btn.classList.toggle("mrg-nav-atual",n===(MRG_PAGINA_ATUAL===3?4:MRG_PAGINA_ATUAL));
+    btn.classList.toggle("ativo",n===(MRG_PAGINA_ATUAL===3?4:MRG_PAGINA_ATUAL));
     btn.setAttribute("aria-disabled",permitido?"false":"true");
   }
   const p1=document.getElementById("mrgP3NavP1");
@@ -2867,7 +2867,7 @@ let MRG_P4_CONTEXTOS=[];
 let MRG_P4_SELECTED=sessionStorage.getItem("mrg_p4_context_key")||"";
 let MRG_P4_TIMER=null;
 let MRG_P4_REALTIME=null;
-function mrgAbrirP4Mercado(){if(MRG_PAGINA_ATUAL!==3)return false;return mrgAbrirPagina(4)}
+function mrgAbrirP4Mercado(){return false;}
 function mrgP4Bool(v){return v===true||v===1||String(v).toLowerCase()==="true"||String(v)==="1"}
 function mrgP4Json(v,fallback){if(v&&typeof v==="object")return v;try{return JSON.parse(v||"")}catch(e){return fallback}}
 function mrgP4Hora(v){if(!v)return"—";const d=new Date(typeof v==="number"?v*1000:v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("pt-BR")}
@@ -3032,7 +3032,7 @@ function mrgP4AbrirCatalogo(){mrgP4RenderCatalogo();document.getElementById("mrg
 function mrgP4FecharModal(id){document.getElementById(id)?.classList.add("escondido")}
 function mrgP4RecarregarIq(){try{viewIq?.reload()}catch(e){try{viewIq?.loadURL("https://iqoption.com/traderoom")}catch(err){}}}
 function mrgP4Assinar(){if(MRG_P4_REALTIME)return;try{MRG_P4_REALTIME=db.channel("mrg-mercado-p4-pc").on("postgres_changes",{event:"*",schema:"public",table:MRG_P4_TABLE},()=>{if(MRG_PAGINA_ATUAL===4)mrgP4Carregar()}).subscribe()}catch(e){console.warn("[MRG P4] Realtime:",e)}}
-async function mrgP4Iniciar(){if(!MRG_ACESSO.pagina_3||!MRG_ACESSO.pagina_4)return false;await mrgP4Carregar();mrgP4Assinar();if(MRG_P4_TIMER)clearInterval(MRG_P4_TIMER);MRG_P4_TIMER=setInterval(()=>{if(MRG_PAGINA_ATUAL===4)mrgP4Carregar()},2000);return true}
+async function mrgP4Iniciar(){return false;}
 function mrgP4Parar(){if(MRG_P4_TIMER){clearInterval(MRG_P4_TIMER);MRG_P4_TIMER=null}}
 
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="p4AssetSearch")mrgP4RenderAtivos()});
@@ -4589,7 +4589,7 @@ setInterval(()=>{if(mrgLogado&&MRG_PAGINA_ATUAL===3){mrgCarregarAnalistaP2();mrg
     if(!nomeJogo){
       nomeJogo=document.createElement('div');nomeJogo.className='mrg-identidade-nome-na-aba';nomeJogo.hidden=true;
       nomeJogo.setAttribute('aria-hidden','true');
-      const plataforma=document.createElement('span');plataforma.className='mrg-nome-branco mrg-nome-plataforma';plataforma.textContent=jogo.dataset.mrgPlataforma||'1WIN';
+      const plataforma=document.createElement('span');plataforma.className='mrg-nome-branco mrg-nome-plataforma';plataforma.textContent=jogo.dataset.mrgPlataforma||'APOSTABOOM';
       const mrg=document.createElement('span');mrg.className='mrg-nome-ouro';mrg.textContent='MRG';
       const complemento=document.createElement('span');complemento.className='mrg-nome-branco';complemento.textContent='EXTERMINADOR DE SINAIS';
       nomeJogo.append(plataforma,mrg,complemento);core.appendChild(nomeJogo);
@@ -4602,7 +4602,7 @@ setInterval(()=>{if(mrgLogado&&MRG_PAGINA_ATUAL===3){mrgCarregarAnalistaP2();mrg
     async function conferirNome(){
       try{
         const plataforma=nomeJogo.querySelector('.mrg-nome-plataforma');
-        if(plataforma)plataforma.textContent=String(jogo.dataset.mrgPlataforma||'1WIN').trim().toUpperCase();
+        if(plataforma)plataforma.textContent=String(jogo.dataset.mrgPlataforma||'APOSTABOOM').trim().toUpperCase();
         const ativo=typeof mrgLogado!=='undefined'&&mrgLogado&&typeof MRG_PAGINA_ATUAL!=='undefined'&&[2,3].includes(MRG_PAGINA_ATUAL);
         if(!ativo){nomeJogo.hidden=true;return;}
         nomeJogo.hidden=!(await jogo.executeJavaScript(detectarJogo));
