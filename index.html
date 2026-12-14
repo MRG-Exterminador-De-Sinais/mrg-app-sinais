@@ -2149,7 +2149,37 @@ function mrgP3FecharAmostra(a=[]){
   // O ranking agrupa finais distintos; um mesmo minuto nunca ocupa duas posições do TOP 3.
   return mrgP3OrdenarRosas(a).slice(0,P3_QTD_ROSAS_RANKING);
 }
+function mrgP3RepeticaoTs(v){
+ const dia=String(v?.hora_inicio||'').match(/^(\d{4}-\d{2}-\d{2})/),h=String(v?.horario_vela||v?.hora||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+ if(!dia||!h||Number(h[1])>23||Number(h[2])>59||Number(h[3]||0)>59)return null;
+ const ms=Date.parse(dia[1]+'T'+h[1].padStart(2,'0')+':'+h[2]+':'+(h[3]||'00')+'-03:00');
+ return Number.isFinite(ms)?{ms,minuto:Number(h[2])}:null;
+}
+function mrgP3RepeticaoRanking(rows,agora){
+ const g=new Map(),seen=new Set();
+ for(const v of rows){
+  const t=mrgP3RepeticaoTs(v),mult=Number(v?.multiplicador),id=String(v?.id??'');
+  if(!t||!Number.isFinite(mult)||mult<10||t.ms<agora-86400000||t.ms>agora)continue;
+  const chave=id||t.ms+'|'+mult;if(seen.has(chave))continue;seen.add(chave);
+  g.set(t.minuto,(g.get(t.minuto)||0)+1);
+ }
+ return [...g.entries()].map(([minuto,qtd])=>({minuto,qtd})).sort((a,b)=>b.qtd-a.qtd||a.minuto-b.minuto).slice(0,10);
+}
+function mrgP3RepeticaoIncorporar(a=[]){
+ const agora=Date.now(),mapa=new Map();
+ for(const v of [...P3_MINUTOS_REPETICAO_DADOS,...a]){
+  const t=mrgP3RepeticaoTs(v);if(!t||t.ms<agora-86400000||t.ms>agora+60000||Number(v?.multiplicador)<10)continue;
+  mapa.set(String(v.id??t.ms+'|'+v.multiplicador),v);
+ }
+ P3_MINUTOS_REPETICAO_DADOS=[...mapa.values()];
+}
+function mrgP3RepeticaoHtml(){
+ const ranking=mrgP3RepeticaoRanking(P3_MINUTOS_REPETICAO_DADOS,Date.now());
+ const cards=ranking.map(r=>'<div style="min-width:0;text-align:center;padding:8px 2px;border:1px solid #71334f;background:#291522;border-radius:8px"><strong style="display:block;color:#ff78b5;font-size:clamp(15px,4vw,23px)">'+String(r.minuto).padStart(2,'0')+'</strong><small style="display:block;color:#ef9dc1;font-size:11px">'+r.qtd+'×</small></div>').join('');
+ return '<section style="grid-column:1/-1;min-width:0;margin-top:12px;border-top:1px solid #513043;padding-top:10px"><b style="display:block;color:#ff83bc;font-size:12px;margin-bottom:6px">MINUTOS DE REPETIÇÃO · ROSAS 10X+</b><div style="font-size:10px;color:#bcbcbc;margin-bottom:8px">Últimas 24h móveis · 10 minutos completos mais recorrentes · horário de Brasília · contagem histórica, não previsão.</div>'+(cards?'<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px">'+cards+'</div>':'<div class="mrg-vazio-extra">Aguardando histórico.</div>')+'</section>';
+}
 function mrgP3IncorporarRosasMinuto(a=[]){
+  mrgP3RepeticaoIncorporar(a);
   const mapa=new Map();
   [...P3_HISTORICO_ROSAS_MINUTO,...a].map(mrgP3NormRosa).forEach(v=>{const n=Number(v?.multiplicador)||0,d=mrgP3DataHoraRosa(v);if(n<10||!d||d.getTime()>Date.now()+300000)return;mapa.set(mrgP3ChaveRosa(v),v);const id=Number(v?.id||0);if(id>P3_ULTIMO_ID_ROSA)P3_ULTIMO_ID_ROSA=id});
   P3_HISTORICO_ROSAS_MINUTO=mrgP3OrdenarRosas([...mapa.values()]);
@@ -2163,17 +2193,19 @@ function mrgP3RenderMinutoBom(){
     mini.innerHTML=`<small>MINUTO BOM · ROSA (ÚLTIMAS 10)</small><div class="mrg-minuto-bom-caixas">${[0,1,2].map(i=>top[i]?`<b style="background:#ff4fa3!important;color:#000!important"><span class="mrg-minuto-bom-pos" style="color:#000!important">${i+1}º</span><strong class="mrg-minuto-bom-num" style="color:#000!important;-webkit-text-stroke:0!important;text-shadow:none!important">${top[i].minuto}</strong></b>`:`<b>--</b>`).join("")}</div>`;
   }
   const alvo=document.getElementById("mrgConteudoMinutoBom");if(!alvo)return;
-  alvo.innerHTML=ranking.length?ranking.map((r,i)=>`<div class="mrg-ranking-minuto ${i===0?"primeiro":""}"><div class="mrg-ranking-pos">${i+1}º</div><div class="mrg-ranking-final">FINAL ${r.minuto}</div><div class="mrg-ranking-det">${r.qtd} rosa${r.qtd===1?"":"s"}${r.emAlta?" · EM ALTA":""}</div></div>`).join(""):"<div class='mrg-vazio-extra'>Nenhuma vela rosa registrada.</div>";
+  const html=(ranking.length?ranking.map((r,i)=>`<div class="mrg-ranking-minuto ${i===0?"primeiro":""}"><div class="mrg-ranking-pos">${i+1}º</div><div class="mrg-ranking-final">FINAL ${r.minuto}</div><div class="mrg-ranking-det">${r.qtd} rosa${r.qtd===1?"":"s"}${r.emAlta?" · EM ALTA":""}</div></div>`).join(""):"<div class='mrg-vazio-extra'>Nenhuma vela rosa registrada.</div>")+mrgP3RepeticaoHtml();
+  if(alvo.dataset.mrgMinutosHtml!==html){alvo.dataset.mrgMinutosHtml=html;alvo.innerHTML=html;}
 }
 async function mrgP3CarregarMinutosFavoraveis(){
   if(P3_MINUTO_BOM_CARREGANDO)return;P3_MINUTO_BOM_CARREGANDO=true;
   try{
     P3_ROSAS_AMOSTRA_MINUTO=[];P3_HISTORICO_ROSAS_MINUTO=[];P3_ULTIMO_ID_ROSA=0;
+    const corte=new Date(Math.floor((Date.now()-86400000-10800000)/3600000)*3600000).toISOString();
     let ini=0;
     while(true){
-      const{data,error}=await db.from("rosas_detalhes_app").select("id,hora_inicio,horario_vela,multiplicador,criado_em").gte("multiplicador",10).order("id",{ascending:false}).range(ini,ini+99);
+      const{data,error}=await db.from("rosas_detalhes_app").select("id,hora_inicio,horario_vela,multiplicador,criado_em").gte("hora_inicio",corte).gte("multiplicador",10).order("id",{ascending:false}).range(ini,ini+999);
       if(error)throw error;const lote=Array.isArray(data)?data:[];if(!lote.length)break;mrgP3IncorporarRosasMinuto(lote);
-      if(P3_ROSAS_AMOSTRA_MINUTO.length>=P3_QTD_ROSAS_RANKING||lote.length<100)break;ini+=lote.length;
+      if(lote.length<1000)break;ini+=lote.length;
     }
   }catch(e){console.warn("[MRG] Minuto bom:",e);mrgP3RenderMinutoBom()}
   finally{P3_MINUTO_BOM_CARREGANDO=false}
@@ -2182,7 +2214,7 @@ async function mrgP3ReconciliarMinutoBom(){
   if(!mrgLogado||MRG_PAGINA_ATUAL!==3||P3_MINUTO_BOM_CARREGANDO)return;
   if(!P3_ULTIMO_ID_ROSA){await mrgP3CarregarMinutosFavoraveis();return}
   P3_MINUTO_BOM_CARREGANDO=true;
-  try{const{data,error}=await db.from("rosas_detalhes_app").select("id,hora_inicio,horario_vela,multiplicador,criado_em").gt("id",P3_ULTIMO_ID_ROSA).gte("multiplicador",10).order("id",{ascending:true}).limit(30);if(error)throw error;if(Array.isArray(data)&&data.length)mrgP3IncorporarRosasMinuto(data)}
+  try{const{data,error}=await db.from("rosas_detalhes_app").select("id,hora_inicio,horario_vela,multiplicador,criado_em").gt("id",P3_ULTIMO_ID_ROSA).gte("multiplicador",10).order("id",{ascending:true}).limit(30);if(error)throw error;if(Array.isArray(data)&&data.length)mrgP3IncorporarRosasMinuto(data);else if(!document.getElementById("mrgModalMinutoBom")?.classList.contains("escondido")||document.querySelector(".mrg-norte-pc-ranking:not([hidden])"))mrgP3RenderMinutoBom()}
   catch(e){console.warn("[MRG] Atualização minuto bom:",e)}
   finally{P3_MINUTO_BOM_CARREGANDO=false}
 }
@@ -2239,6 +2271,7 @@ let MRG_TIMER_AO_VIVO=null;
 const P3_QTD_ROSAS_RANKING=10;
 let P3_ROSAS_AMOSTRA_MINUTO=[];
 let P3_HISTORICO_ROSAS_MINUTO=[];
+let P3_MINUTOS_REPETICAO_DADOS=[];
 let P3_ULTIMO_ID_ROSA=0;
 let P3_MINUTO_BOM_CARREGANDO=false;
 
