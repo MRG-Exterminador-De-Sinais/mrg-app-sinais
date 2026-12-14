@@ -4866,7 +4866,9 @@ function mrgAbrirP4Online(){
     const {data:res,error:erroContrato}=await db.rpc('obter_acesso_mrg');
     if(erroContrato)throw Error('Contrato de acesso indisponível.');
     const c=Array.isArray(res)?res[0]||{}:res||{};
-    return {email,token,contrato:c};
+    const {data:previa,error:erroPrevia}=await db.rpc('mrg_p4_elite_previa_adm');
+    if(erroPrevia&&!contratoBool(c,'pagina_4'))throw Error('Prévia administrativa indisponível.');
+    return {email,token,contrato:c,previa:previa===true};
   }
   async function entrar(){
     if(carregando)return;
@@ -4874,9 +4876,9 @@ function mrgAbrirP4Online(){
     try{
       msg('Validando sessão e permissões da P1...');
       const p=await conferir();
-      if(!contratoBool(p.contrato,'pagina_1')||!contratoBool(p.contrato,'pagina_3')||!contratoBool(p.contrato,'pagina_4'))
+      if(!contratoBool(p.contrato,'pagina_1')||!contratoBool(p.contrato,'pagina_3')||(!contratoBool(p.contrato,'pagina_4')&&!p.previa))
         throw Error('P4 ELITE ApostaBoom temporariamente indisponível.');
-      if(window.MRG_APP_SHELL&&window.MRG_APP_SHELL.supportsApostaBoom!==true)throw Error('P4 ELITE: aplicativo nativo ainda não compatível.');
+      if(window.MRG_APP_SHELL&&window.MRG_APP_SHELL.supportsApostaBoom!==true)throw Error('P4 ELITE: aplicativo nativo ainda não compatível. Abra a prévia no navegador.');
       identificador=p.email;
       mrgSessionToken=p.token;
       // Apenas herda a sessão existente; NÃO chama registrarSessaoAtiva, signIn ou signOut.
@@ -4971,7 +4973,8 @@ function mrgAbrirP4Online(){
       const {data:acesso,error:erroContrato}=await db.rpc('obter_acesso_mrg');
       if(erroContrato){console.warn('[P3] Falha temporária no contrato:',erroContrato);return;}
       const contrato=Array.isArray(acesso)?acesso[0]||{}:acesso||{};
-      if(!contratoBool(contrato,'pagina_1')||!contratoBool(contrato,'pagina_3')||!contratoBool(contrato,'pagina_4')){autorizado=false;mrgLogado=false;irP1();return;}
+      const {data:previa}=await db.rpc('mrg_p4_elite_previa_adm');
+      if(!contratoBool(contrato,'pagina_1')||!contratoBool(contrato,'pagina_3')||(!contratoBool(contrato,'pagina_4')&&previa!==true)){autorizado=false;mrgLogado=false;irP1();return;}
       MRG_ACESSO=mrgNormalizarContratoAcesso(contrato);
       mrgAplicarPermissoesVisuais();
     }catch(e){console.warn('[P3] Revalidação não concluída:',e);}
