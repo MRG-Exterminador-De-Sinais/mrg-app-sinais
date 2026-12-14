@@ -6062,6 +6062,8 @@ html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalElite.mrg-elite-pc-lateral #mr
 </style>
 <script id="mrg-elite-p3-v2-script">
 (function(){
+  if(window.mrgEliteP3Inicializado)return;
+  window.mrgEliteP3Inicializado=true;
   const KEY='mrg_elite_norte_visivel_v1';
   const esc=v=>String(v??'--').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const hora=v=>v?new Date(v).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}):'--:--';
@@ -6255,8 +6257,71 @@ function selecionarFaixaElite(j,now=Date.now()){
     det.innerHTML='<div class="mrg-elite-detalhes-top"><b>1K · CÁLCULO ELITE</b><label class="mrg-elite-opcao"><input type="checkbox" checked> Mostrar no Norte</label></div>'+faixas+estatisticas+'<div class="mrg-elite-historico-titulo"><span>ÚLTIMOS '+lista.length+' DE 20 REGISTROS</span></div>'+regs+'<p class="mrg-elite-aviso">Leitura estatística proprietária. Eventos altos podem não ocorrer dentro da faixa. Não há garantia de resultado.</p>';det.querySelector('input').onchange=e=>{if(!e.target.checked){window.mrgFecharElite();box.classList.add('oculto');visivel(false)}};
     eliteAlerta.read(p,j);eliteAlerta.control(det);if(pcAberto){if(!elitePCMontar(pcScroll))window.mrgFecharElite()}else det.scrollTop=scrollAnterior;
   }
-  async function atualizar(){const host=norte();if(!host||typeof db==='undefined')return;try{const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual_com_estimativas'),db.rpc('mrg_elite_historico_faixas_publico')]);if(a.error||b.error||c.error){eliteAlerta.reset();return}const p=Array.isArray(a.data)?a.data[0]:a.data;if(!p?.possui_acesso){removerElite();return}render(criar(host),p,Array.isArray(b.data)?b.data[0]:b.data,c.data)}catch(_){}}
-  const obs=new MutationObserver(()=>{if(!document.getElementById('mrgEliteNoNorte'))atualizar()});obs.observe(document.documentElement,{childList:true,subtree:true});setTimeout(atualizar,900);setTimeout(atualizar,2800);setInterval(atualizar,60000);
+  // Uma instância por documento. O relógio só verifica o contexto local.
+  let contexto=null, ocupado=false, falhas=0, proxima=0;
+  let painel=null, janela=null, historico=null, historicoEm=0, chaveJanela='';
+  function sessao(){
+    return typeof mrgLogado!=='undefined' && mrgLogado && MRG_PAGINA_ATUAL===3
+      && document.getElementById('mrgPagina3')?.classList.contains('mrg-pagina-ativa')
+      && mrgUsuarioEmail && mrgSessionToken;
+  }
+  function mostrar(){
+    const host=norte();
+    if(host && painel?.possui_acesso && historico)render(criar(host),painel,janela,historico);
+  }
+  async function consultar(nome){
+    const resposta=await db.rpc(nome);
+    if(resposta.error)throw resposta.error;
+    return resposta.data;
+  }
+  const primeira=d=>Array.isArray(d)?d[0]:d;
+  async function atualizar(){
+    const id=sessao()||null;
+    if(id!==contexto){
+      contexto=id;
+      if(painel||document.getElementById('mrgEliteNoNorte'))removerElite();
+      painel=janela=historico=null;
+      falhas=proxima=historicoEm=0;
+      chaveJanela='';
+    }
+    if(!id||ocupado||Date.now()<proxima||!norte())return;
+    ocupado=true;
+    try{
+      const acesso=primeira(await consultar('mrg_elite_meu_painel'));
+      if(sessao()!==id)return;
+      if(!acesso?.possui_acesso){
+        if(painel||document.getElementById('mrgEliteNoNorte'))removerElite();
+        painel=janela=historico=null;
+        falhas=0;
+        proxima=Infinity;
+        return;
+      }
+      const atual=primeira(await consultar('mrg_elite_janela_atual_com_estimativas'));
+      if(sessao()!==id)return;
+      const chave=JSON.stringify([atual?.inicio_restrita,atual?.fim_extensa,atual?.status]);
+      let lista=historico;
+      if(!lista||chave!==chaveJanela||Date.now()-historicoEm>=300000){
+        lista=await consultar('mrg_elite_historico_faixas_publico');
+        if(sessao()!==id)return;
+        historicoEm=Date.now();
+      }
+      painel=acesso;janela=atual;historico=lista||[];chaveJanela=chave;
+      falhas=0;proxima=Date.now()+60000;
+      mostrar();
+    }catch(erro){
+      if(sessao()===id){
+        falhas=Math.min(falhas+1,7);
+        proxima=Date.now()+Math.min(300000,5000*2**(falhas-1));
+      }
+    }finally{ocupado=false}
+  }
+  function sincronizar(){
+    if(contexto && sessao()===contexto && painel && !document.getElementById('mrgEliteNoNorte'))mostrar();
+    void atualizar();
+  }
+  window.addEventListener('online',()=>{if(Number.isFinite(proxima)){proxima=0;sincronizar()}});
+  setInterval(sincronizar,900);
+  sincronizar();
 })();
 </script>
 </body>
