@@ -1282,7 +1282,7 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
 </style>
 </head>
 <body>
-<div id="mrgP3PortaP1" role="status" aria-live="polite"><b>MRG · P4 ELITE — APOSTABOOM</b><span id="mrgP3PortaTexto">Validando sessão e permissões da P1...</span><button type="button" onclick="location.assign('/p1.html')">Voltar para P1</button></div>
+<div id="mrgP3PortaP1" role="status" aria-live="polite"><b>MRG · P4 ELITE — APOSTABOOM</b><span id="mrgP3PortaTexto">Validando sessão e permissões da P1...</span><button type="button" onclick="window.mrgP4VoltarP3()">Voltar para P3</button></div>
 <div id="mrgLoginOverlay" class="mrg-login-overlay">
   <div class="mrg-login-box">
     <div class="mrg-login-title">MRG SINAIS ALTO PADRÃO</div>
@@ -4849,7 +4849,8 @@ function mrgAbrirP4Online(){
   const status=document.getElementById('mrgP3PortaTexto');
   let identificador=null, carregando=false, autorizado=false;
   function msg(t){if(status)status.textContent=t;}
-  function irP1(){location.assign('/p1.html'+(document.documentElement.classList.contains('modo-split')?'?modo=split':''));}
+  function irP1(){const host=window.MRG_APP_SHELL;if(typeof host?.abrirPagina==='function'){host.abrirPagina(1);return;}location.assign('/p1.html'+(document.documentElement.classList.contains('modo-split')?'?modo=split':''));}
+  window.mrgP4VoltarP3=function(){const host=window.MRG_APP_SHELL;if(typeof host?.abrirPagina==='function'){host.abrirPagina(3);return;}location.assign('/'+(document.documentElement.classList.contains('modo-split')?'?modo=split':''));};
   function contratoBool(c,k){return c?.[k]===true||c?.[k]===1||String(c?.[k]).toLowerCase()==='true';}
   async function conferir(){
     if(!window.supabase||typeof db==='undefined')throw Error('Autenticação temporariamente indisponível.');
@@ -4867,7 +4868,7 @@ function mrgAbrirP4Online(){
     if(erroContrato)throw Error('Contrato de acesso indisponível.');
     const c=Array.isArray(res)?res[0]||{}:res||{};
     const {data:previa,error:erroPrevia}=await db.rpc('mrg_p4_elite_previa_adm');
-    if(erroPrevia&&!contratoBool(c,'pagina_4'))throw Error('Prévia administrativa indisponível.');
+    if(erroPrevia&&!contratoBool(c,'pagina_4')){console.warn('[P4] Prévia:',erroPrevia.code,erroPrevia.message);throw Error('Não foi possível validar a prévia administrativa.');}
     return {email,token,contrato:c,previa:previa===true};
   }
   async function entrar(){
@@ -4877,7 +4878,7 @@ function mrgAbrirP4Online(){
       msg('Validando sessão e permissões da P1...');
       const p=await conferir();
       if(!contratoBool(p.contrato,'pagina_1')||!contratoBool(p.contrato,'pagina_3')||(!contratoBool(p.contrato,'pagina_4')&&!p.previa))
-        throw Error('P4 ELITE ApostaBoom temporariamente indisponível.');
+        throw Error('P4 em preparação. Prévia exclusiva do administrador.');
       if(window.MRG_APP_SHELL&&window.MRG_APP_SHELL.supportsApostaBoom!==true)throw Error('P4 ELITE: aplicativo nativo ainda não compatível. Abra a prévia no navegador.');
       identificador=p.email;
       mrgSessionToken=p.token;
@@ -4912,7 +4913,7 @@ function mrgAbrirP4Online(){
         await sessaoTomadaEmOutroDispositivo();return;
       }
       porta.hidden=false;
-      msg(e?.message||'Acesso à P3 indisponível. Retorne à P1.');
+      msg(e?.message||'Acesso à P4 indisponível. Retorne à P3.');
       console.warn('[MRG P3] Controle P1:',e);
     }finally{carregando=false}
   }
@@ -4974,7 +4975,8 @@ function mrgAbrirP4Online(){
       if(erroContrato){console.warn('[P3] Falha temporária no contrato:',erroContrato);return;}
       const contrato=Array.isArray(acesso)?acesso[0]||{}:acesso||{};
       const {data:previa}=await db.rpc('mrg_p4_elite_previa_adm');
-      if(!contratoBool(contrato,'pagina_1')||!contratoBool(contrato,'pagina_3')||(!contratoBool(contrato,'pagina_4')&&previa!==true)){autorizado=false;mrgLogado=false;irP1();return;}
+      if(!contratoBool(contrato,'pagina_1')||!contratoBool(contrato,'pagina_3')){autorizado=false;mrgLogado=false;irP1();return;}
+      if(!contratoBool(contrato,'pagina_4')&&previa!==true){autorizado=false;mrgLogado=false;window.mrgP4VoltarP3();return;}
       MRG_ACESSO=mrgNormalizarContratoAcesso(contrato);
       mrgAplicarPermissoesVisuais();
     }catch(e){console.warn('[P3] Revalidação não concluída:',e);}
