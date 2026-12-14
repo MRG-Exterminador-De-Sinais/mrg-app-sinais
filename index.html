@@ -6255,8 +6255,34 @@ function selecionarFaixaElite(j,now=Date.now()){
     det.innerHTML='<div class="mrg-elite-detalhes-top"><b>1K · CÁLCULO ELITE</b><label class="mrg-elite-opcao"><input type="checkbox" checked> Mostrar no Norte</label></div>'+faixas+estatisticas+'<div class="mrg-elite-historico-titulo"><span>ÚLTIMOS '+lista.length+' DE 20 REGISTROS</span></div>'+regs+'<p class="mrg-elite-aviso">Leitura estatística proprietária. Eventos altos podem não ocorrer dentro da faixa. Não há garantia de resultado.</p>';det.querySelector('input').onchange=e=>{if(!e.target.checked){window.mrgFecharElite();box.classList.add('oculto');visivel(false)}};
     eliteAlerta.read(p,j);eliteAlerta.control(det);if(pcAberto){if(!elitePCMontar(pcScroll))window.mrgFecharElite()}else det.scrollTop=scrollAnterior;
   }
-  async function atualizar(){const host=norte();if(!host||typeof db==='undefined')return;try{const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual_com_estimativas'),db.rpc('mrg_elite_historico_faixas_publico')]);if(a.error||b.error||c.error){eliteAlerta.reset();return}const p=Array.isArray(a.data)?a.data[0]:a.data;if(!p?.possui_acesso){removerElite();return}render(criar(host),p,Array.isArray(b.data)?b.data[0]:b.data,c.data)}catch(_){}}
-  const obs=new MutationObserver(()=>{if(!document.getElementById('mrgEliteNoNorte'))atualizar()});obs.observe(document.documentElement,{childList:true,subtree:true});setTimeout(atualizar,900);setTimeout(atualizar,2800);setInterval(atualizar,60000);
+  let eliteEmCurso=false,eliteProximaTentativa=0,eliteFalhas=0,eliteCache=null,eliteAgendamento=null;
+  async function atualizar(){
+    const host=norte();if(!host||typeof db==='undefined'||eliteEmCurso||Date.now()<eliteProximaTentativa)return;
+    eliteEmCurso=true;
+    try{
+      const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual_com_estimativas'),db.rpc('mrg_elite_historico_faixas_publico')]);
+      if(a.error||b.error||c.error){eliteAlerta.reset();throw new Error('ELITE RPC');}
+      const p=Array.isArray(a.data)?a.data[0]:a.data;
+      eliteFalhas=0;eliteProximaTentativa=Date.now()+60000;
+      if(!p?.possui_acesso){eliteCache=null;removerElite();return;}
+      eliteCache=[p,Array.isArray(b.data)?b.data[0]:b.data,c.data];
+      const atual=norte();if(atual)render(criar(atual),...eliteCache);
+    }catch(_){eliteFalhas++;eliteProximaTentativa=Date.now()+Math.min(60000,5000*Math.pow(2,Math.min(eliteFalhas-1,4)));}
+    finally{eliteEmCurso=false;}
+  }
+  const obs=new MutationObserver(()=>{
+    if(document.getElementById('mrgEliteNoNorte')||eliteAgendamento!==null)return;
+    if(!norte()||typeof db==='undefined')return;
+    if(eliteEmCurso||Date.now()<eliteProximaTentativa)return;
+    eliteAgendamento=setTimeout(()=>{
+      eliteAgendamento=null;
+      const host=norte();if(!host||document.getElementById('mrgEliteNoNorte'))return;
+      if(eliteEmCurso||Date.now()<eliteProximaTentativa)return;
+      atualizar();
+    },250);
+  });
+  obs.observe(document.documentElement,{childList:true,subtree:true});
+  setTimeout(atualizar,900);setTimeout(atualizar,2800);setInterval(atualizar,60000);
 })();
 </script>
 </body>
