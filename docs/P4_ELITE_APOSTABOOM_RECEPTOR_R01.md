@@ -3,8 +3,8 @@ Base P3 oficial: b089b1897e69a4aa029720f1b8fe89563f24fc19. P4 permanece INATIVA:
 
 ## Rotas e proteção
 - P3 1WIN permanece em /index.html, sem alterações.
-- Clone visual P3: /p4-elite.html. Usa os mesmos identificadores internos de layout (P3) isolados em outro documento; rótulo externo P4 ELITE.
-- /p4.html antigo Mercado permanece preservado até a troca coordenada de rotas; não é a nova P4.
+- Clone visual P3: /p4.html (rota oficial existente). Usa os mesmos identificadores internos de layout (P3) isolados em outro documento; rótulo externo P4 ELITE.
+- Antigo Mercado preservado apenas no histórico do GitHub, commit f4c5a85. Não existe rota P4 duplicada.
 - Login, sessão única, perfil e contratos compartilhados; dados e preferências analíticas por plataforma separados. P4 requer simultaneamente pagina_3 e pagina_4 retornadas pelo servidor.
 - O clone exige um shell nativo explicitamente compatível; não há fallback para jogo 1WIN.
 - Publicadores usam credencial de servidor, nunca credencial privada no navegador.
@@ -40,10 +40,10 @@ A RPC mrg_p4_elite_ler_bloco(p_bloco) rejeita acesso enquanto P4 estiver inativa
 ## Contrato nativo a integrar
 PC Electron e Android existentes usam window.MRG_APP_SHELL, abrirPagina(n) e mountAviator(...). 
 - abrirPagina(3): rota original /; gráfico 1WIN; sem mudança no layout nem na sessão.
-- abrirPagina(4): rota /p4-elite.html, somente após permissão do servidor e implementação no shell.
+- abrirPagina(4): rota /p4.html, somente após permissão do servidor e implementação no shell.
 - O novo shell deve anunciar supportsApostaBoom === true SOMENTE após implementar a seleção do gráfico e confirmar URL e origem permitidas.
 - mountAviator({page:'P4',slotId:'p3AviatorSlot',shared:true,source:'APOSTABOOM'}): montar jogo ApostaBoom no slot já existente. O shell deve validar page/source/URL por allowlist, não aceitar URL arbitrária do HTML. Nunca reutilizar o contexto de autenticação do site 1WIN. Alternar mantendo dimensões e comportamento da janela; evitar execução simultânea de jogos desnecessária. Lista online não monta jogo.
 - URL oficial atual ApostaBoom e fontes nativas aprovadas ainda não verificadas. Não apontar para IQ nem 1WIN na P4. Não ativar compatibilidade por suposição.
 
 ## Estado e próximos critérios
-14 receptores criados no Supabase com RLS, gravação service_role, nenhuma leitura anônima ou de associado. A leitura dos blocos usa RPC protegida. Ainda é necessário configurar políticas de leitura P4 para as tabelas, integrar Realtime/retensão e motores privados específicos (padrões/Norte/1K), confirmar contratos do sender, verificar a versão nativa exata de PC/Android, testar integração em isolamento e finalmente trocar a rota e habilitar P4. Nenhum job adicional de coleta ou processamento criado nesta fase.
+14 receptores criados no Supabase com RLS, gravação service_role e leitura restrita à prévia administrativa. Nenhuma leitura anônima ou de associado. A leitura dos blocos usa RPC protegida. Ainda é necessário configurar políticas de leitura P4 para as tabelas, integrar Realtime/retensão e motores privados específicos (padrões/Norte/1K), confirmar contratos do sender, verificar a versão nativa exata de PC/Android, testar integração em isolamento e finalmente habilitar P4. Nenhum job adicional de coleta ou processamento criado nesta fase.
