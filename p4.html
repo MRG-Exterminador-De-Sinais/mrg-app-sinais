@@ -4867,9 +4867,7 @@ function mrgAbrirP4Online(){
     const {data:res,error:erroContrato}=await db.rpc('obter_acesso_mrg');
     if(erroContrato)throw Error('Contrato de acesso indisponível.');
     const c=Array.isArray(res)?res[0]||{}:res||{};
-    const {data:previa,error:erroPrevia}=await db.rpc('mrg_p4_elite_previa_adm');
-    if(erroPrevia&&!contratoBool(c,'pagina_4')){console.warn('[P4] Prévia:',erroPrevia.code,erroPrevia.message);throw Error('Não foi possível validar a prévia administrativa.');}
-    return {email,token,contrato:c,previa:previa===true};
+    return {email,token,contrato:c};
   }
   async function entrar(){
     if(carregando)return;
@@ -4877,9 +4875,9 @@ function mrgAbrirP4Online(){
     try{
       msg('Validando sessão e permissões da P1...');
       const p=await conferir();
-      if(!contratoBool(p.contrato,'pagina_1')||!contratoBool(p.contrato,'pagina_3')||(!contratoBool(p.contrato,'pagina_4')&&!p.previa))
+      if(!contratoBool(p.contrato,'pagina_1')||!contratoBool(p.contrato,'pagina_3')||!contratoBool(p.contrato,'pagina_4'))
         throw Error('P4 em preparação. Prévia exclusiva do administrador.');
-      if(window.MRG_APP_SHELL&&window.MRG_APP_SHELL.supportsApostaBoom!==true)throw Error('P4 ELITE: aplicativo nativo ainda não compatível. Abra a prévia no navegador.');
+      if(window.MRG_APP_SHELL&&window.MRG_APP_SHELL.supportsApostaBoom!==true){const aviso=document.createElement('div');aviso.id='mrgP4NativeAviso';aviso.textContent='Prévia P4 — integração do jogo nativo pendente. Painel sem jogo.';aviso.style.cssText='padding:7px;color:#ffe08a;text-align:center;font-size:12px';if(!document.getElementById(aviso.id))document.getElementById('mrgPagina3')?.prepend(aviso);}
       identificador=p.email;
       mrgSessionToken=p.token;
       // Apenas herda a sessão existente; NÃO chama registrarSessaoAtiva, signIn ou signOut.
@@ -4974,9 +4972,8 @@ function mrgAbrirP4Online(){
       const {data:acesso,error:erroContrato}=await db.rpc('obter_acesso_mrg');
       if(erroContrato){console.warn('[P3] Falha temporária no contrato:',erroContrato);return;}
       const contrato=Array.isArray(acesso)?acesso[0]||{}:acesso||{};
-      const {data:previa}=await db.rpc('mrg_p4_elite_previa_adm');
       if(!contratoBool(contrato,'pagina_1')||!contratoBool(contrato,'pagina_3')){autorizado=false;mrgLogado=false;irP1();return;}
-      if(!contratoBool(contrato,'pagina_4')&&previa!==true){autorizado=false;mrgLogado=false;window.mrgP4VoltarP3();return;}
+      if(!contratoBool(contrato,'pagina_4')){autorizado=false;mrgLogado=false;window.mrgP4VoltarP3();return;}
       MRG_ACESSO=mrgNormalizarContratoAcesso(contrato);
       mrgAplicarPermissoesVisuais();
     }catch(e){console.warn('[P3] Revalidação não concluída:',e);}
@@ -5641,7 +5638,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
 (function androidP3(){
   "use strict";
   const host=window.MRG_APP_SHELL;
-  if(!host||host.platform!=="ANDROID"||host.isNative!==true||host.contractVersion!==4||typeof host.setOverlay!=="function"||typeof host.getMetrics!=="function")return;
+  if(!host||host.supportsApostaBoom!==true||host.platform!=="ANDROID"||host.isNative!==true||host.contractVersion!==4||typeof host.setOverlay!=="function"||typeof host.getMetrics!=="function")return;
   const root=document.documentElement,$=id=>document.getElementById(id),authorized=()=>root.classList.contains("mrg-p3-autorizada");
   const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x};
   const btn=(txt,fn,cls)=>{const x=el("button",cls,txt);x.type="button";x.addEventListener("click",fn);return x};
