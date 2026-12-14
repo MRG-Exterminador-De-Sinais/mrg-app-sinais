@@ -2176,10 +2176,10 @@ function mrgP3RepeticaoIncorporar(a=[]){
 function mrgP3RepeticaoHtml(){
  const ranking=mrgP3RepeticaoRanking(P3_MINUTOS_REPETICAO_DADOS,Date.now());
  const cards=Array.from({length:15},(_,i)=>{
-  const r=ranking[i],min=r?String(r.minuto).padStart(2,'0'):'—',q=r?(r.qtd>=10?'10+':String(r.qtd)+'×'):'—';
+  const r=ranking[i],min=r?String(r.minuto).padStart(2,'0'):'—',q=r?String(r.qtd)+'×':'—';
   return '<div '+(r?'title="'+r.qtd+' ocorrências reais nas últimas 24h" aria-label="Minuto '+min+': '+r.qtd+' ocorrências"':'aria-label="Sem registro"')+' style="min-width:0;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:3px;box-sizing:border-box;border:1px solid #71334f;background:#291522;border-radius:clamp(6px,2vw,12px)"><strong style="display:block;color:#ff78b5;font-size:clamp(13px,4vw,23px);line-height:1.05">'+min+'</strong><small style="display:block;color:#ef9dc1;font-size:clamp(9px,2.6vw,13px);line-height:1.05">'+q+'</small></div>';
  }).join('');
- return '<section style="grid-column:1/-1;min-width:0;margin-top:12px;border-top:1px solid #513043;padding-top:10px"><b style="display:block;color:#ff83bc;font-size:12px;margin-bottom:6px">MINUTOS DE REPETIÇÃO (VELAS ROSAS)</b><div style="font-size:10px;color:#bcbcbc;margin-bottom:8px">Últimas 24h móveis · 15 minutos completos · 10+ = dez ou mais ocorrências · contagem histórica, não previsão.</div><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px">'+cards+'</div></section>';
+ return '<section style="grid-column:1/-1;min-width:0;margin-top:12px;border-top:1px solid #513043;padding-top:10px"><b style="display:block;color:#ff83bc;font-size:12px;margin-bottom:6px">MINUTOS DE REPETIÇÃO (VELAS ROSAS)</b><div style="font-size:10px;color:#bcbcbc;margin-bottom:8px">Últimas 24h móveis · 15 minutos completos · contagem real, sem limite · histórico, não previsão.</div><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px">'+cards+'</div></section>';
 }
 function mrgP3IncorporarRosasMinuto(a=[]){
   mrgP3RepeticaoIncorporar(a);
