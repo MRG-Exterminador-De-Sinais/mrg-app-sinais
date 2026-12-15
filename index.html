@@ -1280,6 +1280,29 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
 }
 }
 </style>
+<style id="mrg-p3-vela-detalhe-css">
+#p3HistoricoGrid .mrg-vela-card[data-mrg-vela-index]{cursor:pointer}
+#p3HistoricoGrid .mrg-vela-card[data-mrg-vela-index]:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#mrgP3VelaDetalhe{position:fixed;inset:0;margin:auto!important;width:min(92vw,440px);max-width:calc(100vw - 20px);max-height:85vh;overflow:auto;box-sizing:border-box;padding:16px;border:1px solid #727984;border-radius:14px;background:#101318;color:#fff;font:14px/1.35 Arial,sans-serif;box-shadow:0 12px 40px #000a;z-index:1000005}
+#mrgP3VelaDetalhe:not([open]){display:none!important}
+#mrgP3VelaDetalhe::backdrop{background:rgba(0,0,0,.72)}
+#mrgP3VelaDetalhe *{box-sizing:border-box;text-shadow:none}
+#mrgP3VelaDetalhe .mrg-vd-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:17px}
+#mrgP3VelaDetalhe .mrg-vd-head strong{font-size:14px;color:#9bed91}
+#mrgP3VelaDetalhe .mrg-vd-close{flex:none;width:auto!important;min-width:32px;min-height:32px;margin:0!important;padding:5px 10px!important;border:1px solid #656d76;border-radius:7px;background:#242a32;color:#fff;font-size:18px;cursor:pointer}
+#mrgP3VelaDetalhe .mrg-vd-body{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);align-items:center;gap:14px}
+#mrgP3VelaDetalhe .mrg-vd-card{position:relative;overflow:visible;border-radius:12px;min-height:122px;padding:14px 7px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
+#mrgP3VelaDetalhe .mrg-vd-mult{font-size:clamp(18px,5vw,30px);font-weight:900;overflow-wrap:anywhere}
+#mrgP3VelaDetalhe .mrg-vd-time{font-size:13px;font-weight:700}
+#mrgP3VelaDetalhe .mrg-vd-round{font-size:11px;overflow-wrap:anywhere;max-width:100%}
+#mrgP3VelaDetalhe .mrg-vd-badge{position:absolute;top:-11px;right:-8px;min-width:25px;height:25px;padding:0 5px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:#fff;color:#101010;font:bold 13px/1 Arial,sans-serif}
+#mrgP3VelaDetalhe .mrg-vd-badge.rosa{background:#b90064;color:#ffdf51}
+#mrgP3VelaDetalhe .mrg-vd-badge[hidden]{display:none!important}
+#mrgP3VelaDetalhe dl{display:grid;gap:7px;margin:0;min-width:0}
+#mrgP3VelaDetalhe dt{font-size:10px;color:#c3c9d2;font-weight:700}
+#mrgP3VelaDetalhe dd{margin:1px 0 0;color:#fff;font-size:13px;font-weight:700;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#mrgP3VelaDetalhe .mrg-vd-note{font-size:11px;color:#bfc7d0;margin:14px 0 0;line-height:1.35}
+</style>
 <style id="mrg-p3-contador-casas">
 /* P3: contador sobre a borda, sem disputar a linha do horário. */
 #p3HistoricoGrid,html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgP3OnlineFlow #p3HistoricoGrid{box-sizing:border-box;row-gap:7px!important;column-gap:7px!important;padding:6px 6px 0 1px!important}
@@ -2304,7 +2327,26 @@ if(typeof ResizeObserver==='function'){
 }
 let MRG_P3_HIST_ULTIMA_CHAVE="";
 let MRG_P3_HIST_ULTIMA_CARGA=0;
-function mrgP3RenderHistorico(){const g=document.getElementById("p3HistoricoGrid");const meta=document.getElementById("p3HistoricoMeta");if(!g)return;const dados=MRG_P3_HIST_DADOS.filter(mrgP3PassaFiltro),casas=mrgP3CasasMapa();if(meta)meta.textContent=`${dados.length} velas carregadas`;const acoes=document.querySelector(".p3-history-actions");if(acoes)acoes.style.display=MRG_P3_HIST_FILTRO==="TODAS"?"":"none";g.innerHTML=dados.length?dados.map(v=>{const mult=Number(v.multiplicador)||0;let hora=String(v.hora||"").slice(-8);if(!hora&&v.data_hora)try{hora=new Date(v.data_hora).toLocaleTimeString("pt-BR",{hour12:false})}catch(e){};const selo=mrgP3CasasSelo(v,casas);return `<div class="mrg-vela-card ${mrgCorVela(mult)}${selo?" mrg-casas-card":""}"><div class="mrg-vela-mult">${mrgP3MultExato(v.multiplicador)}</div><div class="mrg-vela-hora">${hora||"--:--:--"}</div>${mrgP3RoundSomenteNumeros(v)}${selo?`<i class="mrg-casas-selo${selo==="★"?" rosa":""}" title="${mrgP3CasasTitulo(selo)}">${selo}</i>`:""}</div>`}).join(""):'<div class="empty">Sem velas para este filtro.</div>';mrgP3AgendarFonteGrade()}
+function mrgP3FecharVelaDetalhe(){const d=document.getElementById("mrgP3VelaDetalhe");if(d?.open)d.close()}
+function mrgP3AbrirVelaDetalhe(v,selo,hora){
+ const mult=mrgP3MultExato(v.multiplicador),round=mrgNumeroRodada(v)||"Indisponível",rosa=selo==="★";
+ let d=document.getElementById("mrgP3VelaDetalhe");
+ if(!d){
+  d=document.createElement("dialog");d.id="mrgP3VelaDetalhe";d.setAttribute("aria-labelledby","mrgP3VelaDetalheTitulo");
+  d.innerHTML='<div class="mrg-vd-head"><strong id="mrgP3VelaDetalheTitulo">MRG · RESUMO DA VELA</strong><button type="button" class="mrg-vd-close" aria-label="Fechar resumo">×</button></div><div class="mrg-vd-body"><div class="mrg-vd-card"><b class="mrg-vd-mult"></b><span class="mrg-vd-time"></span><span class="mrg-vd-round"></span><span class="mrg-vd-badge"></span></div><dl><div><dt>Casas desde a última rosa</dt><dd data-vd="casas"></dd></div><div><dt>Multiplicador da vela</dt><dd data-vd="mult"></dd></div><div><dt>Horário da vela</dt><dd data-vd="hora"></dd></div><div><dt>Round / ID da rodada</dt><dd data-vd="round"></dd></div></dl></div><p class="mrg-vd-note"></p>';
+  d.querySelector(".mrg-vd-close").addEventListener("click",mrgP3FecharVelaDetalhe);
+  d.addEventListener("click",e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)mrgP3FecharVelaDetalhe()});
+  document.body.append(d);
+ }
+ const set=(sel,val)=>{d.querySelector(sel).textContent=val};
+ d.querySelector(".mrg-vd-card").className="mrg-vd-card "+mrgCorVela(v.multiplicador);
+ const badge=d.querySelector(".mrg-vd-badge");badge.textContent=selo;badge.hidden=!selo;badge.classList.toggle("rosa",rosa);
+ set(".mrg-vd-mult",mult);set(".mrg-vd-time",hora);set(".mrg-vd-round",round);
+ set('[data-vd="casas"]',rosa?"0 · reinício":selo||"Indisponível");set('[data-vd="mult"]',mult);set('[data-vd="hora"]',hora);set('[data-vd="round"]',round);
+ set(".mrg-vd-note",rosa?"A estrela identifica uma rosa de 10x ou mais e o reinício da contagem.":selo?"O número na bolinha representa as rodadas consecutivas sem rosa até esta vela, inclusive.":"A sequência não pôde ser confirmada pelos dados já carregados.");
+ if(!d.open)d.showModal();
+}
+function mrgP3RenderHistorico(){const g=document.getElementById("p3HistoricoGrid");const meta=document.getElementById("p3HistoricoMeta");if(!g)return;const dados=MRG_P3_HIST_DADOS.filter(mrgP3PassaFiltro),casas=mrgP3CasasMapa();if(meta)meta.textContent=`${dados.length} velas carregadas`;const acoes=document.querySelector(".p3-history-actions");if(acoes)acoes.style.display=MRG_P3_HIST_FILTRO==="TODAS"?"":"none";g.innerHTML=dados.length?dados.map((v,idx)=>{const mult=Number(v.multiplicador)||0;let hora=String(v.hora||"").slice(-8);if(!hora&&v.data_hora)try{hora=new Date(v.data_hora).toLocaleTimeString("pt-BR",{hour12:false})}catch(e){};const selo=mrgP3CasasSelo(v,casas);return `<div class="mrg-vela-card ${mrgCorVela(mult)}${selo?" mrg-casas-card":""}" data-mrg-vela-index="${idx}" role="button" tabindex="0" aria-label="Ver resumo da vela"><div class="mrg-vela-mult">${mrgP3MultExato(v.multiplicador)}</div><div class="mrg-vela-hora">${hora||"--:--:--"}</div>${mrgP3RoundSomenteNumeros(v)}${selo?`<i class="mrg-casas-selo${selo==="★"?" rosa":""}" title="${mrgP3CasasTitulo(selo)}">${selo}</i>`:""}</div>`}).join(""):'<div class="empty">Sem velas para este filtro.</div>';const abrir=ev=>{const card=ev.target.closest?.('[data-mrg-vela-index]');if(!card||!g.contains(card))return;const v=dados[Number(card.dataset.mrgVelaIndex)];if(v)mrgP3AbrirVelaDetalhe(v,mrgP3CasasSelo(v,casas),card.querySelector('.mrg-vela-hora')?.textContent||'--:--:--')};g.onclick=abrir;g.onkeydown=ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.closest?.('[data-mrg-vela-index]')){ev.preventDefault();abrir(ev)}};mrgP3AgendarFonteGrade()}
 function mrgP3AplicarFiltroHistorico(consulta,filtro){if(filtro==="AZUL"||filtro==="ROXO"||filtro==="ROSA")return consulta.eq("cor",filtro);if(filtro==="10-50")return consulta.gte("multiplicador",10).lt("multiplicador",50);if(filtro==="50-100")return consulta.gte("multiplicador",50).lt("multiplicador",100);if(filtro==="100-200")return consulta.gte("multiplicador",100).lt("multiplicador",200);if(filtro==="200+")return consulta.gte("multiplicador",200);return consulta}
 
 async function mrgP3CarregarHistorico24h(){if(!mrgLogado)return;const filtro=MRG_P3_HIST_FILTRO||"TODAS";const limite=filtro==="TODAS"?MRG_P3_HIST_LIMITE:100;const chave=filtro+"|"+limite;const agora=Date.now();if(filtro!=="TODAS"&&MRG_P3_HIST_ULTIMA_CHAVE===chave&&agora-MRG_P3_HIST_ULTIMA_CARGA<10000){mrgP3RenderHistorico();return}try{let consulta=db.from("mrg_analista_velas_24h").select("*").order("data_hora",{ascending:false}).limit(limite);consulta=mrgP3AplicarFiltroHistorico(consulta,filtro);const{data,error}=await consulta;if(error)throw error;MRG_P3_HIST_DADOS=Array.isArray(data)?data:[];MRG_P3_HIST_ULTIMA_CHAVE=chave;MRG_P3_HIST_ULTIMA_CARGA=agora;mrgP3RenderHistorico();if(filtro==="TODAS")try{Promise.resolve(mrgP3EspelhoGarantirMemoria(MRG_P3_HIST_DADOS)).catch(e=>console.warn('[MRG] Espelho local:',e))}catch(e){console.warn('[MRG] Espelho local:',e)}}catch(e){const g=document.getElementById("p3HistoricoGrid");if(g)g.innerHTML='<div class="empty">Histórico 24h temporariamente indisponível.</div>'}}
@@ -6012,6 +6054,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     if(open!==openSent){openSent=open;host.setOverlay(open)}
   }
   function closeDialog(){
+    mrgP3FecharVelaDetalhe();
     if(moved&&placeholder){placeholder.replaceWith(moved);moved=null;placeholder=null}
     dialog.hidden=true;delete body.dataset.mrgPadroes;delete body.dataset.padroesKey;body.replaceChildren();mode="";infoIds=[];overlay();
   }
