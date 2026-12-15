@@ -1280,6 +1280,18 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
 }
 }
 </style>
+<style id="mrg-p3-contador-casas">
+/* Somente cartões existentes da P3; não altera dimensões do painel ou iframe. */
+#p3HistoricoGrid .mrg-casas-card{position:relative}
+#p3HistoricoGrid .mrg-casas-card .mrg-vela-mult{align-self:flex-start!important;margin-left:2px!important}
+#p3HistoricoGrid .mrg-casas-selo{position:absolute!important;top:2px;right:2px;display:flex;align-items:center;justify-content:center;min-width:11px;height:11px;padding:0 2px;box-sizing:border-box;border-radius:8px;background:#39404c!important;color:#fff!important;font:800 7px/1 Arial,sans-serif!important;letter-spacing:0!important;text-shadow:none!important;white-space:nowrap;pointer-events:none}
+#p3HistoricoGrid .mrg-casas-selo.rosa{background:#b90064!important;color:#ffdf51!important;font-size:9px!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle-foot{display:flex;align-items:center;justify-content:center;gap:1px;width:100%;min-width:0;line-height:1;white-space:nowrap}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle-foot>span{min-width:0;font-size:clamp(5px,1.45vw,7px)!important;letter-spacing:-.25px;flex:0 1 auto;line-height:1!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle-foot>.mrg-casas-selo{display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:7px;height:8px;padding:0 1px;border-radius:5px;background:#303742;color:#fff;font:800 6px/1 Arial,sans-serif;text-shadow:none;letter-spacing:0}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle-foot>.mrg-casas-selo.rosa{background:#b90064;color:#ffdf51;font-size:7px}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle-foot>.mrg-casas-selo[hidden]{display:none!important}
+</style>
 </head>
 <body>
 <div id="mrgP3PortaP1" role="status" aria-live="polite"><b>MRG · P3 PRO</b><span id="mrgP3PortaTexto">Validando sessão e permissões da P1...</span><button type="button" onclick="location.assign('/p1.html')">Voltar para P1</button></div>
@@ -1792,7 +1804,7 @@ async function mrgP3EspelhoGarantirMemoria(dadosAtuais){
         if(error)throw error;
         mrgP3EspelhoAtualizar(Array.isArray(data)?data:dadosAtuais);
       }catch(e){mrgP3EspelhoAtualizar(dadosAtuais);}
-      finally{MRG_ESPELHO_MEMORIA_PRONTA=true;mrgP3EspelhoSalvarMemoria();}
+      finally{MRG_ESPELHO_MEMORIA_PRONTA=true;mrgP3EspelhoSalvarMemoria();mrgP3RenderHistorico();}
     })();
   }
   return MRG_ESPELHO_SEMENTE_PROMESSA;
@@ -2189,6 +2201,35 @@ function mrgP3AusenciaRosasExibir(){
  el.closest('.mrg-ausencia-rosas-cell')?.classList.toggle('mrg-espelho-referencia',ativo);
 }
 function mrgP3PassaFiltro(v){const f=MRG_P3_HIST_FILTRO;const n=Number(v?.multiplicador)||0;if(f==="TODAS")return true;if(["AZUL","ROXO","ROSA"].includes(f))return mrgP2CorRegistro(v)===f;if(f==="10-50")return n>=10&&n<50;if(f==="50-100")return n>=50&&n<100;if(f==="100-200")return n>=100&&n<200;if(f==="200+")return n>=200;return true}
+function mrgP3CasasContar(registros){
+ const mapa=new Map(),saida=new Map();
+ for(const r of registros){if(Number.isSafeInteger(r.round)&&r.round>0&&Number.isFinite(r.mult)&&r.mult>=1)mapa.set(r.round,r.mult)}
+ let anterior=null,contagem=null;
+ for(const [rodada,mult] of [...mapa].sort((a,b)=>a[0]-b[0])){
+  if(anterior===null||rodada!==anterior+1)contagem=null;
+  if(mult>=10)contagem=0;else if(contagem!==null)contagem++;
+  if(contagem!==null)saida.set(rodada,contagem);
+  anterior=rodada;
+ }
+ return saida;
+}
+let MRG_P3_CASAS_CACHE=null;
+function mrgP3CasasRodada(v){
+ const r=String(mrgNumeroRodada(v)).match(/(\d+)$/);return r&&Number.isSafeInteger(Number(r[1]))?Number(r[1]):null;
+}
+function mrgP3CasasValor(v){return Number(String(v?.multiplicador??'').trim().replace(/x$/i,'').replace(',','.'))}
+function mrgP3CasasMapa(){
+ const memoria=MRG_ESPELHO_REGISTROS,visiveis=MRG_P3_HIST_DADOS;
+ if(MRG_P3_CASAS_CACHE?.memoria===memoria&&MRG_P3_CASAS_CACHE.visiveis===visiveis)return MRG_P3_CASAS_CACHE.mapa;
+ const dados=visiveis.map(v=>({round:mrgP3CasasRodada(v),mult:mrgP3CasasValor(v)}));
+ const mapa=mrgP3CasasContar([...memoria,...dados]);
+ MRG_P3_CASAS_CACHE={memoria,visiveis,mapa};return mapa;
+}
+function mrgP3CasasSelo(v,mapa){
+ if(mrgP3CasasValor(v)>=10)return '★';
+ const n=mapa.get(mrgP3CasasRodada(v));return Number.isInteger(n)&&n>0?String(n):'';
+}
+function mrgP3CasasTitulo(selo){return selo==='★'?'Rosa de 10x ou mais · contador reiniciado':selo?selo+' casas consecutivas sem rosa':''}
 function mrgP3RoundSomenteNumeros(v){
   const original=mrgNumeroRodada(v);
   const numeros=String(original||"").replace(/\D/g,"");
@@ -2210,7 +2251,8 @@ function mrgP3AjustarFonteGrade(){
     if(grade.dataset.mrgColunas==='6')tamanho+=3;
     else if(grade.dataset.mrgColunas==='10')tamanho-=1;
     else if(grade.dataset.mrgColunas==='12')tamanho-=2;
-    const largura=Math.max(8,card.clientWidth-4);
+    const selo=card.querySelector('.mrg-casas-selo');const reserva=selo?Math.ceil(selo.getBoundingClientRect().width)+3:0;
+    const largura=Math.max(8,card.clientWidth-4-reserva);
     texto.style.setProperty('font-size',tamanho+'px','important');
     while(tamanho>4 && texto.getBoundingClientRect().width>largura){
       tamanho-=0.5;
@@ -2257,7 +2299,7 @@ if(typeof ResizeObserver==='function'){
 }
 let MRG_P3_HIST_ULTIMA_CHAVE="";
 let MRG_P3_HIST_ULTIMA_CARGA=0;
-function mrgP3RenderHistorico(){const g=document.getElementById("p3HistoricoGrid");const meta=document.getElementById("p3HistoricoMeta");if(!g)return;const dados=MRG_P3_HIST_DADOS.filter(mrgP3PassaFiltro);if(meta)meta.textContent=`${dados.length} velas carregadas`;const acoes=document.querySelector(".p3-history-actions");if(acoes)acoes.style.display=MRG_P3_HIST_FILTRO==="TODAS"?"":"none";g.innerHTML=dados.length?dados.map(v=>{const mult=Number(v.multiplicador)||0;let hora=String(v.hora||"").slice(-8);if(!hora&&v.data_hora)try{hora=new Date(v.data_hora).toLocaleTimeString("pt-BR",{hour12:false})}catch(e){};return `<div class="mrg-vela-card ${mrgCorVela(mult)}"><div class="mrg-vela-mult">${mrgP3MultExato(v.multiplicador)}</div><div class="mrg-vela-hora">${hora||"--:--:--"}</div>${mrgP3RoundSomenteNumeros(v)}</div>`}).join(""):'<div class="empty">Sem velas para este filtro.</div>';mrgP3AgendarFonteGrade()}
+function mrgP3RenderHistorico(){const g=document.getElementById("p3HistoricoGrid");const meta=document.getElementById("p3HistoricoMeta");if(!g)return;const dados=MRG_P3_HIST_DADOS.filter(mrgP3PassaFiltro),casas=mrgP3CasasMapa();if(meta)meta.textContent=`${dados.length} velas carregadas`;const acoes=document.querySelector(".p3-history-actions");if(acoes)acoes.style.display=MRG_P3_HIST_FILTRO==="TODAS"?"":"none";g.innerHTML=dados.length?dados.map(v=>{const mult=Number(v.multiplicador)||0;let hora=String(v.hora||"").slice(-8);if(!hora&&v.data_hora)try{hora=new Date(v.data_hora).toLocaleTimeString("pt-BR",{hour12:false})}catch(e){};const selo=mrgP3CasasSelo(v,casas);return `<div class="mrg-vela-card ${mrgCorVela(mult)}${selo?" mrg-casas-card":""}"><div class="mrg-vela-mult">${mrgP3MultExato(v.multiplicador)}</div><div class="mrg-vela-hora">${hora||"--:--:--"}</div>${mrgP3RoundSomenteNumeros(v)}${selo?`<i class="mrg-casas-selo${selo==="★"?" rosa":""}" title="${mrgP3CasasTitulo(selo)}">${selo}</i>`:""}</div>`}).join(""):'<div class="empty">Sem velas para este filtro.</div>';mrgP3AgendarFonteGrade()}
 function mrgP3AplicarFiltroHistorico(consulta,filtro){if(filtro==="AZUL"||filtro==="ROXO"||filtro==="ROSA")return consulta.eq("cor",filtro);if(filtro==="10-50")return consulta.gte("multiplicador",10).lt("multiplicador",50);if(filtro==="50-100")return consulta.gte("multiplicador",50).lt("multiplicador",100);if(filtro==="100-200")return consulta.gte("multiplicador",100).lt("multiplicador",200);if(filtro==="200+")return consulta.gte("multiplicador",200);return consulta}
 
 async function mrgP3CarregarHistorico24h(){if(!mrgLogado)return;const filtro=MRG_P3_HIST_FILTRO||"TODAS";const limite=filtro==="TODAS"?MRG_P3_HIST_LIMITE:100;const chave=filtro+"|"+limite;const agora=Date.now();if(filtro!=="TODAS"&&MRG_P3_HIST_ULTIMA_CHAVE===chave&&agora-MRG_P3_HIST_ULTIMA_CARGA<10000){mrgP3RenderHistorico();return}try{let consulta=db.from("mrg_analista_velas_24h").select("*").order("data_hora",{ascending:false}).limit(limite);consulta=mrgP3AplicarFiltroHistorico(consulta,filtro);const{data,error}=await consulta;if(error)throw error;MRG_P3_HIST_DADOS=Array.isArray(data)?data:[];MRG_P3_HIST_ULTIMA_CHAVE=chave;MRG_P3_HIST_ULTIMA_CARGA=agora;mrgP3RenderHistorico();if(filtro==="TODAS")try{Promise.resolve(mrgP3EspelhoGarantirMemoria(MRG_P3_HIST_DADOS)).catch(e=>console.warn('[MRG] Espelho local:',e))}catch(e){console.warn('[MRG] Espelho local:',e)}}catch(e){const g=document.getElementById("p3HistoricoGrid");if(g)g.innerHTML='<div class="empty">Histórico 24h temporariamente indisponível.</div>'}}
@@ -5950,7 +5992,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   candles.onclick=()=>{if(Date.now()>blockTapUntil)openHistory()};
   signals.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();signals.click()}});
   candles.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openHistory()}});
-  const cells=Array.from({length:40},()=>{const x=el("div","a5-candle"),m=el("b"),h=el("span"),r=el("small");x.append(m,h,r);candles.append(x);return{x,m,h,r}});
+  const cells=Array.from({length:40},()=>{const x=el("div","a5-candle"),m=el("b"),h=el("span"),r=el("small"),foot=el("div","a5-candle-foot"),s=el("i","mrg-casas-selo");s.hidden=true;foot.append(h,s);x.append(m,foot,r);candles.append(x);return{x,m,h,r,s}});
   const compactMain=el("div","a5-main");
   const frame=el("div","a5-analyst-frame");
   const watermark=el("div","a5-watermark");watermark.setAttribute("aria-hidden","true");const art=window.MRG_P3_IMAGEM_OFICIAL||$("mrgPagina3")?.querySelector(".mrg-identidade-arte img")?.getAttribute("src");if(art){const img=el("img");img.src=art;img.alt="";watermark.append(img)}frame.append(watermark);
@@ -6032,7 +6074,8 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
     set(rosasCount,count);minuto.hidden=!prefs.minuto;const mins=$("mrgMinutoBomMini")?.querySelectorAll(".mrg-minuto-bom-caixas b")||[];const digits=Array.from(mins).slice(0,3).map(x=>{const t=(x.querySelector(".mrg-minuto-bom-num")?.textContent||x.textContent).trim();return /^\d$/.test(t)?t:"—"});while(digits.length<3)digits.push("—");set(minuto,"MIN. BOM  "+digits.join("   "));shortcuts.hidden=!prefs.projecoes&&!prefs.rosas&&!prefs.minuto;projecoes.hidden=!prefs.projecoes;
     const m=$("mrgManutencaoP3");maint.hidden=!m?.textContent.trim()||getComputedStyle(m).display==="none";set(maint,m?.textContent.trim()||"");
     const data=typeof MRG_P3_HIST_DADOS!=="undefined"&&Array.isArray(MRG_P3_HIST_DADOS)?MRG_P3_HIST_DADOS.slice(0,40):[];
-    cells.forEach((c,i)=>{const v=data[i];if(!v){c.x.className="a5-candle";set(c.m,"—");set(c.h,"");set(c.r,"");return}const n=Number(String(v.multiplicador).replace(",",".")),color=n>=10?"rosa":n>=2?"roxa":"azul";c.x.className="a5-candle "+color+" "+mrgCorVela(v.multiplicador);set(c.m,typeof mrgP3MultExato==="function"?mrgP3MultExato(v.multiplicador):String(v.multiplicador)+"x");let h=String(v.hora||"").slice(-8);if(!h&&v.data_hora){const d=new Date(v.data_hora);if(Number.isFinite(d.getTime()))h=d.toLocaleTimeString("pt-BR",{hour12:false,timeZone:"America/Sao_Paulo"})}set(c.h,h||"—");set(c.r,typeof mrgNumeroRodada==="function"?String(mrgNumeroRodada(v)||"").replace(/\D/g,""):"")});
+    const casas=mrgP3CasasMapa();
+    cells.forEach((c,i)=>{const v=data[i];if(!v){c.x.className="a5-candle";set(c.m,"—");set(c.h,"");set(c.r,"");set(c.s,"");c.s.hidden=true;c.s.title="";return}const n=Number(String(v.multiplicador).replace(",",".")),color=n>=10?"rosa":n>=2?"roxa":"azul";c.x.className="a5-candle "+color+" "+mrgCorVela(v.multiplicador);set(c.m,typeof mrgP3MultExato==="function"?mrgP3MultExato(v.multiplicador):String(v.multiplicador)+"x");let h=String(v.hora||"").slice(-8);if(!h&&v.data_hora){const d=new Date(v.data_hora);if(Number.isFinite(d.getTime()))h=d.toLocaleTimeString("pt-BR",{hour12:false,timeZone:"America/Sao_Paulo"})}set(c.h,h||"—");set(c.r,typeof mrgNumeroRodada==="function"?String(mrgNumeroRodada(v)||"").replace(/\D/g,""):"");const selo=mrgP3CasasSelo(v,casas);set(c.s,selo);c.s.hidden=!selo;c.s.classList.toggle("rosa",selo==="★");c.s.title=mrgP3CasasTitulo(selo)});
     if(mode==="padroes"&&!dialog.hidden)mrgP3PadroesRender(body);
     if(mode==="info"&&dialog.hidden===false&&infoIds.length){const k=infoIds.map(id=>$(id)?.textContent||"").join("|");if(body.dataset.infoKey!==k){body.dataset.infoKey=k;const pos=body.scrollTop;renderInfo();body.scrollTop=pos}}
     overlay();
