@@ -1280,6 +1280,30 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
 }
 }
 </style>
+<style id="mrg-p3-mapa-formacoes-css">
+.mrg-padroes-grade .mrg-forma-mapa{min-width:0;width:100%;box-sizing:border-box;padding:8px 6px;border:1px solid #46515d;border-radius:9px;background:#101318;color:#fff}
+.mrg-forma-mapa .mrg-fm-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
+.mrg-forma-mapa .mrg-fm-top b{font-size:12px;color:#a2f29e}
+.mrg-forma-mapa .mrg-fm-top button{font-size:10px!important;min-height:26px!important;padding:4px 7px!important;width:auto!important;margin:0!important;flex:none!important}
+.mrg-forma-mapa .mrg-fm-info{display:block;font:10px/1.4 Arial,sans-serif;color:#d0d6de;margin:5px 0;overflow-wrap:anywhere}
+.mrg-forma-mapa .mrg-fm-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 1px;box-sizing:border-box}
+.mrg-forma-mapa .mrg-fm-grid{display:grid;grid-template-columns:repeat(17,minmax(18px,1fr));gap:3px 1px;min-width:322px;max-width:100%;font-variant-numeric:tabular-nums}
+.mrg-forma-mapa .mrg-fm-cell{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px}
+.mrg-forma-mapa .mrg-fm-tile{position:relative;display:flex;justify-content:center;align-items:center;aspect-ratio:1.12;min-height:15px;width:100%;box-sizing:border-box;border:1px solid #ffffff28;border-radius:4px;color:#fff;font:bold clamp(7px,1.95vw,10px)/1 Arial,sans-serif;text-shadow:none!important}
+.mrg-forma-mapa .mrg-fm-tile.azul{background:#067caa}
+.mrg-forma-mapa .mrg-fm-tile.roxa{background:#6631cf}
+.mrg-forma-mapa .mrg-fm-tile.rosa{background:#d0007e;color:#ffdf51;font-size:clamp(10px,2.6vw,15px)}
+.mrg-forma-mapa .mrg-fm-tile.vazio{background:#1a2028;border-color:#2a3038;color:transparent}
+.mrg-forma-mapa .mrg-fm-tile.marcada{box-shadow:inset 0 0 0 1px var(--fm-marca);border-color:var(--fm-marca)}
+.mrg-forma-mapa .mrg-fm-tile.ponta{outline:2px solid var(--fm-marca);outline-offset:-1px;border-radius:50%;z-index:1}
+.mrg-forma-mapa .mrg-fm-hora{display:block;color:#c4cbd5;font:600 clamp(5px,1.42vw,8px)/1 Arial,sans-serif;letter-spacing:-.25px;white-space:nowrap;text-shadow:none!important}
+.mrg-forma-mapa .mrg-fm-grupo{margin-top:6px;padding:5px 6px;border-left:3px solid var(--fm-marca);background:#1a2029;border-radius:3px;overflow-wrap:anywhere}
+.mrg-forma-mapa .mrg-fm-grupo b{display:block;font-size:11px;color:#fff}
+.mrg-forma-mapa .mrg-fm-grupo small{display:block;font-size:10px;color:#d0d6de;margin-top:3px;line-height:1.35}
+.mrg-forma-mapa .mrg-fm-altas{display:grid;gap:4px;margin-top:8px}
+.mrg-forma-mapa .mrg-fm-alta{font:11px/1.35 Arial,sans-serif;padding:4px;border-top:1px solid #333f4a;color:#dbe2ea}
+.mrg-forma-mapa .mrg-fm-alta b{color:#ffdf66}
+</style>
 <style id="mrg-p3-vela-detalhe-css">
 #p3HistoricoGrid .mrg-vela-card[data-mrg-vela-index]{cursor:pointer}
 #p3HistoricoGrid .mrg-vela-card[data-mrg-vela-index]:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -2134,11 +2158,80 @@ function mrgP3PadraoEscolher(p){
  MRG_PADROES_AUTO=false;MRG_PADRAO_ROSA_ATUAL=String(p);try{localStorage.setItem(MRG_PADROES_ESCOLHA,MRG_PADRAO_ROSA_ATUAL);localStorage.setItem('mrg.p3.padroes.auto.v1','0')}catch(e){}
  mrgP3Possivel10Exibir();
 }
+// Mapa descritivo da amostra real; sem requisições ou inferência de probabilidade.
+function mrgP3MapaFormacoesDados(registros,limite){
+ const rows=Array.isArray(registros)?registros.filter(r=>Number.isSafeInteger(r.round)&&Number.isFinite(r.ms)&&Number.isFinite(r.mult)&&r.mult>=1).slice().sort((a,b)=>a.round-b.round):[];
+ const janela=rows.slice(-limite),casas=new Map(),intervalos=[];let last=null,prev=null,n=null;
+ for(const r of rows){
+  if(prev&&(r.round!==prev.round+1||r.ms<prev.ms)){last=null;n=null}
+  if(r.mult>=10){
+   if(last&&r.round>last.round&&r.ms>=last.ms)intervalos.push({a:last,b:r,casas:r.round-last.round-1,ms:r.ms-last.ms,min:Math.round((r.ms-last.ms)/60000)});
+   last=r;n=0;
+  }else if(n!==null)n++;
+  casas.set(r.round,n);prev=r;
+ }
+ const lo=janela[0]?.round??Infinity,hi=janela.at(-1)?.round??-Infinity;
+ const vis=intervalos.filter(x=>x.a.round>=lo&&x.b.round<=hi),map=new Map();
+ const add=(k,t,x)=>{if(!map.has(k))map.set(k,{k,t,items:[]});map.get(k).items.push(x)};
+ for(const x of vis){
+  if(x.min>=1)add('m'+x.min,'Tempo semelhante',x);
+  add('c'+x.casas,'Mesma quantidade de casas',x);
+  if(x.min>=1)add('a'+x.min+'|'+x.casas,'Tempo e casas semelhantes',x);
+ }
+ const grupos=[...map.values()].filter(g=>g.items.length>=2&&(g.k[0]!=='m'||new Set(g.items.map(x=>x.casas)).size>=2))
+ .sort((a,b)=>b.items.at(-1).b.round-a.items.at(-1).b.round||Number(b.k[0]==='a')-Number(a.k[0]==='a')||b.items.length-a.items.length);
+ const escolhidos=[],usados=new Set();
+ for(const g of grupos){
+  const items=g.items.filter(x=>!usados.has(x.a.round+'|'+x.b.round));if(items.length<2)continue;
+  escolhidos.push({...g,items:items.slice(-3)});for(const x of items.slice(-3))usados.add(x.a.round+'|'+x.b.round);if(escolhidos.length===3)break;
+ }
+ const altas=[20,50,100].map(alvo=>{const hits=rows.filter(r=>mrgP3AltasFaixa(r.mult)===alvo);return {alvo,n:hits.length,ultima:hits.at(-1)||null,anterior:hits.at(-2)||null}});
+ return {janela,casas,grupos:escolhidos,altas,total:rows.length,intervalos:vis.length};
+}
+function mrgP3MapaFormacoesRender(host){
+ const limite=Number(host.dataset.mrgMapaLimite)||170,src=MRG_ESPELHO_REGISTROS;
+ const data=mrgP3MapaFormacoesDados(src,limite),box=document.createElement('section');box.className='mrg-forma-mapa';
+ const node=(tag,cls,t)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(t!==undefined)x.textContent=t;return x};
+ const fmt=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false});
+ const full=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+ const dur=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s'};
+ const top=node('div','mrg-fm-top'),btn=node('button','',limite<680?'Mostrar mais':'Mostrar menos');btn.type='button';
+ btn.hidden=data.total<=170;btn.onclick=e=>{e.stopPropagation();host.dataset.mrgMapaLimite=String(limite<680?Math.min(680,limite+170):170);delete host.dataset.padroesKey;mrgP3PadroesRender(host)};
+ top.append(node('b','','MAPA DE FORMAÇÕES · 17 COLUNAS'),btn);box.append(top);
+ box.append(node('small','mrg-fm-info',data.janela.length?data.janela.length+' de '+data.total+' rodadas locais · '+fmt.format(data.janela[0].ms)+'–'+fmt.format(data.janela.at(-1).ms)+' · recentes acima, leitura da esquerda para a direita.':'Aguardando histórico local.'));
+ box.append(node('small','mrg-fm-info','Azul/Roxa: casas desde a última rosa. ★: rosa ≥10x. Contornos: intervalos repetidos já observados.'));
+ const colors=['#79f68c','#65d7ff','#ffcb6e'],marks=new Map();
+ data.grupos.forEach((g,i)=>g.items.forEach(x=>{for(let r=x.a.round;r<=x.b.round;r++){const ponta=r===x.a.round||r===x.b.round;const ant=marks.get(r);if(!ant||ponta&&!ant.ponta)marks.set(r,{cor:colors[i],ponta})}}));
+ const scroll=node('div','mrg-fm-scroll'),grid=node('div','mrg-fm-grid');
+ const linhas=new Map();for(const r of data.janela){const row=Math.floor((r.round-1)/17),col=((r.round-1)%17+17)%17;if(!linhas.has(row))linhas.set(row,Array(17).fill(null));linhas.get(row)[col]=r}
+ for(const line of [...linhas.entries()].sort((a,b)=>b[0]-a[0]).map(x=>x[1])){
+  for(const r of line){
+   const cell=node('div','mrg-fm-cell'),count=r?data.casas.get(r.round):null;
+   const tile=node('span','mrg-fm-tile '+(!r?'vazio':r.mult>=10?'rosa':r.mult>=2?'roxa':'azul'),!r?'':r.mult>=10?'★':count===null?'—':String(count));
+   if(r){tile.title=r.mult.toFixed(2)+'x · '+full.format(r.ms)+' · Round '+r.round+' · '+(r.mult>=10?'Rosa':count===null?'Contagem indisponível':count+' casas');const m=marks.get(r.round);if(m){tile.style.setProperty('--fm-marca',m.cor);tile.classList.add('marcada');if(m.ponta)tile.classList.add('ponta')}}
+   cell.append(tile,node('span','mrg-fm-hora',r?fmt.format(r.ms):' '));grid.append(cell);
+  }
+ }
+ scroll.append(grid);box.append(scroll);
+ if(!data.grupos.length)box.append(node('small','mrg-fm-info','Sem repetição de intervalos completos nesta parte da amostra.'));
+ data.grupos.forEach((g,i)=>{
+  const p=node('div','mrg-fm-grupo');p.style.setProperty('--fm-marca',colors[i]);
+  p.append(node('b','',g.t+' · '+g.items.length+' intervalos marcados'));
+  for(const x of g.items)p.append(node('small','',full.format(x.a.ms)+' → '+full.format(x.b.ms)+' · '+x.casas+' casas sem rosa · '+dur(x.ms)));
+  box.append(p);
+ });
+ const altas=node('div','mrg-fm-altas');altas.append(node('b','','VELAS ALTAS REGISTRADAS NA AMOSTRA'));
+ for(const a of data.altas){const line=node('div','mrg-fm-alta');line.append(node('b','',mrgP3AltasRotulo(a.alvo)+' · '+a.n+' velas'));
+ if(a.ultima)line.append(document.createTextNode(' · última '+a.ultima.mult.toFixed(2)+'x às '+full.format(a.ultima.ms)+(a.anterior?' · intervalo anterior '+dur(a.ultima.ms-a.anterior.ms):'')));altas.append(line)}
+ box.append(altas,node('small','mrg-fm-info','Repetições passadas não demonstram aumento de chance na próxima rodada. Intervalos arredondados ao minuto apenas para agrupamento.'));
+ return box;
+}
+
 function mrgP3PadroesRender(host){
  if(!host||!host.isConnected)return;
  const dados=mrgP3PadroesDados().map(x=>mrgP3PadraoResumo(x.id));
  const fila=mrgP3AutoFila(),tab=host.dataset.mrgPadroesTab==='altas'?'altas':'10x',altas=tab==='altas'?mrgP3AltasMemoria():null;
- const key=JSON.stringify([MRG_PADRAO_ROSA_ATUAL,MRG_PADROES_AUTO,dados,fila,tab,altas,!!MRG_PADROES_RESUMO]);
+ const key=JSON.stringify([MRG_PADRAO_ROSA_ATUAL,MRG_PADROES_AUTO,dados,fila,tab,altas,!!MRG_PADROES_RESUMO,tab==="altas"?[MRG_ESPELHO_REGISTROS.length,MRG_ESPELHO_REGISTROS.at(-1)?.round,host.dataset.mrgMapaLimite]:null]);
  if(host.dataset.padroesKey===key)return;host.dataset.padroesKey=key;
  const root=document.createElement('div');root.className='mrg-padroes-grade';
 
@@ -2158,6 +2251,7 @@ function mrgP3PadroesRender(host){
    const st=document.createElement('small');st.textContent=o?o.tipo+' · '+fmt(o.inicio)+'–'+fmt(o.fim)+' · '+(!altas.fresco||o.aguardando?'Aguardando conferência':'Janela experimental fixa'):a.ultimo?'Última janela '+fmt(a.ultimo.centro)+' · '+a.ultimo.resultado:'Sem formação elegível.';
    line.append(nome,hora,st);root.append(line);
   }
+  root.append(mrgP3MapaFormacoesRender(host));
   const detalhes=document.createElement('details');detalhes.open=host.dataset.mrgAltasDetalhes==='1';detalhes.addEventListener('toggle',()=>{if(detalhes.isConnected)host.dataset.mrgAltasDetalhes=detalhes.open?'1':'0'});const sum=document.createElement('summary');sum.textContent='Ver estudos e cobertura';sum.style.cssText='font-size:11px;color:#aab5c2;cursor:pointer;padding:6px 0';detalhes.append(sum);
   const add=t=>{const x=document.createElement('small');x.style.cssText='display:block;padding:3px 0;color:#cbd5e1;font-size:10px';x.textContent=t;detalhes.append(x)};
   add('Amostra local contínua: '+altas.base.n+' rodadas'+(altas.base.n?' · '+fmt(altas.base.inicio)+'–'+fmt(altas.base.fim):'')+'. Deslocamentos 16/17/18/34: hipótese de grade de 17 colunas.');
