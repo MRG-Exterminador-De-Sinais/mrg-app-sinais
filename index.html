@@ -1915,14 +1915,38 @@ function mrgP3AutoEscolher(){
  MRG_PADROES_AUTO=true;try{localStorage.setItem('mrg.p3.padroes.auto.v1','1')}catch(e){}
  mrgP3Possivel10Exibir();
 }
-function mrgP3AltasMemoria(){
- const agora=Date.now();
- const registros=(Array.isArray(MRG_ESPELHO_REGISTROS)?MRG_ESPELHO_REGISTROS:[]).filter(r=>Number.isFinite(r.ms)&&Number.isFinite(r.mult)&&r.ms>=agora-86400000&&r.ms<=agora).slice().sort((a,b)=>a.ms-b.ms);
+function mrgP3AltasEstudo(registros,agora,ate){
+ const fim=Math.min(agora,ate),inicio=agora-86400000;
+ const dados=registros.filter(r=>Number.isFinite(r.ms)&&Number.isFinite(r.mult)&&r.ms>=inicio&&r.ms<=fim).slice().sort((a,b)=>a.ms-b.ms);
  return [20,50,100].map(alvo=>{
-  const eventos=registros.filter(r=>r.mult>=alvo);
-  const ult=eventos.slice(-4),intervalos=ult.slice(1).map((r,i)=>Math.round((r.ms-ult[i].ms)/6000)/10);
-  return {alvo,total:eventos.length,intervalos};
+  const eventos=dados.filter(r=>r.mult>=alvo).map(r=>r.ms),ult=eventos.slice(-4);
+  const intervalos=ult.slice(1).map((t,i)=>Math.round((t-ult[i])/6000)/10);
+  const regras=[15,20,30,40,50].map(d=>{
+   const resultados=[];
+   for(const t of eventos){
+    const a=t+(d-2)*60000,b=t+(d+2)*60000;if(b>fim)break;
+    resultados.push(eventos.some(x=>x>=a&&x<=b));
+   }
+   const recentes=resultados.slice(-10);
+   return {d,n:resultados.length,k:resultados.filter(Boolean).length,recentes};
+  });
+  return {alvo,total:eventos.length,intervalos,regras};
  });
+}
+let MRG_ALTAS_CACHE=null;
+function mrgP3AltasMemoria(){
+ const agora=Date.now(),minuto=Math.floor(agora/60000);
+ const fonte=P3_MINUTOS_REPETICAO_DADOS;
+ const pronto=P3_MINUTOS_REPETICAO_PRONTO,leitura=P3_MINUTOS_REPETICAO_LEITURA;
+ if(MRG_ALTAS_CACHE?.fonte===fonte&&MRG_ALTAS_CACHE.minuto===minuto&&MRG_ALTAS_CACHE.pronto===pronto&&MRG_ALTAS_CACHE.leitura===leitura)return MRG_ALTAS_CACHE.resultado;
+ const registros=[],seen=new Set();
+ for(const v of fonte){
+  const t=mrgP3RepeticaoTs(v),mult=Number(v?.multiplicador),id=String(v?.id??'');
+  if(!t||!Number.isFinite(mult)||mult<10)continue;
+  const key=id||t.ms+'|'+mult;if(seen.has(key))continue;seen.add(key);registros.push({ms:t.ms,mult});
+ }
+ const resultado={pronto,fresco:pronto&&agora-leitura<90000,grupos:mrgP3AltasEstudo(registros,agora,leitura||agora)};
+ MRG_ALTAS_CACHE={fonte,minuto,pronto,leitura,resultado};return resultado;
 }
 function mrgP3PadraoEscolher(p){
  if(!mrgP3PadroesDados().some(x=>x.id===String(p)))return;
@@ -1943,12 +1967,13 @@ function mrgP3PadroesRender(host){
  }
  root.append(tabs);
  if(tab==='altas'){
-  const aviso=document.createElement('small');aviso.className='mrg-padroes-legenda';aviso.textContent='Observações da memória local já carregada (até 24h, amostra parcial). Motores preditivos ainda não validados.';root.append(aviso);
-  for(const a of altas){
+  const aviso=document.createElement('small');aviso.className='mrg-padroes-legenda';aviso.textContent=(altas.fresco?'Histórico de rosas das últimas 24h · fonte compartilhada com Minuto Bom.':altas.pronto?'Histórico de rosas · atualização não confirmada.':'Carregando histórico de rosas · amostra ainda parcial.')+' Estudo retrospectivo de janelas ±2 min; sem sinal preditivo validado.';root.append(aviso);
+  for(const a of altas.grupos){
    const line=document.createElement('div');line.className='mrg-padroes-item';
    const nome=document.createElement('b');nome.textContent=a.alvo+'x+';
    const cont=document.createElement('span');cont.textContent=a.total+' ocorr.';
    const st=document.createElement('small');st.textContent='Últimos intervalos reais (min): '+(a.intervalos.length?a.intervalos.map(n=>n.toLocaleString('pt-BR')).join(' · '):'amostra insuficiente');line.append(nome,cont,st);root.append(line);
+   for(const r of a.regras){const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 2px;border-bottom:1px solid #37444c;min-width:0';const rot=document.createElement('span');rot.style.cssText='flex:1 1 60px;font-size:10px';rot.textContent='Ciclo '+r.d+' min · '+r.k+'/'+r.n+' no histórico';row.append(rot);const blocos=document.createElement('span');blocos.style.cssText='display:flex;gap:2px;flex-wrap:wrap';for(const ok of r.recentes){const q=document.createElement('b');q.style.cssText='font-size:10px;padding:2px 3px;border-radius:3px;color:#fff;background:'+(ok?'#17643c':'#8b2935');q.textContent=ok?'A':'E';blocos.append(q)}row.append(blocos);root.append(row)}
   }
   const pos=host.scrollTop;host.replaceChildren(root);host.scrollTop=pos;return;
  }
@@ -2202,7 +2227,7 @@ function mrgP3RenderMinutoBom(){
 async function mrgP3CarregarMinutosFavoraveis(){
   if(P3_MINUTO_BOM_CARREGANDO)return;P3_MINUTO_BOM_CARREGANDO=true;
   try{
-    P3_ROSAS_AMOSTRA_MINUTO=[];P3_HISTORICO_ROSAS_MINUTO=[];P3_ULTIMO_ID_ROSA=0;
+    P3_ROSAS_AMOSTRA_MINUTO=[];P3_HISTORICO_ROSAS_MINUTO=[];P3_ULTIMO_ID_ROSA=0;P3_MINUTOS_REPETICAO_PRONTO=false;P3_MINUTOS_REPETICAO_LEITURA=0;
     const corte=new Date(Math.floor((Date.now()-86400000-10800000)/3600000)*3600000).toISOString();
     let ini=0;
     while(true){
@@ -2210,6 +2235,7 @@ async function mrgP3CarregarMinutosFavoraveis(){
       if(error)throw error;const lote=Array.isArray(data)?data:[];if(!lote.length)break;mrgP3IncorporarRosasMinuto(lote);
       if(lote.length<1000)break;ini+=lote.length;
     }
+    P3_MINUTOS_REPETICAO_PRONTO=true;P3_MINUTOS_REPETICAO_LEITURA=Date.now();
   }catch(e){console.warn("[MRG] Minuto bom:",e);mrgP3RenderMinutoBom()}
   finally{P3_MINUTO_BOM_CARREGANDO=false}
 }
@@ -2217,7 +2243,7 @@ async function mrgP3ReconciliarMinutoBom(){
   if(!mrgLogado||MRG_PAGINA_ATUAL!==3||P3_MINUTO_BOM_CARREGANDO)return;
   if(!P3_ULTIMO_ID_ROSA){await mrgP3CarregarMinutosFavoraveis();return}
   P3_MINUTO_BOM_CARREGANDO=true;
-  try{const{data,error}=await db.from("rosas_detalhes_app").select("id,hora_inicio,horario_vela,multiplicador,criado_em").gt("id",P3_ULTIMO_ID_ROSA).gte("multiplicador",10).order("id",{ascending:true}).limit(30);if(error)throw error;if(Array.isArray(data)&&data.length)mrgP3IncorporarRosasMinuto(data);else if(!document.getElementById("mrgModalMinutoBom")?.classList.contains("escondido")||document.querySelector(".mrg-norte-pc-ranking:not([hidden])"))mrgP3RenderMinutoBom()}
+  try{const{data,error}=await db.from("rosas_detalhes_app").select("id,hora_inicio,horario_vela,multiplicador,criado_em").gt("id",P3_ULTIMO_ID_ROSA).gte("multiplicador",10).order("id",{ascending:true}).limit(30);if(error)throw error;if(Array.isArray(data)&&data.length<30)P3_MINUTOS_REPETICAO_LEITURA=Date.now();if(Array.isArray(data)&&data.length)mrgP3IncorporarRosasMinuto(data);else if(!document.getElementById("mrgModalMinutoBom")?.classList.contains("escondido")||document.querySelector(".mrg-norte-pc-ranking:not([hidden])"))mrgP3RenderMinutoBom()}
   catch(e){console.warn("[MRG] Atualização minuto bom:",e)}
   finally{P3_MINUTO_BOM_CARREGANDO=false}
 }
@@ -2275,6 +2301,7 @@ const P3_QTD_ROSAS_RANKING=10;
 let P3_ROSAS_AMOSTRA_MINUTO=[];
 let P3_HISTORICO_ROSAS_MINUTO=[];
 let P3_MINUTOS_REPETICAO_DADOS=[];
+let P3_MINUTOS_REPETICAO_PRONTO=false,P3_MINUTOS_REPETICAO_LEITURA=0;
 let P3_ULTIMO_ID_ROSA=0;
 let P3_MINUTO_BOM_CARREGANDO=false;
 
