@@ -1928,9 +1928,16 @@ function mrgP3AltasEstudo(registros,agora,ate){
     resultados.push(eventos.some(x=>x>=a&&x<=b));
    }
    const recentes=resultados.slice(-10);
-   return {d,n:resultados.length,k:resultados.filter(Boolean).length,recentes};
+   return {d,n:resultados.length,k:resultados.filter(Boolean).length,recentes,centro:eventos.length?eventos[eventos.length-1]+d*60000:null};
   });
   return {alvo,total:eventos.length,intervalos,regras};
+ });
+}
+function mrgP3AltasSelecionar(grupos,agora,fresco){
+ return grupos.map(a=>{
+  const elegiveis=fresco?a.regras.filter(r=>r.recentes.length===10&&r.recentes.filter(Boolean).length>=6&&r.recentes.slice(-3).every(Boolean)&&Number.isFinite(r.centro)&&r.centro+120000>agora):[];
+  const candidatos=elegiveis.map(r=>({d:r.d,centro:r.centro,inicio:r.centro-120000,fim:r.centro+120000,k:r.recentes.filter(Boolean).length,prioridade:agora>=r.centro-180000})).sort((x,y)=>x.centro-y.centro||y.k-x.k||x.d-y.d);
+  return {...a,observacao:candidatos[0]||null};
  });
 }
 let MRG_ALTAS_CACHE=null;
@@ -1945,7 +1952,8 @@ function mrgP3AltasMemoria(){
   if(!t||!Number.isFinite(mult)||mult<10)continue;
   const key=id||t.ms+'|'+mult;if(seen.has(key))continue;seen.add(key);registros.push({ms:t.ms,mult});
  }
- const resultado={pronto,fresco:pronto&&agora-leitura<90000,grupos:mrgP3AltasEstudo(registros,agora,leitura||agora)};
+ const fresco=pronto&&agora-leitura<90000;
+ const resultado={pronto,fresco,grupos:mrgP3AltasSelecionar(mrgP3AltasEstudo(registros,agora,leitura||agora),agora,fresco)};
  MRG_ALTAS_CACHE={fonte,minuto,pronto,leitura,resultado};return resultado;
 }
 function mrgP3PadraoEscolher(p){
@@ -1967,14 +1975,23 @@ function mrgP3PadroesRender(host){
  }
  root.append(tabs);
  if(tab==='altas'){
-  const aviso=document.createElement('small');aviso.className='mrg-padroes-legenda';aviso.textContent=(altas.fresco?'Histórico de rosas das últimas 24h · fonte compartilhada com Minuto Bom.':altas.pronto?'Histórico de rosas · atualização não confirmada.':'Carregando histórico de rosas · amostra ainda parcial.')+' Estudo retrospectivo de janelas ±2 min; sem sinal preditivo validado.';root.append(aviso);
-  for(const a of altas.grupos){
-   const line=document.createElement('div');line.className='mrg-padroes-item';
-   const nome=document.createElement('b');nome.textContent=a.alvo+'x+';
-   const cont=document.createElement('span');cont.textContent=a.total+' ocorr.';
-   const st=document.createElement('small');st.textContent='Últimos intervalos reais (min): '+(a.intervalos.length?a.intervalos.map(n=>n.toLocaleString('pt-BR')).join(' · '):'amostra insuficiente');line.append(nome,cont,st);root.append(line);
-   for(const r of a.regras){const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 2px;border-bottom:1px solid #37444c;min-width:0';const rot=document.createElement('span');rot.style.cssText='flex:1 1 60px;font-size:10px';rot.textContent='Ciclo '+r.d+' min · '+r.k+'/'+r.n+' no histórico';row.append(rot);const blocos=document.createElement('span');blocos.style.cssText='display:flex;gap:2px;flex-wrap:wrap';for(const ok of r.recentes){const q=document.createElement('b');q.style.cssText='font-size:10px;padding:2px 3px;border-radius:3px;color:#fff;background:'+(ok?'#17643c':'#8b2935');q.textContent=ok?'A':'E';blocos.append(q)}row.append(blocos);root.append(row)}
+  const aviso=document.createElement('small');aviso.className='mrg-padroes-legenda';aviso.textContent=altas.fresco?'Horários experimentais de acompanhamento · Brasília. Coincidências históricas não são probabilidades de pagamento.':altas.pronto?'Atualização não confirmada · horários suspensos.':'Carregando histórico de rosas.';root.append(aviso);
+  const fmt=t=>new Date(t).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false});
+  const ordem=altas.grupos.slice().sort((a,b)=>(a.observacao?.centro??Infinity)-(b.observacao?.centro??Infinity)||a.alvo-b.alvo);
+  for(const a of ordem){
+   const o=a.observacao,line=document.createElement('div');line.className='mrg-padroes-item';line.style.cssText='grid-template-columns:minmax(0,1fr) auto!important;gap:5px!important;'+(o?.prioridade?'border-color:#ffdf66!important;':'');
+   const nome=document.createElement('b');nome.textContent=(o?'Possível ':'')+a.alvo+'x+';
+   const hora=document.createElement('strong');hora.style.color=o?'#ffdf66':'#b9c5cb';hora.textContent=o?fmt(o.centro):'Observando';
+   const st=document.createElement('small');st.textContent=o?(o.prioridade?'Janela em destaque · ':'Janela experimental · ')+fmt(o.inicio)+'–'+fmt(o.fim):'Sem hipótese ativa pelos critérios atuais.';
+   line.append(nome,hora,st);root.append(line);
   }
+  const nota=document.createElement('small');nota.className='mrg-padroes-legenda';nota.textContent='Seleção experimental: 6/10 ou mais e 3 últimas conferências positivas. Destaque nos 3 minutos anteriores. Sem validação preditiva.';root.append(nota);
+  const detalhes=document.createElement('details');detalhes.open=host.dataset.mrgAltasDetalhes==='1';detalhes.addEventListener('toggle',()=>{if(detalhes.isConnected)host.dataset.mrgAltasDetalhes=detalhes.open?'1':'0'});const sum=document.createElement('summary');sum.textContent='Ver histórico dos cálculos';sum.style.cssText='font-size:11px;color:#aab5c2;cursor:pointer;padding:6px 0';detalhes.append(sum);
+  for(const a of altas.grupos){
+   const titulo=document.createElement('b');titulo.textContent=a.alvo+'x+ · '+a.total+' ocorr.';titulo.style.cssText='display:block;color:#ffdf66;margin:7px 0';detalhes.append(titulo);
+   for(const r of a.regras){const row=document.createElement('small');row.style.cssText='display:block;font-size:10px;padding:3px 0;color:#cbd5e1';row.textContent='Ciclo '+r.d+' min · '+r.k+'/'+r.n+' histórico · últimas '+r.recentes.length+': '+r.recentes.filter(Boolean).length+' coincidências';detalhes.append(row)}
+  }
+  root.append(detalhes);
   const pos=host.scrollTop;host.replaceChildren(root);host.scrollTop=pos;return;
  }
  const auto=document.createElement('button');auto.type='button';auto.className='mrg-padroes-item'+(MRG_PADROES_AUTO?' selecionado':'');auto.setAttribute('aria-pressed',String(MRG_PADROES_AUTO));auto.textContent=(MRG_PADROES_AUTO?'● ':'○ ')+'Automático · ordem dos horários';auto.onclick=e=>{e.stopPropagation();mrgP3AutoEscolher();mrgP3PadroesRender(host)};root.append(auto);
