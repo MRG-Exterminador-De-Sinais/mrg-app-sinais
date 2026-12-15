@@ -1281,16 +1281,22 @@ html.mrg-p3-portal:not(.mrg-p3-host-aviator) #mrgPagina3 .mrg-norte-gatilho-mobi
 }
 </style>
 <style id="mrg-p3-contador-casas">
-/* Somente cartões existentes da P3; não altera dimensões do painel ou iframe. */
-#p3HistoricoGrid .mrg-casas-card{position:relative}
-#p3HistoricoGrid .mrg-casas-card .mrg-vela-mult{align-self:flex-start!important;margin-left:2px!important}
-#p3HistoricoGrid .mrg-casas-selo{position:absolute!important;top:2px;right:2px;display:flex;align-items:center;justify-content:center;min-width:11px;height:11px;padding:0 2px;box-sizing:border-box;border-radius:8px;background:#39404c!important;color:#fff!important;font:800 7px/1 Arial,sans-serif!important;letter-spacing:0!important;text-shadow:none!important;white-space:nowrap;pointer-events:none}
-#p3HistoricoGrid .mrg-casas-selo.rosa{background:#b90064!important;color:#ffdf51!important;font-size:9px!important}
-html.mrg-a5-p3 #mrgA5Panel .a5-candle-foot{display:flex;align-items:center;justify-content:center;gap:1px;width:100%;min-width:0;line-height:1;white-space:nowrap}
-html.mrg-a5-p3 #mrgA5Panel .a5-candle-foot>span{min-width:0;font-size:clamp(5px,1.45vw,7px)!important;letter-spacing:-.25px;flex:0 1 auto;line-height:1!important}
-html.mrg-a5-p3 #mrgA5Panel .a5-candle-foot>.mrg-casas-selo{display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:7px;height:8px;padding:0 1px;border-radius:5px;background:#303742;color:#fff;font:800 6px/1 Arial,sans-serif;text-shadow:none;letter-spacing:0}
-html.mrg-a5-p3 #mrgA5Panel .a5-candle-foot>.mrg-casas-selo.rosa{background:#b90064;color:#ffdf51;font-size:7px}
-html.mrg-a5-p3 #mrgA5Panel .a5-candle-foot>.mrg-casas-selo[hidden]{display:none!important}
+/* P3: contador sobre a borda, sem disputar a linha do horário. */
+#p3HistoricoGrid{row-gap:6px!important;padding-top:5px!important}
+#p3HistoricoGrid .mrg-casas-card,html.mrg-a5-p3 #mrgA5Dialog #p3HistoricoGrid .mrg-casas-card{position:relative;overflow:visible!important}
+#p3HistoricoGrid .mrg-casas-card .mrg-vela-mult{align-self:flex-start!important;margin-left:2px!important;margin-top:2px!important}
+#p3HistoricoGrid .mrg-casas-card .mrg-casas-selo,#mrgPagina3 #p3HistoricoGrid .mrg-casas-card .mrg-casas-selo{position:absolute!important;z-index:2;top:-4px;right:-1px;display:flex;align-items:center;justify-content:center;min-width:12px;height:12px;padding:0 2px;box-sizing:border-box;border-radius:8px;background:#3d4551!important;color:#fff!important;font:800 8px/1 Arial,sans-serif!important;font-style:normal!important;font-variant-numeric:tabular-nums;letter-spacing:0!important;text-shadow:none!important;-webkit-text-stroke:0!important;white-space:nowrap;pointer-events:none}
+#p3HistoricoGrid .mrg-casas-card .mrg-casas-selo.rosa,#mrgPagina3 #p3HistoricoGrid .mrg-casas-card .mrg-casas-selo.rosa{background:#b90064!important;color:#ffdf51!important;font-size:9px!important}
+/* A5: altura total do painel nativo e iframe mantidas; apenas a faixa interna ganha 4px. */
+html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-candles{box-sizing:border-box;flex:0 0 26px!important;height:26px!important;min-height:26px!important;max-height:26px!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;grid-auto-rows:22px!important;gap:4px 3px!important;padding:4px 1px 0!important;scroll-padding-top:4px}
+html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-candle{position:relative;overflow:visible!important;box-sizing:border-box;padding:3px 1px 0!important;justify-content:center}
+html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-candle b{align-self:flex-start;max-width:100%;margin-left:1px;line-height:1!important;font-size:clamp(7px,2.25vw,9px)!important;text-shadow:none!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-candle-foot{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;line-height:1;white-space:nowrap}
+html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-candle-foot>span{min-width:0;font-size:clamp(6px,1.9vw,7.5px)!important;letter-spacing:0;line-height:1!important;text-shadow:none!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-candle>.mrg-casas-selo{position:absolute!important;z-index:2;top:-4px;right:-1px;display:flex;align-items:center;justify-content:center;min-width:10px;height:10px;padding:0 2px;box-sizing:border-box;border-radius:7px;background:#3d4551!important;color:#fff!important;font:800 7px/1 Arial,sans-serif!important;font-style:normal!important;font-variant-numeric:tabular-nums;text-shadow:none!important;-webkit-text-stroke:0!important;letter-spacing:0;white-space:nowrap;pointer-events:none}
+html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-candle>.mrg-casas-selo.rosa{background:#b90064!important;color:#ffdf51!important;font-size:8px!important}
+html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-candle>.mrg-casas-selo[hidden]{display:none!important}
+@media(min-width:480px){html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-candles{grid-template-columns:repeat(10,minmax(0,1fr))!important}}
 </style>
 </head>
 <body>
@@ -5992,7 +5998,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   candles.onclick=()=>{if(Date.now()>blockTapUntil)openHistory()};
   signals.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();signals.click()}});
   candles.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openHistory()}});
-  const cells=Array.from({length:40},()=>{const x=el("div","a5-candle"),m=el("b"),h=el("span"),r=el("small"),foot=el("div","a5-candle-foot"),s=el("i","mrg-casas-selo");s.hidden=true;foot.append(h,s);x.append(m,foot,r);candles.append(x);return{x,m,h,r,s}});
+  const cells=Array.from({length:40},()=>{const x=el("div","a5-candle"),m=el("b"),h=el("span"),r=el("small"),foot=el("div","a5-candle-foot"),s=el("i","mrg-casas-selo");s.hidden=true;foot.append(h);x.append(m,foot,r,s);candles.append(x);return{x,m,h,r,s}});
   const compactMain=el("div","a5-main");
   const frame=el("div","a5-analyst-frame");
   const watermark=el("div","a5-watermark");watermark.setAttribute("aria-hidden","true");const art=window.MRG_P3_IMAGEM_OFICIAL||$("mrgPagina3")?.querySelector(".mrg-identidade-arte img")?.getAttribute("src");if(art){const img=el("img");img.src=art;img.alt="";watermark.append(img)}frame.append(watermark);
