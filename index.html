@@ -1915,11 +1915,64 @@ function mrgP3AutoEscolher(){
  MRG_PADROES_AUTO=true;try{localStorage.setItem('mrg.p3.padroes.auto.v1','1')}catch(e){}
  mrgP3Possivel10Exibir();
 }
+function mrgP3AltasFaixa(mult){return mult>=100?100:mult>=50?50:mult>=20?20:0}
+function mrgP3AltasRotulo(alvo){return alvo===20?'20–49,99x':alvo===50?'50–99,99x':'100x+'}
+function mrgP3AltasRegimes(dados,ate,alvo){
+ const rosas=dados.filter(r=>r.mult>=10);
+ const eventos=dados.filter(r=>mrgP3AltasFaixa(r.mult)===alvo).map(r=>r.ms);
+ const familias=[{nome:'Intervalo inicial de 2 min',origem:[2],ciclos:[2,4,6,8]},{nome:'Intervalo inicial de 3/4 min',origem:[3,4],ciclos:[3,4,5,7,10]}];
+ return familias.map(f=>({nome:f.nome,testes:f.ciclos.map(d=>{
+  let n=0,k=0;
+  for(let i=1;i<rosas.length;i++){
+   const atual=Math.floor(rosas[i].ms/60000),anterior=Math.floor(rosas[i-1].ms/60000);
+   if(!f.origem.includes(atual-anterior))continue;
+   const inicio=(atual+d)*60000,fim=inicio+60000;
+   if(fim>ate)continue;
+   n++;if(eventos.some(t=>t>=inicio&&t<fim))k++;
+  }
+  return {d,n,k};
+ })}));
+}
+function mrgP3AltasGeometria(registros,agora){
+ const dados=registros.filter(r=>Number.isSafeInteger(r.round)&&Number.isFinite(r.mult)&&Number.isFinite(r.ms)&&r.ms>=agora-86400000&&r.ms<=agora).slice().sort((a,b)=>a.round-b.round);
+ const mapa=new Map(dados.map(r=>[r.round,r]));
+ const formas=[{nome:'Casadas horizontais',offset:[0,1],vazios:[]},{nome:'Intercaladas horizontais',offset:[0,2],vazios:[1]},{nome:'Duplas verticais (17)',offset:[0,17],vazios:[]},{nome:'Intercaladas verticais (34)',offset:[0,34],vazios:[17]},{nome:'Diagonais (16)',offset:[0,16,32],vazios:[]},{nome:'Diagonais (18)',offset:[0,18,36],vazios:[]}];
+ const grupos=[20,50,100].map(alvo=>({alvo,formas:[]}));
+ let pares=[];
+ for(const f of formas){
+  const cont={20:0,50:0,100:0};let n=0;
+  for(const r of dados){
+   const rr=f.offset.map(d=>mapa.get(r.round+d)),vv=f.vazios.map(d=>mapa.get(r.round+d));
+   if(rr.some(x=>!x)||vv.some(x=>!x))continue;
+   n++;
+   if(!rr.every(x=>x.mult>=10)||!vv.every(x=>x.mult<10))continue;
+   const alvo=mrgP3AltasFaixa(Math.max(...rr.map(x=>x.mult)));
+   if(alvo)cont[alvo]++;
+   if(f.offset.length===2&&f.offset[1]===1)pares.push({round:r.round,ms:rr[1].ms,alvo});
+  }
+  for(const g of grupos)g.formas.push({nome:f.nome,n,k:cont[g.alvo]});
+ }
+ const rep={total:pares.length,c15:0,c20:0,c30:0,t3020:0,t2010:0,ausencia90:0,d4:0,d5:0};
+ let prevGap=null;
+ for(let i=1;i<pares.length;i++){
+  const p=pares[i],a=pares[i-1],gap=(p.ms-a.ms)/60000,desloc=((p.round-a.round)%17+17)%17;
+  if(gap>=13&&gap<=17)rep.c15++;
+  if(gap>=18&&gap<=22)rep.c20++;
+  if(gap>=28&&gap<=32)rep.c30++;
+  if(prevGap!==null&&prevGap>=28&&prevGap<=32&&gap>=18&&gap<=22)rep.t3020++;
+  if(prevGap!==null&&prevGap>=18&&prevGap<=22&&gap>=8&&gap<=12)rep.t2010++;
+  if(gap>=90)rep.ausencia90++;
+  if(desloc===4||desloc===13)rep.d4++;
+  if(desloc===5||desloc===12)rep.d5++;
+  prevGap=gap;
+ }
+ return {base:dados.length,grupos,rep};
+}
 function mrgP3AltasEstudo(registros,agora,ate){
  const fim=Math.min(agora,ate),inicio=agora-86400000;
  const dados=registros.filter(r=>Number.isFinite(r.ms)&&Number.isFinite(r.mult)&&r.ms>=inicio&&r.ms<=fim).slice().sort((a,b)=>a.ms-b.ms);
  return [20,50,100].map(alvo=>{
-  const eventos=dados.filter(r=>r.mult>=alvo).map(r=>r.ms),ult=eventos.slice(-4);
+  const eventos=dados.filter(r=>mrgP3AltasFaixa(r.mult)===alvo).map(r=>r.ms),ult=eventos.slice(-4);
   const intervalos=ult.slice(1).map((t,i)=>Math.round((t-ult[i])/6000)/10);
   const regras=[15,20,30,40,50].map(d=>{
    const resultados=[];
@@ -1930,7 +1983,10 @@ function mrgP3AltasEstudo(registros,agora,ate){
    const recentes=resultados.slice(-10);
    return {d,n:resultados.length,k:resultados.filter(Boolean).length,recentes,centro:eventos.length?eventos[eventos.length-1]+d*60000:null};
   });
-  return {alvo,total:eventos.length,intervalos,regras,referencia:eventos.at(-1)||0};
+  const regime=mrgP3AltasRegimes(dados,fim,alvo);
+  let finalN=0,finalK=0;
+  for(let i=2;i<eventos.length;i++){finalN++;if(Math.floor(eventos[i]/60000)%10===Math.floor(eventos[i-2]/60000)%10)finalK++}
+  return {alvo,total:eventos.length,intervalos,regras,regime,finalN,finalK,referencia:eventos.at(-1)||0};
  });
 }
 function mrgP3AltasCiclo(grupos,registros,estado,agora,leitura,fresco){
@@ -1941,7 +1997,7 @@ function mrgP3AltasCiclo(grupos,registros,estado,agora,leitura,fresco){
    const p=s.pendente;
    if(agora-p.fim>=86400000||p.inicio<agora-86400000){s.ultimo={...p,resultado:'Sem conferência',fechado:agora};}
    else {
-    const hits=registros.filter(r=>r.ms>=p.inicio&&r.ms<=p.fim&&r.mult>=a.alvo);
+    const hits=registros.filter(r=>r.ms>=p.inicio&&r.ms<=p.fim&&mrgP3AltasFaixa(r.mult)===a.alvo);
     s.ultimo={...p,resultado:hits.length?'Confirmado':'Não confirmado',fechado:agora,maior:hits.length?Math.max(...hits.map(r=>r.mult)):null};
     s.historico=[...s.historico,s.ultimo].slice(-10);
    }
@@ -1961,7 +2017,7 @@ function mrgP3AltasCiclo(grupos,registros,estado,agora,leitura,fresco){
  }
  return {estado:prox,grupos:saida};
 }
-const MRG_ALTAS_MEMORIA_CHAVE='mrg.p3.altas.janelas.v1';
+const MRG_ALTAS_MEMORIA_CHAVE='mrg.p3.altas.janelas.faixas.v2';
 let MRG_ALTAS_ESTADO={};
 try{
  const s=JSON.parse(localStorage.getItem(MRG_ALTAS_MEMORIA_CHAVE)||'{}');
@@ -1986,7 +2042,8 @@ function mrgP3AltasMemoria(){
  const fresco=pronto&&agora-leitura<90000;
  const ciclo=mrgP3AltasCiclo(mrgP3AltasEstudo(registros,agora,leitura||agora),registros,MRG_ALTAS_ESTADO,agora,leitura,fresco);
  const antes=JSON.stringify(MRG_ALTAS_ESTADO),depois=JSON.stringify(ciclo.estado);MRG_ALTAS_ESTADO=ciclo.estado;if(antes!==depois){try{localStorage.setItem(MRG_ALTAS_MEMORIA_CHAVE,depois)}catch(e){}}
- const resultado={pronto,fresco,grupos:ciclo.grupos};
+ const geometria=mrgP3AltasGeometria(Array.isArray(MRG_ESPELHO_REGISTROS)?MRG_ESPELHO_REGISTROS:[],agora);
+ const resultado={pronto,fresco,grupos:ciclo.grupos,geometria};
  MRG_ALTAS_CACHE={fonte,minuto,pronto,leitura,resultado};return resultado;
 }
 function mrgP3PadraoEscolher(p){
@@ -2013,7 +2070,7 @@ function mrgP3PadroesRender(host){
   const ordem=altas.grupos.slice().sort((a,b)=>(a.observacao?.centro??Infinity)-(b.observacao?.centro??Infinity)||a.alvo-b.alvo);
   for(const a of ordem){
    const o=a.observacao,line=document.createElement('div');line.className='mrg-padroes-item';line.style.cssText='grid-template-columns:minmax(0,1fr) auto!important;gap:5px!important;'+(o?.prioridade?'border-color:#ffdf66!important;':'');
-   const nome=document.createElement('b');nome.textContent=(o?'Possível ':'')+a.alvo+'x+';
+   const nome=document.createElement('b');nome.textContent=(o?'Possível ':'')+mrgP3AltasRotulo(a.alvo);
    const hora=document.createElement('strong');hora.style.color=o?'#ffdf66':'#b9c5cb';hora.textContent=o?fmt(o.centro):'Observando';
    const st=document.createElement('small');st.textContent=o?(!altas.fresco||o.aguardando?'Aguardando conferência · ':o.prioridade?'Janela fixa em destaque · ':'Janela fixa experimental · ')+fmt(o.inicio)+'–'+fmt(o.fim):a.ultimo?'Última janela '+fmt(a.ultimo.centro)+' · '+a.ultimo.resultado:'Sem hipótese ativa pelos critérios atuais.';
    line.append(nome,hora,st);root.append(line);
@@ -2021,9 +2078,19 @@ function mrgP3PadroesRender(host){
   const nota=document.createElement('small');nota.className='mrg-padroes-legenda';nota.textContent='Janelas fixas, sem troca de horário. Conferência após o encerramento. Memória local; estudo experimental sem validação preditiva.';root.append(nota);
   const detalhes=document.createElement('details');detalhes.open=host.dataset.mrgAltasDetalhes==='1';detalhes.addEventListener('toggle',()=>{if(detalhes.isConnected)host.dataset.mrgAltasDetalhes=detalhes.open?'1':'0'});const sum=document.createElement('summary');sum.textContent='Ver histórico dos cálculos';sum.style.cssText='font-size:11px;color:#aab5c2;cursor:pointer;padding:6px 0';detalhes.append(sum);
   for(const a of altas.grupos){
-   const titulo=document.createElement('b');titulo.textContent=a.alvo+'x+ · '+a.total+' ocorr.';titulo.style.cssText='display:block;color:#ffdf66;margin:7px 0';detalhes.append(titulo);
+   const titulo=document.createElement('b');titulo.textContent=mrgP3AltasRotulo(a.alvo)+' · '+a.total+' ocorr.';titulo.style.cssText='display:block;color:#ffdf66;margin:7px 0';detalhes.append(titulo);
    for(const r of a.regras){const row=document.createElement('small');row.style.cssText='display:block;font-size:10px;padding:3px 0;color:#cbd5e1';row.textContent='Ciclo '+r.d+' min · '+r.k+'/'+r.n+' histórico · últimas '+r.recentes.length+': '+r.recentes.filter(Boolean).length+' coincidências';detalhes.append(row)}
   }
+  const lab=document.createElement('small');lab.className='mrg-padroes-legenda';lab.textContent='Estudos complementares: testes históricos, ainda sem uso na seleção de horários. Geometria por deslocamento de rodadas em grade teórica de 17 colunas; amostra local pode ser parcial.';detalhes.append(lab);
+  for(const a of altas.grupos){
+   const title=document.createElement('b');title.style.cssText='display:block;color:#ffdf66;margin:8px 0';title.textContent=mrgP3AltasRotulo(a.alvo);detalhes.append(title);
+   const add=t=>{const x=document.createElement('small');x.style.cssText='display:block;padding:3px 0;color:#cbd5e1;font-size:10px';x.textContent=t;detalhes.append(x)};
+   for(const f of a.regime)add(f.nome+' · '+f.testes.map(r=>r.d+'min '+r.k+'/'+r.n).join(' · '));
+   add('Final de minuto igual ao antepenúltimo da faixa: '+a.finalK+'/'+a.finalN);
+   const g=altas.geometria.grupos.find(z=>z.alvo===a.alvo);
+   for(const f of g.formas)add(f.nome+': '+f.k+' formações em '+f.n+' posições verificáveis');
+  }
+  const r=altas.geometria.rep,geo=document.createElement('small');geo.className='mrg-padroes-legenda';geo.textContent='Amostra geométrica: '+altas.geometria.base+' rodadas · '+r.total+' casadas rosas · repetição 15/20/30min: '+r.c15+'/'+r.c20+'/'+r.c30+' · 30→20: '+r.t3020+' · 20→10: '+r.t2010+' · ausência 90min: '+r.ausencia90+' · deslocamentos 4/5 colunas: '+r.d4+'/'+r.d5;detalhes.append(geo);
   root.append(detalhes);
   const pos=host.scrollTop;host.replaceChildren(root);host.scrollTop=pos;return;
  }
