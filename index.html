@@ -1968,83 +1968,125 @@ function mrgP3AltasGeometria(registros,agora){
  }
  return {base:dados.length,grupos,rep};
 }
-function mrgP3AltasEstudo(registros,agora,ate){
- const fim=Math.min(agora,ate),inicio=agora-86400000;
- const dados=registros.filter(r=>Number.isFinite(r.ms)&&Number.isFinite(r.mult)&&r.ms>=inicio&&r.ms<=fim).slice().sort((a,b)=>a.ms-b.ms);
- return [20,50,100].map(alvo=>{
-  const eventos=dados.filter(r=>mrgP3AltasFaixa(r.mult)===alvo).map(r=>r.ms),ult=eventos.slice(-4);
-  const intervalos=ult.slice(1).map((t,i)=>Math.round((t-ult[i])/6000)/10);
-  const regras=[15,20,30,40,50].map(d=>{
-   const resultados=[];
-   for(const t of eventos){
-    const a=t+(d-2)*60000,b=t+(d+2)*60000;if(b>fim)break;
-    resultados.push(eventos.some(x=>x>=a&&x<=b));
-   }
-   const recentes=resultados.slice(-10);
-   return {d,n:resultados.length,k:resultados.filter(Boolean).length,recentes,centro:eventos.length?eventos[eventos.length-1]+d*60000:null};
-  });
-  const regime=mrgP3AltasRegimes(dados,fim,alvo);
-  let finalN=0,finalK=0;
-  for(let i=2;i<eventos.length;i++){finalN++;if(Math.floor(eventos[i]/60000)%10===Math.floor(eventos[i-2]/60000)%10)finalK++}
-  return {alvo,total:eventos.length,intervalos,regras,regime,finalN,finalK,referencia:eventos.at(-1)||0};
- });
+function mrgFormacoesV3(registros,agora){
+ const mapa=new Map();
+ for(const r of registros){if(Number.isSafeInteger(r.round)&&Number.isFinite(r.ms)&&Number.isFinite(r.mult)&&r.ms>=agora-86400000&&r.ms<=agora)mapa.set(r.round,r)}
+ const todos=[...mapa.values()].sort((a,b)=>a.round-b.round);
+ let start=todos.length-1;while(start>0&&todos[start].round===todos[start-1].round+1&&todos[start].ms>=todos[start-1].ms)start--;
+ const rows=todos.slice(Math.max(0,start)),by=new Map(rows.map(r=>[r.round,r])),eventos=[],duplas=[];
+ const add=(tipo,rs,known=rs.at(-1).ms)=>{const last=rs.at(-1),max=Math.max(...rs.map(r=>r.mult));eventos.push({tipo,round:last.round,ms:last.ms,known,max,faixa:mrgP3AltasFaixa(max)});return eventos.at(-1)};
+ for(let i=1;i<rows.length;){
+  if(rows[i].mult<10||rows[i-1].mult>=10){i++;continue}
+  let j=i;while(j<rows.length&&rows[j].mult>=10)j++;
+  if(j===rows.length)break;
+  if(j-i===2)duplas.push(add('Casadas',rows.slice(i,j),rows[j].ms));
+  if(j-i>=3)add('Triplas ou mais',rows.slice(i,j),rows[j].ms);
+  i=j+1;
+ }
+ const formas=[['Intercaladas', [0,2,4],[1,3]],['Intercaladas',[0,3,6],[1,2,4,5]],['Duplas verticais',[0,17],[]],['Intercaladas verticais',[0,34,68],[17,51]],['Diagonal 17−1',[0,16,32],[]],['Diagonal 17+1',[0,18,36],[]]];
+ for(const r of rows)for(const [nome,off,gap] of formas){
+  const rr=off.map(d=>by.get(r.round+d)),gg=gap.map(d=>by.get(r.round+d));
+  if(rr.some(v=>!v||v.mult<10)||gg.some(v=>!v||v.mult>=10))continue;
+  add(nome,rr);
+ }
+ for(let i=1;i<duplas.length;i++){
+  const a=duplas[i-1],b=duplas[i],d=((b.round-a.round)%17+17)%17;
+  if(b.ms-a.ms<=7200000&&[4,5,12,13].includes(d))eventos.push({...b,tipo:'Espelho de casadas'});
+ }
+ const seen=new Set(),unique=[];
+ for(const e of eventos.sort((a,b)=>a.known-b.known||a.round-b.round||a.tipo.localeCompare(b.tipo))){
+  const k=e.tipo+'|'+e.round;if(!seen.has(k)){seen.add(k);unique.push(e)}
+ }
+ return {rows,eventos:unique,inicio:rows[0]?.ms||0,fim:rows.at(-1)?.ms||0};
 }
-function mrgP3AltasCiclo(grupos,registros,estado,agora,leitura,fresco){
+function mrgFormacoesEstudoV3(base,agora){
+ const tipos=['Casadas','Triplas ou mais','Intercaladas','Duplas verticais','Intercaladas verticais','Diagonal 17−1','Diagonal 17+1','Espelho de casadas'];
+ const grupos=[20,50,100].map(alvo=>({alvo,total:0,referencia:0,regras:[],candidatos:[]}));
+ const lo=base.inicio,hi=base.fim;
+ if(!lo||hi<=lo)return grupos;
+ const regras=[...([2,4,6,8,3,5,7,10,15,20,30,40,50].map(d=>({nome:d+' min',delay:()=>d}))),{nome:'Repetição do intervalo',delay:(e,i)=>{if(!i)return null;const d=Math.round((e[i].ms-e[i-1].ms)/60000);return d>=3&&d<=60?d:null}},{nome:'30→20 / 20→10',delay:(e,i)=>{if(!i)return null;const d=(e[i].ms-e[i-1].ms)/60000;return d>=28&&d<=32?20:d>=18&&d<=22?10:null}}];
+ for(const g of grupos){
+  const gerais=base.eventos.filter(e=>e.faixa===g.alvo);
+  g.total=gerais.length;
+  for(const tipo of tipos){
+   const e=gerais.filter(x=>x.tipo===tipo).sort((a,b)=>a.ms-b.ms);
+   if(!e.length)continue;
+   const recentes=gerais.filter(x=>x.known>=hi-1200000),anteriores=gerais.filter(x=>x.known>=hi-7200000&&x.known<hi-1200000);
+   const nAtual=recentes.filter(x=>x.tipo===tipo).length,nAnt=anteriores.filter(x=>x.tipo===tipo).length;
+   const share=nAtual/Math.max(1,recentes.length),shareAnt=nAnt/Math.max(1,anteriores.length);
+   const regime=nAtual>=1&&nAnt>=1&&share>=shareAnt;
+   let bn=0,bk=0;
+   for(let t=lo;t+240000<=hi;t+=240000){bn++;if(e.some(x=>x.ms>=t&&x.ms<t+240000&&x.known<=hi))bk++}
+   const controle=bn?bk/bn:1;
+   for(const r of regras){
+    const res=[];let ultimaFim=0;
+    for(let i=0;i<e.length;i++){
+     const d=r.delay(e,i);if(!Number.isFinite(d))continue;
+     const centro=e[i].ms+d*60000,a=centro-120000,b=centro+120000;
+     if(a<e[i].known+60000||a<ultimaFim||b+60000>hi)continue;
+     ultimaFim=b;
+     const hit=e.slice(i+1).some(x=>x.ms>=a&&x.ms<b&&x.known<=hi);
+     res.push({ok:hit,fim:b});
+    }
+    const last=res.slice(-10).map(x=>x.ok),k=last.filter(Boolean).length,n=last.length;
+    const last3=last.slice(-3).filter(Boolean).length;
+    const metade=Math.floor(res.length/2),treino=res.slice(0,metade),teste=res.slice(metade);
+    const kt=treino.filter(x=>x.ok).length,kv=teste.filter(x=>x.ok).length;
+    const stats={tipo,nome:r.nome,n,k,controle:Math.round(controle*100),last3,regime,nAtual,nAnt,treino:treino.length,kt,teste:teste.length,kv};
+    if(n)g.regras.push(stats);
+    const i=e.length-1,d=r.delay(e,i),centro=e[i].ms+d*60000;
+    if(d!==null&&Number.isFinite(d)&&regime&&n>=6&&k/n>=0.6&&last3>=2&&treino.length>=3&&teste.length>=3&&kt/treino.length>controle&&kv/teste.length>controle&&centro-120000>=ultimaFim&&centro>=agora+180000&&centro<=agora+3600000&&e[i].known<=agora){
+     g.candidatos.push({tipo,nome:r.nome,d,centro,referencia:e[i].ms,refRound:e[i].round,k,n});
+    }
+   }
+  }
+  g.candidatos.sort((a,b)=>b.k/b.n-a.k/a.n||a.centro-b.centro||a.tipo.localeCompare(b.tipo)||a.d-b.d);
+  g.regras.sort((a,b)=>b.k/b.n-a.k/a.n||b.n-a.n);
+ }
+ return grupos;
+}
+function mrgFormacoesCicloV3(grupos,base,estado,agora,fresco){
  const prox={},saida=[];
- for(const a of grupos){
-  const prev=estado[a.alvo]||{},s={pendente:prev.pendente||null,ultimo:prev.ultimo||null,referencia:prev.referencia||0,historico:Array.isArray(prev.historico)?prev.historico.slice(-10):[]};
-  if(s.pendente&&fresco&&leitura>=s.pendente.fim+60000){
+ for(const g of grupos){
+  const ant=estado[g.alvo]||{},s={pendente:ant.pendente||null,ultimo:ant.ultimo||null,usados:Array.isArray(ant.usados)?ant.usados.slice(-40):[],historico:Array.isArray(ant.historico)?ant.historico.slice(-10):[]};
+  if(s.pendente&&base.fim>=s.pendente.fim+60000){
    const p=s.pendente;
-   if(agora-p.fim>=86400000||p.inicio<agora-86400000){s.ultimo={...p,resultado:'Sem conferência',fechado:agora};}
-   else {
-    const hits=registros.filter(r=>r.ms>=p.inicio&&r.ms<=p.fim&&mrgP3AltasFaixa(r.mult)===a.alvo);
-    s.ultimo={...p,resultado:hits.length?'Confirmado':'Não confirmado',fechado:agora,maior:hits.length?Math.max(...hits.map(r=>r.mult)):null};
-    s.historico=[...s.historico,s.ultimo].slice(-10);
-   }
-   s.pendente=null;
+   const cobertura=base.inicio<=p.inicio&&base.fim>=p.fim+60000;
+   const hit=cobertura&&base.eventos.some(e=>e.tipo===p.tipo&&e.faixa===g.alvo&&e.ms>=p.inicio&&e.ms<p.fim&&e.known<=base.fim);
+   s.ultimo={...p,resultado:!cobertura?'Sem cobertura':hit?'Confirmado':'Não confirmado',fechado:agora};
+   s.historico=[...s.historico,s.ultimo].slice(-10);s.pendente=null;
   }
-  if(!s.pendente&&fresco&&a.referencia>s.referencia){
-   const elegiveis=a.regras.filter(r=>r.recentes.length===10&&r.recentes.filter(Boolean).length>=6&&r.recentes.slice(-3).every(Boolean)&&Number.isFinite(r.centro)&&r.centro>=agora+180000&&r.centro<=agora+3600000);
-   elegiveis.sort((x,y)=>x.centro-y.centro||y.recentes.filter(Boolean).length-x.recentes.filter(Boolean).length||x.d-y.d);
-   const r=elegiveis[0];
-   if(r){
-    s.pendente={id:a.alvo+'|'+a.referencia+'|'+r.d,alvo:a.alvo,d:r.d,referencia:a.referencia,emitido:agora,centro:r.centro,inicio:r.centro-120000,fim:r.centro+120000};
-    s.referencia=a.referencia;
-   }
+  if(s.pendente&&agora-s.pendente.fim>86400000){s.ultimo={...s.pendente,resultado:'Sem cobertura',fechado:agora};s.pendente=null}
+  if(!s.pendente&&fresco){
+   const r=g.candidatos.find(x=>!s.usados.includes(x.tipo+'|'+x.refRound)&&x.centro>=agora+180000);
+   if(r){const ref=r.tipo+'|'+r.refRound;s.usados=[...s.usados,ref].slice(-40);s.pendente={...r,alvo:g.alvo,emitido:agora,inicio:r.centro-120000,fim:r.centro+120000,id:g.alvo+'|'+ref+'|'+r.centro};}
   }
-  prox[a.alvo]=s;
-  saida.push({...a,observacao:s.pendente?{...s.pendente,prioridade:agora>=s.pendente.centro-180000,aguardando:agora>s.pendente.fim}:null,ultimo:s.ultimo,historico:s.historico});
+  prox[g.alvo]=s;
+  saida.push({...g,observacao:s.pendente?{...s.pendente,prioridade:agora>=s.pendente.centro-180000,aguardando:agora>=s.pendente.fim}:null,ultimo:s.ultimo,historico:s.historico});
  }
  return {estado:prox,grupos:saida};
 }
-const MRG_ALTAS_MEMORIA_CHAVE='mrg.p3.altas.janelas.faixas.v2';
+const MRG_ALTAS_MEMORIA_CHAVE='mrg.p3.altas.formacoes.v3';
 let MRG_ALTAS_ESTADO={};
 try{
- const s=JSON.parse(localStorage.getItem(MRG_ALTAS_MEMORIA_CHAVE)||'{}');
+ const raw=JSON.parse(localStorage.getItem(MRG_ALTAS_MEMORIA_CHAVE)||'{}');
  for(const alvo of [20,50,100]){
-  const x=s[alvo];if(!x||typeof x!=='object')continue;
-  const valid=p=>p&&p.alvo===alvo&&Number.isFinite(p.centro)&&p.inicio===p.centro-120000&&p.fim===p.centro+120000&&Number.isFinite(p.emitido)&&p.emitido<=p.inicio&&p.fim>Date.now()-86400000&&p.fim<Date.now()+3600000;
-  MRG_ALTAS_ESTADO[alvo]={pendente:valid(x.pendente)?x.pendente:null,ultimo:valid(x.ultimo)?x.ultimo:null,referencia:Number.isFinite(x.referencia)?x.referencia:0,historico:Array.isArray(x.historico)?x.historico.filter(valid).slice(-10):[]};
+  const x=raw[alvo];if(!x||typeof x!=='object')continue;
+  const valid=p=>p&&p.alvo===alvo&&typeof p.tipo==='string'&&Number.isFinite(p.centro)&&p.inicio===p.centro-120000&&p.fim===p.centro+120000&&p.emitido<=p.inicio&&p.fim>Date.now()-86400000&&p.fim<Date.now()+3600000;
+  MRG_ALTAS_ESTADO[alvo]={pendente:valid(x.pendente)?x.pendente:null,ultimo:valid(x.ultimo)?x.ultimo:null,usados:Array.isArray(x.usados)?x.usados.filter(v=>typeof v==='string').slice(-40):[],historico:Array.isArray(x.historico)?x.historico.filter(valid).slice(-10):[]};
  }
 }catch(e){}
 let MRG_ALTAS_CACHE=null;
 function mrgP3AltasMemoria(){
- const agora=Date.now(),minuto=Math.floor(agora/60000);
- const fonte=P3_MINUTOS_REPETICAO_DADOS;
- const pronto=P3_MINUTOS_REPETICAO_PRONTO,leitura=P3_MINUTOS_REPETICAO_LEITURA;
- if(MRG_ALTAS_CACHE?.fonte===fonte&&MRG_ALTAS_CACHE.minuto===minuto&&MRG_ALTAS_CACHE.pronto===pronto&&MRG_ALTAS_CACHE.leitura===leitura)return MRG_ALTAS_CACHE.resultado;
- const registros=[],seen=new Set();
- for(const v of fonte){
-  const t=mrgP3RepeticaoTs(v),mult=Number(v?.multiplicador),id=String(v?.id??'');
-  if(!t||!Number.isFinite(mult)||mult<10)continue;
-  const key=id||t.ms+'|'+mult;if(seen.has(key))continue;seen.add(key);registros.push({ms:t.ms,mult});
- }
- const fresco=pronto&&agora-leitura<90000;
- const ciclo=mrgP3AltasCiclo(mrgP3AltasEstudo(registros,agora,leitura||agora),registros,MRG_ALTAS_ESTADO,agora,leitura,fresco);
- const antes=JSON.stringify(MRG_ALTAS_ESTADO),depois=JSON.stringify(ciclo.estado);MRG_ALTAS_ESTADO=ciclo.estado;if(antes!==depois){try{localStorage.setItem(MRG_ALTAS_MEMORIA_CHAVE,depois)}catch(e){}}
- const geometria=mrgP3AltasGeometria(Array.isArray(MRG_ESPELHO_REGISTROS)?MRG_ESPELHO_REGISTROS:[],agora);
- const resultado={pronto,fresco,grupos:ciclo.grupos,geometria};
- MRG_ALTAS_CACHE={fonte,minuto,pronto,leitura,resultado};return resultado;
+ const agora=Date.now(),minuto=Math.floor(agora/60000),fonte=MRG_ESPELHO_REGISTROS;
+ if(MRG_ALTAS_CACHE?.fonte===fonte&&MRG_ALTAS_CACHE.minuto===minuto)return MRG_ALTAS_CACHE.resultado;
+ const base=mrgFormacoesV3(Array.isArray(fonte)?fonte:[],agora);
+ const pronto=base.rows.length>0,fresco=pronto&&agora-base.fim<90000;
+ const estudo=mrgFormacoesEstudoV3(base,agora),ciclo=mrgFormacoesCicloV3(estudo,base,MRG_ALTAS_ESTADO,agora,fresco);
+ const antes=JSON.stringify(MRG_ALTAS_ESTADO),depois=JSON.stringify(ciclo.estado);MRG_ALTAS_ESTADO=ciclo.estado;
+ if(antes!==depois)try{localStorage.setItem(MRG_ALTAS_MEMORIA_CHAVE,depois)}catch(e){}
+ const resultado={pronto,fresco,grupos:ciclo.grupos,base:{n:base.rows.length,inicio:base.inicio,fim:base.fim}};
+ MRG_ALTAS_CACHE={fonte,minuto,resultado};return resultado;
 }
 function mrgP3PadraoEscolher(p){
  if(!mrgP3PadroesDados().some(x=>x.id===String(p)))return;
@@ -2065,32 +2107,21 @@ function mrgP3PadroesRender(host){
  }
  root.append(tabs);
  if(tab==='altas'){
-  const aviso=document.createElement('small');aviso.className='mrg-padroes-legenda';aviso.textContent=altas.fresco?'Horários experimentais de acompanhamento · Brasília. Coincidências históricas não são probabilidades de pagamento.':altas.pronto?'Atualização não confirmada · janelas emitidas preservadas.':'Carregando histórico de rosas.';root.append(aviso);
+  const aviso=document.createElement('small');aviso.className='mrg-padroes-legenda';aviso.textContent=altas.fresco?'Formações completas · teste experimental, sem probabilidade comprovada.':altas.pronto?'Coleta não confirmada · janelas fixas preservadas.':'Aguardando sequência de rodadas.';root.append(aviso);
   const fmt=t=>new Date(t).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false});
   const ordem=altas.grupos.slice().sort((a,b)=>(a.observacao?.centro??Infinity)-(b.observacao?.centro??Infinity)||a.alvo-b.alvo);
   for(const a of ordem){
-   const o=a.observacao,line=document.createElement('div');line.className='mrg-padroes-item';line.style.cssText='grid-template-columns:minmax(0,1fr) auto!important;gap:5px!important;'+(o?.prioridade?'border-color:#ffdf66!important;':'');
-   const nome=document.createElement('b');nome.textContent=(o?'Possível ':'')+mrgP3AltasRotulo(a.alvo);
+   const o=a.observacao,line=document.createElement('div');line.className='mrg-padroes-item';line.style.cssText='grid-template-columns:minmax(0,1fr) auto!important;gap:5px!important;'+(o?.prioridade&&altas.fresco?'border-color:#ffdf66!important;':'');
+   const nome=document.createElement('b');nome.textContent=mrgP3AltasRotulo(a.alvo);
    const hora=document.createElement('strong');hora.style.color=o?'#ffdf66':'#b9c5cb';hora.textContent=o?fmt(o.centro):'Observando';
-   const st=document.createElement('small');st.textContent=o?(!altas.fresco||o.aguardando?'Aguardando conferência · ':o.prioridade?'Janela fixa em destaque · ':'Janela fixa experimental · ')+fmt(o.inicio)+'–'+fmt(o.fim):a.ultimo?'Última janela '+fmt(a.ultimo.centro)+' · '+a.ultimo.resultado:'Sem hipótese ativa pelos critérios atuais.';
+   const st=document.createElement('small');st.textContent=o?o.tipo+' · '+fmt(o.inicio)+'–'+fmt(o.fim)+' · '+(!altas.fresco||o.aguardando?'Aguardando conferência':'Janela experimental fixa'):a.ultimo?'Última janela '+fmt(a.ultimo.centro)+' · '+a.ultimo.resultado:'Sem formação elegível.';
    line.append(nome,hora,st);root.append(line);
   }
-  const nota=document.createElement('small');nota.className='mrg-padroes-legenda';nota.textContent='Janelas fixas, sem troca de horário. Conferência após o encerramento. Memória local; estudo experimental sem validação preditiva.';root.append(nota);
-  const detalhes=document.createElement('details');detalhes.open=host.dataset.mrgAltasDetalhes==='1';detalhes.addEventListener('toggle',()=>{if(detalhes.isConnected)host.dataset.mrgAltasDetalhes=detalhes.open?'1':'0'});const sum=document.createElement('summary');sum.textContent='Ver histórico dos cálculos';sum.style.cssText='font-size:11px;color:#aab5c2;cursor:pointer;padding:6px 0';detalhes.append(sum);
-  for(const a of altas.grupos){
-   const titulo=document.createElement('b');titulo.textContent=mrgP3AltasRotulo(a.alvo)+' · '+a.total+' ocorr.';titulo.style.cssText='display:block;color:#ffdf66;margin:7px 0';detalhes.append(titulo);
-   for(const r of a.regras){const row=document.createElement('small');row.style.cssText='display:block;font-size:10px;padding:3px 0;color:#cbd5e1';row.textContent='Ciclo '+r.d+' min · '+r.k+'/'+r.n+' histórico · últimas '+r.recentes.length+': '+r.recentes.filter(Boolean).length+' coincidências';detalhes.append(row)}
-  }
-  const lab=document.createElement('small');lab.className='mrg-padroes-legenda';lab.textContent='Estudos complementares: testes históricos, ainda sem uso na seleção de horários. Geometria por deslocamento de rodadas em grade teórica de 17 colunas; amostra local pode ser parcial.';detalhes.append(lab);
-  for(const a of altas.grupos){
-   const title=document.createElement('b');title.style.cssText='display:block;color:#ffdf66;margin:8px 0';title.textContent=mrgP3AltasRotulo(a.alvo);detalhes.append(title);
-   const add=t=>{const x=document.createElement('small');x.style.cssText='display:block;padding:3px 0;color:#cbd5e1;font-size:10px';x.textContent=t;detalhes.append(x)};
-   for(const f of a.regime)add(f.nome+' · '+f.testes.map(r=>r.d+'min '+r.k+'/'+r.n).join(' · '));
-   add('Final de minuto igual ao antepenúltimo da faixa: '+a.finalK+'/'+a.finalN);
-   const g=altas.geometria.grupos.find(z=>z.alvo===a.alvo);
-   for(const f of g.formas)add(f.nome+': '+f.k+' formações em '+f.n+' posições verificáveis');
-  }
-  const r=altas.geometria.rep,geo=document.createElement('small');geo.className='mrg-padroes-legenda';geo.textContent='Amostra geométrica: '+altas.geometria.base+' rodadas · '+r.total+' casadas rosas · repetição 15/20/30min: '+r.c15+'/'+r.c20+'/'+r.c30+' · 30→20: '+r.t3020+' · 20→10: '+r.t2010+' · ausência 90min: '+r.ausencia90+' · deslocamentos 4/5 colunas: '+r.d4+'/'+r.d5;detalhes.append(geo);
+  const detalhes=document.createElement('details');detalhes.open=host.dataset.mrgAltasDetalhes==='1';detalhes.addEventListener('toggle',()=>{if(detalhes.isConnected)host.dataset.mrgAltasDetalhes=detalhes.open?'1':'0'});const sum=document.createElement('summary');sum.textContent='Ver estudos e cobertura';sum.style.cssText='font-size:11px;color:#aab5c2;cursor:pointer;padding:6px 0';detalhes.append(sum);
+  const add=t=>{const x=document.createElement('small');x.style.cssText='display:block;padding:3px 0;color:#cbd5e1;font-size:10px';x.textContent=t;detalhes.append(x)};
+  add('Amostra local contínua: '+altas.base.n+' rodadas'+(altas.base.n?' · '+fmt(altas.base.inicio)+'–'+fmt(altas.base.fim):'')+'. Deslocamentos 16/17/18/34: hipótese de grade de 17 colunas.');
+  add('Seleção experimental usa repetição de formações, participação recente, teste em duas partes e comparação com frequência histórica. Não demonstra previsão confiável.');
+  for(const a of altas.grupos){const title=document.createElement('b');title.style.cssText='display:block;color:#ffdf66;margin:8px 0';title.textContent=mrgP3AltasRotulo(a.alvo)+' · '+a.total+' formações';detalhes.append(title);for(const r of a.regras.slice(0,8))add(r.tipo+' · '+r.nome+' · '+r.k+'/'+r.n+' recentes · '+r.nAtual+'/'+r.nAnt+' ocorr. recente/anterior · referência '+r.controle+'%');}
   root.append(detalhes);
   const pos=host.scrollTop;host.replaceChildren(root);host.scrollTop=pos;return;
  }
@@ -2138,7 +2169,7 @@ function mrgP3Possivel10Exibir(){
   document.getElementById('mrgPadroesRosaOnline')?.setAttribute('hidden','');mrgP3AusenciaRosasExibir();return;
  }
  MRG_PADROES_ATIVO=true;mrgP3PadroesAtualizar();mrgP3PadroesNormalizar();
- try{if(!document.hidden&&P3_MINUTOS_REPETICAO_PRONTO)mrgP3AltasMemoria()}catch(e){console.warn('[MRG] Estudo de altas indisponível.')}
+ try{if(!document.hidden&&MRG_ESPELHO_REGISTROS.length)mrgP3AltasMemoria()}catch(e){console.warn('[MRG] Estudo de altas indisponível.')}
  const x=mrgP3PadraoExibido(),label=x.auto?'Padrões · Auto ▾':x.p?'Rosa · ref. '+x.p+'x ▾':'Padrões de Rosa ▾';
  if(titulo&&titulo.textContent!==label)titulo.textContent=label;
  const resultado=x.n>=10?'Hist. '+x.pct+'% '+(x.ultimo.acerto?'↑':'↓')+' · '+(x.auto?x.count+' ref.':x.k+'/'+x.n):x.n?'Amostra '+x.n+'/10':'Hist. —';
