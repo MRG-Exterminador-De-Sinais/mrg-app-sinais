@@ -14,7 +14,11 @@
 const SUPABASE_URL="https://bflptqejltvwfjhixwpj.supabase.co";
 const SUPABASE_KEY="sb_publishable_b2JbHd6f4drsWQIFgKEyRQ_QEDi4ODO";
 const ADMIN_EMAIL="maiconrodrigoguth@gmail.com";
-const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+// Dentro do ADM, reutiliza o cliente autenticado por uma ponte restrita à parceria.
+// A RPC continua verificando auth.uid() no servidor, inclusive para cada alteração.
+let ponteADM=null;
+try{if(window.parent!==window&&window.parent.location.origin===location.origin&&window.parent.mrgParceriaPonteV2)ponteADM=window.parent.mrgParceriaPonteV2}catch(_){}
+const db=ponteADM?null:supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const money=c=>Number(c||0)/100;
 const br=c=>money(c).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -24,7 +28,7 @@ const fmt=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'—';
 let adm=false,gestao=false,dados={},busy=false;
 function el(tag,txt,cl){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cl)e.className=cl;return e}
 function msg(s,err=false){$('status').textContent=s;$('status').className=err?'err':'muted'}
-async function rpc(acao,d={}){const {data,error}=await db.rpc('mrg_parceria_v1',{p_acao:acao,p_dados:d});if(error)throw Error(error.message);return data}
+async function rpc(acao,d={}){if(ponteADM)return await ponteADM.rpc(window,acao,d);const {data,error}=await db.rpc('mrg_parceria_v1',{p_acao:acao,p_dados:d});if(error)throw Error(error.message);return data}
 function btn(parent,txt,fn,cl){const b=el('button',txt,cl);b.type='button';b.onclick=()=>run(fn);parent.append(b);return b}
 async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){msg(e.message||String(e),true)}finally{busy=false}}
 function stat(label,val){const d=el('div',undefined,'stat');d.append(el('small',label),el('strong',val));return d}
@@ -42,16 +46,25 @@ async function loadRevisao(){const rows=await rpc('revisao');const root=$('revis
 const elegivel=x.data_pagamento&&(Number(x.valor_inscricao)>0&&!x.ativado||Number(x.valor_inscricao||0)===0&&x.ativado&&Number(x.valor_mensalidade)>0)&&Number(x.total)!==0.1;
 if(elegivel){const box=el('details');box.append(el('summary','Conferir e confirmar recebimento'));const ref=el('input');ref.placeholder='Referência única do recebimento';ref.maxLength=200;const sel=el('select');[['MRG','Recebido pelo MRG'],['LEANDRO','Recebido diretamente pelo Leandro']].forEach(([v,t])=>{const o=el('option',t);o.value=v;sel.append(o)});const chk=el('input');chk.type='checkbox';const l=el('label');l.append(chk,document.createTextNode(' Conferi o dinheiro efetivamente recebido.'));box.append(ref,sel,l);let first=null;if(Number(x.valor_inscricao)>0){first=el('input');first.type='checkbox';const ll=el('label');ll.append(first,document.createTextNode(' Confirmei que nunca pagou adesão ou mensalidade real antes da parceria; não é reinscrição.'));box.append(ll)}btn(box,'Confirmar',async()=>{if(!chk.checked||first&&!first.checked||!ref.value.trim())throw Error('Complete as confirmações e referência.');if(!confirm('Confirmar o recebimento real e apurar bonificação?'))return;await rpc('confirmar',{id:x.id,referencia:ref.value,recebedor:sel.value,real:true,primeira:!!first?.checked});await load()});a.append(box)}else a.append(el('p','Não elegível para confirmação automática; revise a origem, a data ou a primeira adesão.','warn'));
 btn(a,'Marcar sem bonificação',async()=>{const motivo=prompt('Motivo: cortesia, pagante anterior, mensalidade sem adesão etc.');if(!motivo)return;await rpc('ignorar',{id:x.id,motivo});await load()})})}
-async function load(){dados=await rpc('visao');$('painel').hidden=false;$('login').hidden=true;$('voltar').hidden=!adm;$('alternar').hidden=!adm;$('gestao').hidden=!gestao||!adm;$('alternar').textContent=gestao?'Visualizar como Leandro':'Gerenciar parceria';$('modo').textContent=gestao?'Modo administrador':'Visão do parceiro — somente leitura';render();if(adm&&gestao)await loadRevisao();msg('Dados atualizados.')}
-async function init(){const {data}=await db.auth.getUser();const u=data?.user;if(!u){$('login').hidden=false;msg('Entre com a sua conta MRG.');return false}adm=String(u.email||'').toLowerCase()===ADMIN_EMAIL;gestao=adm&&new URLSearchParams(location.search).get('modo')==='adm';try{await load();return true}catch(e){dados={};$('painel').hidden=true;$('login').hidden=false;$('voltar').hidden=!adm;throw e}}
-$('atualizar').onclick=()=>run(load);$('alternar').onclick=()=>run(async()=>{gestao=!gestao;await load()});$('filtro').onchange=renderAssociados;$('sair').onclick=()=>run(async()=>{await db.auth.signOut();location.reload()});$('data').value=hoje();$('data').max=hoje();
+async function load(){dados=await rpc('visao');$('painel').hidden=false;$('login').hidden=true;$('voltar').hidden=!adm||!!ponteADM;$('sair').hidden=!!ponteADM;$('alternar').hidden=!adm;$('gestao').hidden=!gestao||!adm;$('alternar').textContent=gestao?'Visualizar como Leandro':'Gerenciar parceria';$('modo').textContent=gestao?'Modo administrador':'Visão do parceiro — somente leitura';render();if(adm&&gestao)await loadRevisao();msg('Dados atualizados.')}
+async function init(){
+ const sess=ponteADM?await ponteADM.sessao(window):await db.auth.getSession();
+ if(sess?.error)throw Error('Não foi possível verificar a sessão. Atualize a página.');
+ const u=ponteADM?sess:sess?.data?.session?.user;
+ if(!u){$('login').hidden=!!ponteADM;msg(ponteADM?'Sessão do ADM encerrada. Volte ao ADM e entre novamente.':'Entre com a sua conta MRG.');return false}
+ // O email define somente o modo visual. A RPC autoriza o acesso no servidor.
+ adm=String(u.email||'').toLowerCase()===ADMIN_EMAIL;
+ gestao=adm&&new URLSearchParams(location.search).get('modo')==='adm';
+ try{await load();return true}catch(e){dados={};$('painel').hidden=true;$('login').hidden=!!ponteADM;$('voltar').hidden=!!ponteADM||!adm;throw e}
+}
+$('atualizar').onclick=()=>run(load);$('alternar').onclick=()=>run(async()=>{gestao=!gestao;await load()});$('filtro').onchange=renderAssociados;$('sair').onclick=()=>run(async()=>{if(ponteADM)return;await db.auth.signOut();location.reload()});$('data').value=hoje();$('data').max=hoje();
 const lembrancaKey='mrg_parceria_login_email_v1';
 function mostrarSenha(visivel){$('senha').type=visivel?'text':'password';$('olhoSenha').setAttribute('aria-pressed',String(visivel));$('olhoSenha').setAttribute('aria-label',visivel?'Ocultar senha':'Mostrar senha');$('olhoSenha').title=visivel?'Ocultar senha':'Mostrar senha'}
 $('olhoSenha').onclick=()=>{mostrarSenha($('senha').type==='password')};
 try{const emailLembrado=localStorage.getItem(lembrancaKey);if(emailLembrado){$('email').value=emailLembrado;$('lembrarAcesso').checked=true}}catch(_){}
 $('lembrarAcesso').onchange=()=>{if(!$('lembrarAcesso').checked){try{localStorage.removeItem(lembrancaKey)}catch(_){}}};
 $('loginForm').onsubmit=e=>{e.preventDefault();run(async()=>{
- const email=$('email').value.trim(),password=$('senha').value,lembrar=$('lembrarAcesso').checked;
+ if(ponteADM)return;const email=$('email').value.trim(),password=$('senha').value,lembrar=$('lembrarAcesso').checked;
  try{
    const{error}=await db.auth.signInWithPassword({email,password});if(error)throw Error('Login não confirmado');
    if(!await init())throw Error('Acesso não confirmado');
