@@ -168,7 +168,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <div class="header"><h1>MRG ADMIN</h1><div class="sub">Painel de Liberação e Financeiro</div></div>
 <div id="loginBox" class="card"><div class="titulo">ENTRAR COMO ADMINISTRADOR</div><input id="loginEmail" type="email" placeholder="E-mail do administrador"><input id="loginSenha" type="password" placeholder="Senha"><button onclick="entrar()">ENTRAR</button><div id="loginMsg" class="msg">Use seu login cadastrado no Supabase.</div></div>
 <div id="adminBox" class="escondido">
-<div class="usuario-admin">Administrador: <span id="adminEmail"></span></div>
+<div class="usuario-admin">Administrador: <span id="adminEmail"></span></div><div id="mrgSaqueBannerV3" hidden style="background:#423317;border:1px solid #ffcf6a;border-radius:8px;padding:10px;margin:8px 0;color:#fff"><strong id="mrgSaqueBannerTextoV3"></strong><button type="button" onclick="mrgAbrirParceriaV2(true)">VER SOLICITAÇÕES</button></div>
 <div id="mrgTesteFreeAdmBox" class="card" style="border:1px solid #b9a057;margin:8px 0;padding:10px"><div class="linha"><b>TESTE DE ACESSO DA MINHA CONTA</b></div><div id="mrgTesteFreeAdmEstado" class="linha" aria-live="polite">Consultando modo de teste...</div><button type="button" id="mrgTesteFreeAdmBtn" onclick="mrgTesteFreeAdmAlternar()" disabled>CONSULTANDO...</button><small style="display:block;color:#ccc">Teste FREE apenas na sua conta; o ADM e os pagamentos originais ficam preservados. Use o botão para restaurar seu plano real.</small></div>
 
 <div class="menu-adm">
@@ -196,6 +196,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
     <div class="linha" id="mrgParceriaSaldoTituloV1">Saldo acumulado a repassar</div>
     <div id="mrgParceriaSaldoV1" style="font-size:26px;font-weight:bold;color:#6ce6a0" aria-live="polite">—</div>
     <div class="linha" id="mrgParceriaDetalheV1">Consultando parceria...</div>
+    <button id="mrgParceriaAvisoSaqueV3" type="button" hidden style="background:#ffcf6a;color:#161616;font-weight:bold" onclick="mrgAbrirParceriaV2(true)">SOLICITAÇÃO DE SAQUE</button>
     <button type="button" onclick="mrgAbrirParceriaV2(false)">VISUALIZAR COMO LEANDRO</button>
     <button type="button" onclick="mrgAbrirParceriaV2(true)">REVISÃO / REPASSES / HISTÓRICO</button>
     <button type="button" id="mrgParceriaAtualizarV1">ATUALIZAR</button>
@@ -471,7 +472,14 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <div id="pagoPlanoP4Status" class="aviso-modal">P4 ELITE temporariamente inativa. Quando liberada, seguirá o acesso da P3.</div>
 <div class="aviso-modal">Validade PRO definida pelo ADM; carência PRO de 2 dias. Sem teste ou renovação separada para a P4 ELITE.</div></div>
 <div id="pagoCortesiaInicial" class="aviso-modal escondido" style="margin:10px 0;padding:10px;border:1px solid #42b879;border-radius:10px"><b>CORTESIA PRO+ GRATUITA</b><div class="linha">P1, P2 e P3 durante o prazo informado. P4 ELITE inativa até reativação global. Sem cobrança e sem alterar a validade paga.</div><label for="pagoCortesiaDias" class="linha"><b>Quantidade de dias (ADM):</b></label><input id="pagoCortesiaDias" type="number" inputmode="numeric" min="1" step="1" placeholder="Digite a quantidade de dias" oninput="atualizarPreviaCortesia()"><div id="pagoCortesiaPrevia" class="linha"></div><div id="pagoCortesiaAtual" class="linha"></div><div class="linha"><b>Total recebido: R$ 0,00</b> · Histórico: CORTESIA</div><div class="linha">Ao terminar, volta à condição normal de acesso. O prazo começa na confirmação.</div></div>
-<div class="linha"><b>Observação:</b></div><textarea id="pagoObservacao"></textarea></div>
+<div class="linha"><b>Observação:</b></div><textarea id="pagoObservacao"></textarea>
+<details id="mrgParceriaPagamentoV3" style="margin:8px 0;border:1px solid #365b48;padding:8px;border-radius:8px"><summary>Bonificação da parceria · recebimento real</summary>
+<label style="display:block;margin:8px 0"><input id="mrgParceriaRealV3" type="checkbox" style="width:auto"> Confirmo que recebi dinheiro de verdade (não cortesia)</label>
+<div id="mrgParceriaCamposV3" hidden style="padding:6px">
+<label>Recebido por<select id="mrgParceriaRecebedorV3"><option value="MRG">MRG</option><option value="LEANDRO">Leandro</option></select></label>
+<label>Referência única do pagamento<input id="mrgParceriaRefV3" maxlength="200" placeholder="Identificador do recebimento"></label>
+<label style="display:block;margin:8px 0"><input id="mrgParceriaPrimeiraV3" type="checkbox" style="width:auto"> Se houver adesão, confirmo que é a primeira adesão real (não reinscrição)</label>
+<small>Adesão desde 07/12/2026 vincula o associado. Mensalidades posteriores do vinculado geram 30%. Sem vínculo, a mensalidade não entra. O financeiro normal permanece independente.</small></div></details></div>
 <div class="mrg-pago-rodape"><button id="pagoSalvar" class="pago" onclick="salvarRegistroPago()">SALVAR PAGAMENTO</button><button class="btn-fechar" onclick="fecharModalPago()">CANCELAR</button></div>
 </div></div>
 <div id="modalFree" class="modal-fundo escondido" onclick="fecharModalFree()">
@@ -1292,7 +1300,7 @@ function atualizarPreviaPlanoP4(){
  const status=$("pagoPlanoP4Status");if(status)status.innerText="P4 ELITE temporariamente inativa. Quando liberada, seguirá a P3, sem prazo próprio.";
 }
 let mrgPagoScroll=0;
-function abrirModalPago(id){const u=usuario(id);if(!u)return;if(mrgTesteFreeAdmMinhaConta(u)&&mrgTesteFreeAdmAtivo){if(confirm("Você está em modo FREE de teste. Restaurar o plano real sem registrar pagamento?"))mrgTesteFreeAdmDefinir(false);return;}$("pagoPerfilId").value=id;$("pagoUsuario").innerText=`${u.nome} — ${u.email}`;$("pagoMensalidade").value="";$("pagoInscricao").value="0";$("pagoTotal").value="";$("pagoData").value=hojeISO();$("pagoValidade").value=fimMesSeguinte();$("pagoObservacao").value="";$("pagoPlanoP4").value="PRO";$("pagoTipo").value="PAGO";$("pagoCortesiaDias").value="";$("pagoCortesiaAtual").textContent=cortesiaInicialAtivaAdm(u)?"Cortesia vigente até "+formatarDataHoraBR(u._cortesiaInicial.fim_em)+". Nova concessão substituirá o prazo da cortesia atual.":"";atualizarPreviaPlanoP4();atualizarTipoPago();mrgPagoScroll=window.scrollY||0;document.body.style.setProperty("--mrg-pago-top",(-mrgPagoScroll)+"px");document.body.classList.add("mrg-pago-aberto");$("modalPago").classList.remove("escondido");$("pagoConteudo").scrollTop=0}
+function abrirModalPago(id){const u=usuario(id);if(!u)return;if(mrgTesteFreeAdmMinhaConta(u)&&mrgTesteFreeAdmAtivo){if(confirm("Você está em modo FREE de teste. Restaurar o plano real sem registrar pagamento?"))mrgTesteFreeAdmDefinir(false);return;}$("pagoPerfilId").value=id;$("pagoUsuario").innerText=`${u.nome} — ${u.email}`;$("pagoMensalidade").value="";$("pagoInscricao").value="0";$("pagoTotal").value="";$("pagoData").value=hojeISO();$("pagoValidade").value=fimMesSeguinte();$("pagoObservacao").value="";$("pagoPlanoP4").value="PRO";$("pagoTipo").value="PAGO";$("mrgParceriaRealV3").checked=false;$("mrgParceriaPrimeiraV3").checked=false;$("mrgParceriaRefV3").value="";$("mrgParceriaRecebedorV3").value="MRG";$("mrgParceriaCamposV3").hidden=true;$("mrgParceriaPagamentoV3").open=false;$("pagoCortesiaDias").value="";$("pagoCortesiaAtual").textContent=cortesiaInicialAtivaAdm(u)?"Cortesia vigente até "+formatarDataHoraBR(u._cortesiaInicial.fim_em)+". Nova concessão substituirá o prazo da cortesia atual.":"";atualizarPreviaPlanoP4();atualizarTipoPago();mrgPagoScroll=window.scrollY||0;document.body.style.setProperty("--mrg-pago-top",(-mrgPagoScroll)+"px");document.body.classList.add("mrg-pago-aberto");$("modalPago").classList.remove("escondido");$("pagoConteudo").scrollTop=0}
 function atualizarTipoPago(){const cortesia=$("pagoTipo").value==="CORTESIA";$("pagoCamposNormais").classList.toggle("escondido",cortesia);$("pagoCortesiaInicial").classList.toggle("escondido",!cortesia);$("pagoTitulo").textContent=cortesia?"REGISTRAR CORTESIA":"REGISTRAR PAGAMENTO";$("pagoSalvar").textContent=cortesia?"CONFIRMAR CORTESIA":"SALVAR PAGAMENTO";if(cortesia)atualizarPreviaCortesia()}
 function atualizarPreviaCortesia(){const dias=Number($("pagoCortesiaDias").value);$("pagoCortesiaPrevia").textContent=Number.isSafeInteger(dias)&&dias>0&&dias<=2147483647?dias+" dia(s) · "+(dias*24)+" horas a partir da confirmação":"Informe um número inteiro positivo de dias."}
 function salvarRegistroPago(){if($("pagoSalvar").disabled)return;if($("pagoTipo").value==="CORTESIA")return concederCortesiaAdm();return salvarPagamento()}
@@ -1316,6 +1324,8 @@ $("pagoMensalidade").addEventListener("input",atualizarTotal);$("pagoInscricao")
 async function salvarPagamento(){
   const id=$("pagoPerfilId").value,u=usuario(id),mensalidade=Number($("pagoMensalidade").value||0),inscricao=Number($("pagoInscricao").value||0),total=Number($("pagoTotal").value||0),data=$("pagoData").value,fim=$("pagoValidade").value,obs=$("pagoObservacao").value.trim();
   const proMais=false;
+  const parceriaReal=$("mrgParceriaRealV3").checked,parceriaRef=$("mrgParceriaRefV3").value.trim(),parceriaPrimeira=$("mrgParceriaPrimeiraV3").checked,parceriaRecebedor=$("mrgParceriaRecebedorV3").value;
+  if(parceriaReal&&parceriaRef.length<3){alert("Informe a referência única do recebimento ou desmarque a apuração da parceria para revisar depois.");return}
   if(!u||total<=0||!data||!fim){alert("Informe valor, data e validade.");return}
   const descricao="PRO — P4 ELITE temporariamente inativa";
   if(!confirm(`Confirmar pagamento manual de ${moeda(total)}?\n\nPlano: ${descricao}\nCliente: ${u.nome}\nValidade PRO: ${formatarDataBR(fim)}\n\nA operação será registrada de uma só vez no Supabase.`))return;
@@ -1336,7 +1346,17 @@ async function salvarPagamento(){
     fecharModalPago();
     await recarregarMantendoBusca();
     const r=resultado||{};
-    alert(`Pagamento registrado. Plano: PRO. P4 ELITE temporariamente inativa. Estado: ${r.nivel_acesso||"atualizado"}.`);
+    let complemento="";
+    if(parceriaReal){
+      try{
+        if(!r.historico_id)throw Error("Identificador de origem indisponível");
+        const {data:part,error:partErro}=await db.rpc("mrg_parceria_v1",{p_acao:"registrar_recebimento_adm",p_dados:{id:r.historico_id,referencia:parceriaRef,recebedor:parceriaRecebedor,real:true,primeira:parceriaPrimeira}});
+        if(partErro)throw partErro;
+        complemento=part?.status==="APURADO"?"\nBonificação da parceria apurada.":part?.status==="SEM_VINCULO"?"\nMensalidade sem vínculo da parceria.":part?.status==="JA_REGISTRADO"?"\nParceria já registrada.":"\nParceria: "+String(part?.status||"revisar")+".";
+      }catch(partErro){complemento="\nPagamento normal salvo. Apuração da parceria pendente; confira no painel, sem registrar o pagamento novamente."}
+      document.getElementById("mrgParceriaAtualizarV1")?.click();
+    }
+    alert(`Pagamento registrado. Plano: PRO. P4 ELITE temporariamente inativa. Estado: ${r.nivel_acesso||"atualizado"}.${complemento}`);
   }catch(e){alert("Pagamento NÃO confirmado pelo ADM: "+String(e.message||e)+". Confira o histórico antes de tentar novamente.")}
   finally{if(botao){botao.disabled=false;botao.innerText="SALVAR PAGAMENTO"}}
 }
@@ -2009,6 +2029,9 @@ verificarAdmin();
       titulo.textContent=n<0?'Saldo acumulado a receber do Leandro':'Saldo acumulado a repassar ao Leandro';
       saldo.textContent=br(Math.abs(n));
       detalhe.textContent='Bônus do mês: '+br(data.mes_bonus)+' · Repassado ao parceiro (total): '+br(data.enviado)+' · Recebido diretamente (total): '+br(data.direto);
+      const qtd=Number(data.saques_pendentes||0),aviso=document.getElementById('mrgParceriaAvisoSaqueV3'),banner=document.getElementById('mrgSaqueBannerV3');
+      aviso.hidden=qtd<=0;banner.hidden=qtd<=0;
+      if(qtd>0){const texto=qtd+' solicitação(ões) de saque · '+br(data.saques_reservados);aviso.textContent=texto;document.getElementById('mrgSaqueBannerTextoV3').textContent=texto;}
     }catch(e){saldo.textContent='—';detalhe.textContent='Parceria indisponível. As demais funções do ADM não foram afetadas.'}
     finally{pendente=false}
   }
@@ -2016,7 +2039,8 @@ verificarAdmin();
   document.getElementById('mrgParceriaAtualizarV1').addEventListener('click',consultar);
   new MutationObserver(agendar).observe(box,{attributes:true,attributeFilter:['class']});
   if(res)new MutationObserver(agendar).observe(res,{childList:true,subtree:true});
-  window.addEventListener('focus',agendar);agendar();
+  window.addEventListener('focus',agendar);document.addEventListener('visibilitychange',()=>{if(!document.hidden)agendar()});setInterval(()=>{if(!document.hidden)consultar()},60000);agendar();
+  document.getElementById('mrgParceriaRealV3').addEventListener('change',e=>{document.getElementById('mrgParceriaCamposV3').hidden=!e.target.checked});
 })();
 </script>
 <div id="mrgParceriaOverlayV2" hidden style="position:fixed;inset:0;z-index:2147483000;background:#090d13;display:none;flex-direction:column;height:100%;height:100dvh">
