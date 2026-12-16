@@ -196,8 +196,8 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
     <div class="linha" id="mrgParceriaSaldoTituloV1">Saldo acumulado a repassar</div>
     <div id="mrgParceriaSaldoV1" style="font-size:26px;font-weight:bold;color:#6ce6a0" aria-live="polite">—</div>
     <div class="linha" id="mrgParceriaDetalheV1">Consultando parceria...</div>
-    <button type="button" onclick="location.href='/parceria.html'">VISUALIZAR COMO LEANDRO</button>
-    <button type="button" onclick="location.href='/parceria.html?modo=adm'">REVISÃO / REPASSES / HISTÓRICO</button>
+    <button type="button" onclick="mrgAbrirParceriaV2(false)">VISUALIZAR COMO LEANDRO</button>
+    <button type="button" onclick="mrgAbrirParceriaV2(true)">REVISÃO / REPASSES / HISTÓRICO</button>
     <button type="button" id="mrgParceriaAtualizarV1">ATUALIZAR</button>
   </div>
 
@@ -2017,6 +2017,55 @@ verificarAdmin();
   new MutationObserver(agendar).observe(box,{attributes:true,attributeFilter:['class']});
   if(res)new MutationObserver(agendar).observe(res,{childList:true,subtree:true});
   window.addEventListener('focus',agendar);agendar();
+})();
+</script>
+<div id="mrgParceriaOverlayV2" hidden style="position:fixed;inset:0;z-index:2147483000;background:#090d13;display:none;flex-direction:column;height:100%;height:100dvh">
+ <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#141b24;border-bottom:1px solid #344355;gap:8px">
+  <strong style="font-size:15px">MRG · Parceria</strong>
+  <button type="button" onclick="mrgFecharParceriaV2()" style="width:auto;margin:0;padding:9px 14px">← VOLTAR AO ADM</button>
+ </div>
+ <iframe id="mrgParceriaFrameV2" title="Bonificação da parceria" style="width:100%;flex:1;min-height:0;border:0;background:#090d13" referrerpolicy="same-origin"></iframe>
+</div>
+<script>
+(function(){
+ const modal=document.getElementById('mrgParceriaOverlayV2'),frame=document.getElementById('mrgParceriaFrameV2'),adminBox=document.getElementById('adminBox');
+ let overflowAnterior='',abrindo=false;
+ async function sessaoAdmin(caller){
+  if(modal.hidden||caller!==frame.contentWindow||adminBox.classList.contains('escondido'))throw Error('Sessão ADM indisponível.');
+  const {data,error}=await db.auth.getSession();
+  const u=data?.session?.user;
+  if(error||!u||String(u.email||'').toLowerCase()!==ADMIN_EMAIL.toLowerCase())throw Error('Sessão ADM encerrada. Volte ao painel principal.');
+  return {email:u.email};
+ }
+ window.mrgParceriaPonteV2=Object.freeze({
+  sessao:sessaoAdmin,
+  rpc:async function(caller,acao,dados){
+   await sessaoAdmin(caller);
+   const {data,error}=await db.rpc('mrg_parceria_v1',{p_acao:acao,p_dados:dados||{}});
+   if(error)throw Error(error.message);
+   return data;
+  }
+ });
+ window.mrgAbrirParceriaV2=async function(gestao){
+  if(abrindo||!modal.hidden)return;
+  abrindo=true;
+  try{
+   const {data,error}=await db.auth.getSession();const u=data?.session?.user;
+   if(error||!u||String(u.email||'').toLowerCase()!==ADMIN_EMAIL.toLowerCase()||adminBox.classList.contains('escondido'))throw Error('Sessão ADM indisponível. Entre novamente no ADM.');
+   overflowAnterior=document.body.style.overflow;
+   document.body.style.overflow='hidden';
+   modal.hidden=false;modal.style.display='flex';
+   frame.src='/parceria.html?modo='+(gestao?'adm':'parceiro')+'&origem=adm&v=2';
+  }catch(e){alert(e.message||'Não foi possível abrir a parceria.')}
+  finally{abrindo=false}
+ };
+ window.mrgFecharParceriaV2=function(){
+  if(modal.hidden)return;
+  modal.hidden=true;modal.style.display='none';frame.src='about:blank';
+  document.body.style.overflow=overflowAnterior;
+  document.getElementById('mrgParceriaAtualizarV1')?.click();
+ };
+ new MutationObserver(()=>{if(adminBox.classList.contains('escondido'))window.mrgFecharParceriaV2()}).observe(adminBox,{attributes:true,attributeFilter:['class']});
 })();
 </script>
 </body>
