@@ -191,6 +191,15 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
     <div class="titulo">RESUMO FINANCEIRO DO MÊS</div>
     <div id="resumoFinanceiro" class="vazio">Carregando resumo...</div>
   </div>
+  <div id="mrgParceriaResumoV1" class="card" style="border:1px solid #365b48;margin:10px 0">
+    <div class="titulo">BONIFICAÇÃO DA PARCERIA · LEANDRO</div>
+    <div class="linha" id="mrgParceriaSaldoTituloV1">Saldo acumulado a repassar</div>
+    <div id="mrgParceriaSaldoV1" style="font-size:26px;font-weight:bold;color:#6ce6a0" aria-live="polite">—</div>
+    <div class="linha" id="mrgParceriaDetalheV1">Consultando parceria...</div>
+    <button type="button" onclick="location.href='/parceria.html'">VISUALIZAR COMO LEANDRO</button>
+    <button type="button" onclick="location.href='/parceria.html?modo=adm'">REVISÃO / REPASSES / HISTÓRICO</button>
+    <button type="button" id="mrgParceriaAtualizarV1">ATUALIZAR</button>
+  </div>
 
   <div class="card">
     <div class="titulo">CONTROLE DE NOVOS CADASTROS</div>
@@ -1983,6 +1992,32 @@ async function sair(){await db.auth.signOut();$("adminBox").classList.add("escon
 limparFormularioAviso();
 verificarAdmin();
 ["cfgMensalidade","cfgDesc90","cfgDesc180","cfgDesc365"].forEach(id=>document.addEventListener("input",e=>{if(e.target?.id===id)atualizarPreviaConfig()}));
+</script>
+<script>
+(function(){
+  const box=document.getElementById('adminBox'), res=document.getElementById('resumoFinanceiro');
+  const saldo=document.getElementById('mrgParceriaSaldoV1'), titulo=document.getElementById('mrgParceriaSaldoTituloV1'), detalhe=document.getElementById('mrgParceriaDetalheV1');
+  let pendente=false,timer=null;
+  const br=v=>(Number(v||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  async function consultar(){
+    if(pendente||!box||box.classList.contains('escondido'))return;
+    pendente=true;
+    try{
+      const {data,error}=await db.rpc('mrg_parceria_v1',{p_acao:'resumo',p_dados:{}});
+      if(error)throw error;
+      const n=Number(data?.saldo||0);
+      titulo.textContent=n<0?'Saldo acumulado a receber do Leandro':'Saldo acumulado a repassar ao Leandro';
+      saldo.textContent=br(Math.abs(n));
+      detalhe.textContent='Bônus do mês: '+br(data.mes_bonus)+' · Repassado ao parceiro (total): '+br(data.enviado)+' · Recebido diretamente (total): '+br(data.direto);
+    }catch(e){saldo.textContent='—';detalhe.textContent='Parceria indisponível. As demais funções do ADM não foram afetadas.'}
+    finally{pendente=false}
+  }
+  function agendar(){clearTimeout(timer);timer=setTimeout(consultar,500)}
+  document.getElementById('mrgParceriaAtualizarV1').addEventListener('click',consultar);
+  new MutationObserver(agendar).observe(box,{attributes:true,attributeFilter:['class']});
+  if(res)new MutationObserver(agendar).observe(res,{childList:true,subtree:true});
+  window.addEventListener('focus',agendar);agendar();
+})();
 </script>
 </body>
 </html>
