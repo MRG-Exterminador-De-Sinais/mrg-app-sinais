@@ -2711,7 +2711,8 @@ const viewIq=document.getElementById("viewIq");
 let buscando=false;
 let mrgUsuarioEmail="";
 let mrgLogado=false;
-let mrgControleEnvio={snarpy_ativo:true,hyper_ativo:true,mensagem:"",atualizacao_pc:false,versao_minima_pc:"1.0.1",link_pc:"",mensagem_atualizacao:""};
+const mrgControleEnvioPadrao=()=>({snarpy_ativo:true,hyper_ativo:true,mensagem:"",atualizacao_pc:false,versao_minima_pc:"1.0.1",link_pc:"",mensagem_atualizacao:""});
+let mrgControleEnvio=mrgControleEnvioPadrao();
 // Chave mestra da plataforma PC. Fonte exclusiva: RPC public.mrg_estado_plataformas().
 // Nunca usa android_ativo para decidir o acesso do Electron.
 let MRG_PLATAFORMA_PC={ativo:null,mensagem:"SISTEMA PC TEMPORARIAMENTE INDISPONÍVEL. AGUARDE A LIBERAÇÃO.",consultadoEm:0};
@@ -3689,33 +3690,50 @@ function mrgP2MostrarFechadosP3(h){
 }
 function montarHistorico(h){const itens=h.slice(0,10);if(!itens.length){document.getElementById("historicoRecente").innerHTML="<div class='empty'>Nenhum sinal encerrado ainda</div>";return}document.getElementById("historicoRecente").innerHTML=itens.map(i=>{const cls=resultadoClasse(i),cat=nomeCategoria(i);return `<div class="hist-item"><div class="hist-icon">${cat.substring(0,1)}</div><div class="hist-main"><b>${i.alvo||"-"} <span class="${cls}">${textoResultado(i)}</span></b><small>${cat} • ${i.horario||"-"} • ${textoMultiplicador(i)}</small></div><div class="hist-result ${cls}">${i.multiplicador_real||"-"}</div></div>`}).join("")}
 
-let MRG_CONTROLE_CONSULTA=null,MRG_CONTROLE_ULTIMO_OK=0;
-async function carregarControleEnvio(permitirCache=false){
-  if(MRG_CONTROLE_CONSULTA)return MRG_CONTROLE_CONSULTA;
-  if(permitirCache&&MRG_CONTROLE_ULTIMO_OK&&Date.now()-MRG_CONTROLE_ULTIMO_OK<5000)return true;
-  const consulta=(async()=>{
-    const ok=await mrgConsultarControleEnvioOriginal();
-    MRG_CONTROLE_ULTIMO_OK=ok?Date.now():0;
-    return ok;
-  })();
-  MRG_CONTROLE_CONSULTA=consulta;
-  try{return await consulta}finally{if(MRG_CONTROLE_CONSULTA===consulta)MRG_CONTROLE_CONSULTA=null}
+let MRG_CONTROLE_P4=null;
+function mrgReiniciarControleEnvio(){
+  MRG_CONTROLE_P4=null;
+  mrgControleEnvio=mrgControleEnvioPadrao();
 }
-async function mrgConsultarControleEnvioOriginal(){
-  // Controle operacional legado (sinais/atualização). A chave mestra PC NÃO é lida aqui.
-  const {data,error}=await db.from("controle_envio_apostaboom").select("snarpy_ativo,hyper_ativo,mensagem,atualizacao_pc,versao_minima_pc,link_pc,mensagem_atualizacao").eq("id",1).single();
-  if(error||!data)return false;
-  mrgControleEnvio={
-    ...mrgControleEnvio,
-    snarpy_ativo:optBoolFlex(data.snarpy_ativo,true),
-    hyper_ativo:optBoolFlex(data.hyper_ativo,true),
-    mensagem:String(data.mensagem||"").trim(),
-    atualizacao_pc:optBoolFlex(data.atualizacao_pc,false),
-    versao_minima_pc:String(data.versao_minima_pc||"1.0.1").trim()||"1.0.1",
-    link_pc:String(data.link_pc||"").trim(),
-    mensagem_atualizacao:String(data.mensagem_atualizacao||"ATUALIZAÇÃO OBRIGATÓRIA. Baixe a nova versão para continuar recebendo sinais.").trim()
-  };
-  return true;
+async function carregarControleEnvio(permitirCache=false){
+  const dono=JSON.stringify([mrgLogado,mrgUsuarioEmail,mrgSessionToken]);
+  if(MRG_CONTROLE_P4?.dono!==dono){
+    mrgReiniciarControleEnvio();
+    MRG_CONTROLE_P4={dono,consulta:null,ultimoOk:0,ausenteAte:0,repetirAte:0};
+  }
+  const estado=MRG_CONTROLE_P4, agora=Date.now();
+  if(estado.consulta)return estado.consulta;
+  if(agora<estado.ausenteAte)return true;
+  if(agora<estado.repetirAte)return false;
+  if(permitirCache&&estado.ultimoOk&&agora-estado.ultimoOk<5000)return true;
+  const consulta=(async()=>{
+    try{
+      // A linha P4 é opcional. Uma lista vazia é válida e não exige ampliar RLS.
+      const {data:linhas,error}=await db.from("controle_envio_apostaboom").select("snarpy_ativo,hyper_ativo,mensagem,atualizacao_pc,versao_minima_pc,link_pc,mensagem_atualizacao").eq("id",1).limit(1);
+      if(MRG_CONTROLE_P4!==estado)return false;
+      if(error||!Array.isArray(linhas)){estado.repetirAte=Date.now()+15000;return false}
+      const data=linhas[0];
+      if(!data){estado.ausenteAte=Date.now()+60000;return true}
+      mrgControleEnvio={
+        ...mrgControleEnvio,
+        snarpy_ativo:optBoolFlex(data.snarpy_ativo,true),
+        hyper_ativo:optBoolFlex(data.hyper_ativo,true),
+        mensagem:String(data.mensagem||"").trim(),
+        atualizacao_pc:optBoolFlex(data.atualizacao_pc,false),
+        versao_minima_pc:String(data.versao_minima_pc||"1.0.1").trim()||"1.0.1",
+        link_pc:String(data.link_pc||"").trim(),
+        mensagem_atualizacao:String(data.mensagem_atualizacao||"ATUALIZAÇÃO OBRIGATÓRIA. Baixe a nova versão para continuar recebendo sinais.").trim()
+      };
+
+      estado.ultimoOk=Date.now();
+      return true;
+    }catch(_){
+      if(MRG_CONTROLE_P4===estado)estado.repetirAte=Date.now()+15000;
+      return false;
+    }
+  })();
+  estado.consulta=consulta;
+  try{return await consulta}finally{if(estado.consulta===consulta)estado.consulta=null}
 }
 
 function mrgNormalizarEstadoPlataformas(data){
@@ -4726,7 +4744,7 @@ function mrgAbrirAoVivo(){mrgAbrirHistorico("ROXA")}
 async function carregarLeitura(){if(!mrgLogado)return;if(MRG_LEITURA_EM_CURSO){MRG_LEITURA_REPETIR=true;return}MRG_LEITURA_EM_CURSO=true;try{const{data,error}=await db.from("leituras_ao_vivo_apostaboom").select("*").eq("ativo",true).order("id",{ascending:false}).limit(12),entradas=!error&&data?mrgSelecionarEntradas(data):[];mrgAtualizarRetencao(entradas);await mrgCarregarResumos();mrgRenderizarEntradas()}catch(e){console.warn("[MRG] Falha na leitura AO VIVO:",e)}finally{MRG_LEITURA_EM_CURSO=false;if(MRG_LEITURA_REPETIR){MRG_LEITURA_REPETIR=false;setTimeout(carregarLeitura,60)}}}
 function mrgAtualizarAoVivoAgora(forcarResumo=false){if(!mrgLogado)return;if(forcarResumo)MRG_ULTIMA_ATUALIZACAO_RESUMOS=0;clearTimeout(MRG_TIMER_AO_VIVO);MRG_TIMER_AO_VIVO=setTimeout(carregarLeitura,40)}
 function mrgIniciarRealtimeAoVivo(){if(MRG_CANAL_AO_VIVO)return;try{MRG_CANAL_AO_VIVO=db.channel("mrg-boom-ao-vivo-v1").on("postgres_changes",{event:"*",schema:"public",table:"leituras_ao_vivo_apostaboom"},()=>mrgAtualizarAoVivoAgora(false)).on("postgres_changes",{event:"*",schema:"public",table:"surf_roxo_resultados_v2_app_apostaboom"},()=>mrgAtualizarAoVivoAgora(true)).on("postgres_changes",{event:"*",schema:"public",table:"executor_rosa_resultados_app_apostaboom"},()=>mrgAtualizarAoVivoAgora(true)).subscribe(status=>{MRG_RESUMOS_REALTIME_OK=status==="SUBSCRIBED";MRG_ULTIMA_ATUALIZACAO_RESUMOS=0;if(mrgLogado)mrgAtualizarAoVivoAgora(true)})}catch(e){MRG_RESUMOS_REALTIME_OK=false;console.warn("[MRG] Realtime indisponível; mantendo consulta de segurança.",e)}}
-function mrgPararRealtimeAoVivo(){MRG_RESUMOS_REALTIME_OK=false;MRG_ULTIMA_ATUALIZACAO_RESUMOS=0;MRG_RESUMOS_PENDENTE=false;MRG_CONTROLE_ULTIMO_OK=0;clearTimeout(MRG_TIMER_AO_VIVO);MRG_TIMER_AO_VIVO=null;if(!MRG_CANAL_AO_VIVO)return;try{db.removeChannel(MRG_CANAL_AO_VIVO)}catch(e){}MRG_CANAL_AO_VIVO=null}
+function mrgPararRealtimeAoVivo(){MRG_RESUMOS_REALTIME_OK=false;MRG_ULTIMA_ATUALIZACAO_RESUMOS=0;MRG_RESUMOS_PENDENTE=false;mrgReiniciarControleEnvio();clearTimeout(MRG_TIMER_AO_VIVO);MRG_TIMER_AO_VIVO=null;if(!MRG_CANAL_AO_VIVO)return;try{db.removeChannel(MRG_CANAL_AO_VIVO)}catch(e){}MRG_CANAL_AO_VIVO=null}
 
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)mrgAtualizarAoVivoAgora(true)});
 window.addEventListener("online",()=>mrgAtualizarAoVivoAgora(true));
