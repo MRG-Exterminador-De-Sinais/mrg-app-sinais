@@ -2463,10 +2463,83 @@ function mrgP3AbrirVelaDetalhe(v,selo,hora){
 function mrgP3RenderHistorico(){const g=document.getElementById("p3HistoricoGrid");const meta=document.getElementById("p3HistoricoMeta");if(!g)return;const dados=MRG_P3_HIST_DADOS.filter(mrgP3PassaFiltro),casas=mrgP3CasasMapa();if(meta)meta.textContent=`${dados.length} velas carregadas`;const acoes=document.querySelector(".p3-history-actions");if(acoes)acoes.style.display=MRG_P3_HIST_FILTRO==="TODAS"?"":"none";g.innerHTML=dados.length?dados.map((v,idx)=>{const mult=Number(v.multiplicador)||0;let hora=String(v.hora||"").slice(-8);if(!hora&&v.data_hora)try{hora=new Date(v.data_hora).toLocaleTimeString("pt-BR",{hour12:false})}catch(e){};const selo=mrgP3CasasSelo(v,casas);return `<div class="mrg-vela-card ${mrgCorVela(mult)}${selo?" mrg-casas-card":""}" data-mrg-vela-index="${idx}" role="button" tabindex="0" aria-label="Ver resumo da vela"><div class="mrg-vela-mult">${mrgP3MultExato(v.multiplicador)}</div><div class="mrg-vela-hora">${hora||"--:--:--"}</div>${mrgP3RoundSomenteNumeros(v)}${selo?`<i class="mrg-casas-selo${selo==="★"?" rosa":""}" title="${mrgP3CasasTitulo(selo)}">${selo}</i>`:""}</div>`}).join(""):'<div class="empty">Sem velas para este filtro.</div>';const abrir=ev=>{const card=ev.target.closest?.('[data-mrg-vela-index]');if(!card||!g.contains(card))return;const v=dados[Number(card.dataset.mrgVelaIndex)];if(v)mrgP3AbrirVelaDetalhe(v,mrgP3CasasSelo(v,casas),card.querySelector('.mrg-vela-hora')?.textContent||'--:--:--')};g.onclick=abrir;g.onkeydown=ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.closest?.('[data-mrg-vela-index]')){ev.preventDefault();abrir(ev)}};mrgP3AgendarFonteGrade()}
 function mrgP3AplicarFiltroHistorico(consulta,filtro){if(filtro==="AZUL"||filtro==="ROXO"||filtro==="ROSA")return consulta.eq("cor",filtro);if(filtro==="10-50")return consulta.gte("multiplicador",10).lt("multiplicador",50);if(filtro==="50-100")return consulta.gte("multiplicador",50).lt("multiplicador",100);if(filtro==="100-200")return consulta.gte("multiplicador",100).lt("multiplicador",200);if(filtro==="200+")return consulta.gte("multiplicador",200);return consulta}
 
-async function mrgP3CarregarHistorico24h(){if(!mrgLogado)return;const filtro=MRG_P3_HIST_FILTRO||"TODAS";const limite=filtro==="TODAS"?MRG_P3_HIST_LIMITE:100;const chave=filtro+"|"+limite;const agora=Date.now();if(filtro!=="TODAS"&&MRG_P3_HIST_ULTIMA_CHAVE===chave&&agora-MRG_P3_HIST_ULTIMA_CARGA<10000){mrgP3RenderHistorico();return}try{let consulta=db.from("mrg_analista_velas_24h").select("*").order("data_hora",{ascending:false}).limit(limite);consulta=mrgP3AplicarFiltroHistorico(consulta,filtro);const{data,error}=await consulta;if(error)throw error;MRG_P3_HIST_DADOS=Array.isArray(data)?data:[];MRG_P3_HIST_ULTIMA_CHAVE=chave;MRG_P3_HIST_ULTIMA_CARGA=agora;mrgP3RenderHistorico();if(filtro==="TODAS")try{Promise.resolve(mrgP3EspelhoGarantirMemoria(MRG_P3_HIST_DADOS)).catch(e=>console.warn('[MRG] Espelho local:',e))}catch(e){console.warn('[MRG] Espelho local:',e)}}catch(e){const g=document.getElementById("p3HistoricoGrid");if(g)g.innerHTML='<div class="empty">Histórico 24h temporariamente indisponível.</div>'}}
-function mrgP3Filtro(f,btn){MRG_P3_HIST_FILTRO=f||"TODAS";MRG_P3_HIST_ULTIMA_CHAVE="";document.querySelectorAll('[data-p3f]').forEach(b=>b.classList.toggle('ativo',b===btn));mrgP3CarregarHistorico24h()}
-function mrgP3CarregarMais(){if(MRG_P3_HIST_FILTRO!=="TODAS")return;MRG_P3_HIST_LIMITE+=100;MRG_P3_HIST_ULTIMA_CHAVE="";mrgP3CarregarHistorico24h()}
-function mrgP3VoltarInicio(){MRG_P3_HIST_LIMITE=50;MRG_P3_HIST_ULTIMA_CHAVE="";mrgP3CarregarHistorico24h()}
+let MRG_P3_HIST_24_DONO=null;
+let MRG_P3_HIST_24_CACHE=[], MRG_P3_HIST_24_FIM=false;
+let MRG_P3_HIST_24_GERACAO=0, MRG_P3_HIST_24_OCUPADO=false, MRG_P3_HIST_24_PENDENTE=false;
+function mrgP3HistoricoPagina(corte,tamanho,anterior){
+  let q=db.from("mrg_analista_velas_24h").select("*").gte("data_hora",corte)
+    .order("data_hora",{ascending:false}).order("id",{ascending:false}).limit(tamanho);
+  if(anterior)q=q.or("data_hora.lt."+anterior.data_hora+",and(data_hora.eq."+anterior.data_hora+",id.lt."+anterior.id+")");
+  return q;
+}
+async function mrgP3CarregarHistorico24h(forcar=false){
+  if(!mrgLogado)return;
+  const email=mrgUsuarioEmail, sessao=mrgSessionToken;
+  if(!MRG_P3_HIST_24_DONO||MRG_P3_HIST_24_DONO.email!==email||MRG_P3_HIST_24_DONO.sessao!==sessao){
+    MRG_P3_HIST_24_DONO={email,sessao};
+    MRG_P3_HIST_24_CACHE=[];MRG_P3_HIST_24_FIM=false;MRG_P3_HIST_DADOS=[];
+    MRG_P3_HIST_ULTIMA_CHAVE="";MRG_P3_HIST_ULTIMA_CARGA=0;MRG_P3_HIST_24_GERACAO++;forcar=true;
+  }
+  if(MRG_P3_HIST_24_OCUPADO){if(forcar)MRG_P3_HIST_24_PENDENTE=true;return}
+  const geracao=MRG_P3_HIST_24_GERACAO;
+  const filtro=MRG_P3_HIST_FILTRO||"TODAS", limite=filtro==="TODAS"?MRG_P3_HIST_LIMITE:100;
+  const chave=filtro+"|"+limite, agora=Date.now();
+  if(filtro!=="TODAS"&&MRG_P3_HIST_ULTIMA_CHAVE===chave&&agora-MRG_P3_HIST_ULTIMA_CARGA<10000){mrgP3RenderHistorico();return}
+  const corteMs=agora-86400000, corte=new Date(corteMs).toISOString();
+  const obsoleto=()=>!mrgLogado||email!==mrgUsuarioEmail||sessao!==mrgSessionToken||geracao!==MRG_P3_HIST_24_GERACAO;
+  const ler=async(q)=>{const{data,error}=await q;if(error)throw error;return Array.isArray(data)?data:[]};
+  MRG_P3_HIST_24_OCUPADO=true;
+  try{
+    let dados;
+    if(filtro!=="TODAS"){
+      dados=await ler(mrgP3AplicarFiltroHistorico(mrgP3HistoricoPagina(corte,limite),filtro));
+    }else{
+      const cache=MRG_P3_HIST_24_CACHE.filter(v=>Date.parse(v.data_hora)>=corteMs);
+      const quantidade=50;
+      const recentes=await ler(mrgP3HistoricoPagina(corte,quantidade));
+      if(obsoleto())return;
+      const chaves=new Set(recentes.map(v=>String(v.id)));
+      let ultimoComum=cache.length-1;
+      while(ultimoComum>=0&&!chaves.has(String(cache[ultimoComum].id)))ultimoComum--;
+      const sobreposto=ultimoComum>=0;
+      dados=sobreposto?recentes.concat(cache.slice(ultimoComum+1)):recentes;
+      let fim=recentes.length<quantidade||(sobreposto&&MRG_P3_HIST_24_FIM);
+      while(!fim&&dados.length<limite){
+        const pedido=Math.min(100,limite-dados.length);
+        const proxima=await ler(mrgP3HistoricoPagina(corte,pedido,dados[dados.length-1]));
+        if(obsoleto())return;
+        const idsExistentes=new Set(dados.map(v=>String(v.id)));
+        const novos=proxima.filter(v=>!idsExistentes.has(String(v.id)));
+        dados=dados.concat(novos);
+        fim=proxima.length<pedido||!novos.length;
+      }
+      if(obsoleto())return;
+      if(dados.length>limite){dados=dados.slice(0,limite);fim=false}
+      MRG_P3_HIST_24_CACHE=dados;
+      MRG_P3_HIST_24_FIM=fim;
+    }
+    if(obsoleto())return;
+    const anteriores=MRG_P3_HIST_DADOS;
+    const mudou=MRG_P3_HIST_ULTIMA_CHAVE!==chave||anteriores.length!==dados.length||
+      dados.some((v,i)=>["id","data_hora","hora","multiplicador","numero_rodada","cor"].some(k=>v[k]!==anteriores[i]?.[k]));
+    MRG_P3_HIST_DADOS=dados;
+    MRG_P3_HIST_ULTIMA_CHAVE=chave;
+    MRG_P3_HIST_ULTIMA_CARGA=agora;
+    if(mudou)mrgP3RenderHistorico();
+    if(filtro==="TODAS")try{Promise.resolve(mrgP3EspelhoGarantirMemoria(MRG_P3_HIST_DADOS.slice(0,1000))).catch(e=>console.warn('[MRG] Espelho local:',e))}catch(e){console.warn('[MRG] Espelho local:',e)}
+  }catch(e){
+    if(!obsoleto()&&(!MRG_P3_HIST_DADOS.length||MRG_P3_HIST_ULTIMA_CHAVE!==chave)){
+      const g=document.getElementById("p3HistoricoGrid");
+      if(g&&!MRG_P3_HIST_DADOS.length)g.innerHTML='<div class="empty">Histórico 24h temporariamente indisponível.</div>';
+    }
+  }finally{
+    MRG_P3_HIST_24_OCUPADO=false;
+    if(MRG_P3_HIST_24_PENDENTE){MRG_P3_HIST_24_PENDENTE=false;void mrgP3CarregarHistorico24h(true)}
+  }
+}
+function mrgP3Filtro(f,btn){MRG_P3_HIST_FILTRO=f||"TODAS";MRG_P3_HIST_ULTIMA_CHAVE="";MRG_P3_HIST_24_GERACAO++;document.querySelectorAll('[data-p3f]').forEach(b=>b.classList.toggle('ativo',b===btn));void mrgP3CarregarHistorico24h(true)}
+function mrgP3CarregarMais(){if(MRG_P3_HIST_FILTRO!=="TODAS"||MRG_P3_HIST_24_FIM&&MRG_P3_HIST_DADOS.length>=MRG_P3_HIST_24_CACHE.length)return;MRG_P3_HIST_LIMITE+=100;MRG_P3_HIST_24_GERACAO++;void mrgP3CarregarHistorico24h(true)}
+function mrgP3VoltarInicio(){MRG_P3_HIST_LIMITE=50;MRG_P3_HIST_ULTIMA_CHAVE="";MRG_P3_HIST_24_GERACAO++;void mrgP3CarregarHistorico24h(true)}
 function mrgP3TextoSeguro(valor){return String(valor??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function mrgP3DataMilionaria(valor){try{const d=new Date(valor);if(Number.isNaN(d.getTime()))return "--";return d.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})}catch(e){return "--"}}
 function mrgLimparMilionariasPC(){
