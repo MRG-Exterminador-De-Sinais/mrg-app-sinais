@@ -465,10 +465,14 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
   </div>
 
   <div class="card">
-    <div class="titulo">MODIFICAR CÓDIGO DE INDICAÇÃO</div>
-    <div class="linha">O valor salvo entra automaticamente no rodapé das próximas listas copiadas.</div>
-    <input id="indicacaoListaFutura" type="text" autocomplete="off" placeholder="Cole aqui o código ou link de indicação">
-    <button class="hist" onclick="salvarIndicacaoListaFuturaAdm()">SALVAR CÓDIGO DE INDICAÇÃO</button>
+    <div class="titulo">CÓDIGOS DE INDICAÇÃO — 1WIN</div>
+    <div class="linha">Alternância automática a cada nova lista. A cópia do resultado não altera a vez.</div>
+    <label class="linha" for="indicacaoListaFutura"><b>Código Maicon</b></label>
+    <input id="indicacaoListaFutura" type="text" autocomplete="off" placeholder="Código ou link Maicon" disabled>
+    <label class="linha" for="indicacaoListaFuturaLeandro"><b>Código Leandro</b></label>
+    <input id="indicacaoListaFuturaLeandro" type="text" autocomplete="off" placeholder="Código ou link Leandro" disabled>
+    <div id="indicacaoListaFuturaProximo" class="linha">Consultando códigos salvos...</div>
+    <button id="indicacaoListaFuturaSalvar" class="hist" onclick="salvarIndicacaoListaFuturaAdm()" disabled>SALVAR CÓDIGOS DE INDICAÇÃO</button>
     <div id="indicacaoListaFuturaMsg" class="msg"></div>
   </div>
 
@@ -486,10 +490,14 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
   </div>
 
   <div class="card">
-    <div class="titulo">MODIFICAR LINK DE INDICAÇÃO — APOSTABOOM</div>
-    <div class="linha">O valor salvo entra automaticamente no rodapé das próximas listas copiadas.</div>
-    <input id="indicacaoListaElite4" type="text" autocomplete="off" placeholder="Cole aqui o código ou link de indicação">
-    <button class="hist" onclick="salvarIndicacaoListaElite4Adm()">SALVAR CÓDIGO DE INDICAÇÃO</button>
+    <div class="titulo">CÓDIGOS DE INDICAÇÃO — APOSTABOOM</div>
+    <div class="linha">Alternância automática a cada nova lista. A cópia do resultado não altera a vez.</div>
+    <label class="linha" for="indicacaoListaElite4"><b>Código Maicon</b></label>
+    <input id="indicacaoListaElite4" type="text" autocomplete="off" placeholder="Código ou link Maicon" disabled>
+    <label class="linha" for="indicacaoListaElite4Leandro"><b>Código Leandro</b></label>
+    <input id="indicacaoListaElite4Leandro" type="text" autocomplete="off" placeholder="Código ou link Leandro" disabled>
+    <div id="indicacaoListaElite4Proximo" class="linha">Consultando códigos salvos...</div>
+    <button id="indicacaoListaElite4Salvar" class="hist" onclick="salvarIndicacaoListaElite4Adm()" disabled>SALVAR CÓDIGOS DE INDICAÇÃO</button>
     <div id="indicacaoListaElite4Msg" class="msg"></div>
   </div>
 
@@ -1889,8 +1897,7 @@ function renderListaFuturaAdm(){
     det.innerText="A Projeção Futura continua atualizando normalmente. O acompanhamento começa somente no clique.";
     btn.innerText="COPIAR LISTA";btn.disabled=window.LISTA_FUTURA_OCUPADO;
   }
-  const inp=$("indicacaoListaFutura");
-  if(inp&&document.activeElement!==inp&&typeof e.indicacao==="string")inp.value=e.indicacao;
+  renderCodigosListaAdm("Futura",e);
 }
 
 async function carregarListaFuturaAdm(silencioso=false){
@@ -1907,17 +1914,40 @@ async function carregarListaFuturaAdm(silencioso=false){
   return window.LISTA_FUTURA_ESTADO;
 }
 
-async function salvarIndicacaoListaFuturaAdm(){
-  const valor=$("indicacaoListaFutura").value.trim(),msg=$("indicacaoListaFuturaMsg");
-  if(!valor){msg.innerHTML='<span class="erro">Informe o código/link de indicação.</span>';return}
-  msg.innerText="Salvando...";
-  const{data,error}=await db.rpc("admin_mrg_salvar_indicacao_lista_futura",{p_indicacao:valor});
-  if(error){msg.innerHTML=`<span class="erro">${escHtml(error.message)}</span>`;return}
-  msg.innerText="Código de indicação salvo para as próximas listas.";
-  if(!window.LISTA_FUTURA_ESTADO)window.LISTA_FUTURA_ESTADO={status:"LIVRE"};
-  window.LISTA_FUTURA_ESTADO.indicacao=data?.indicacao||valor;
-  renderListaFuturaAdm();
+function renderCodigosListaAdm(tipo,e){
+  const base="indicacaoLista"+tipo;
+  const maicon=$(base),leandro=$(base+"Leandro"),salvar=$(base+"Salvar"),proximo=$(base+"Proximo");
+  if(!maicon||!leandro||!salvar||!proximo)return;
+  const pronto=typeof e.indicacao_maicon==="string"&&typeof e.indicacao_leandro==="string";
+  const ocupado=salvar.dataset.salvando==="1";
+  maicon.disabled=leandro.disabled=salvar.disabled=!pronto||ocupado;
+  if(!pronto){proximo.innerText="Aguardando configuração salva.";return;}
+  if(document.activeElement!==maicon&&maicon.dataset.editado!=="1")maicon.value=e.indicacao_maicon;
+  if(document.activeElement!==leandro&&leandro.dataset.editado!=="1")leandro.value=e.indicacao_leandro;
+  const nome=e.proximo_indicacao===1?"Maicon":e.proximo_indicacao===2?"Leandro":"Nenhum";
+  const ambos=!!e.indicacao_maicon.trim()&&!!e.indicacao_leandro.trim();
+  proximo.innerText="Próximo código: "+nome+(ambos?" · alternância ativa":nome==="Nenhum"?" · cadastre um código":" · alternância disponível ao salvar os dois");
 }
+async function salvarCodigosListaAdm(tipo){
+  const base="indicacaoLista"+tipo;
+  const maicon=$(base),leandro=$(base+"Leandro"),btn=$(base+"Salvar"),msg=$(base+"Msg");
+  if(btn.disabled)return;
+  const elite=tipo==="Elite4",chave=elite?"LISTA_ELITE4_ESTADO":"LISTA_FUTURA_ESTADO";
+  const p_maicon=maicon.value.trim(),p_leandro=leandro.value.trim();
+  if(!p_maicon&&!p_leandro){msg.innerText="Informe pelo menos um código/link.";return;}
+  if(p_maicon&&p_maicon===p_leandro){msg.innerText="Informe dois códigos/links distintos.";return;}
+  btn.dataset.salvando="1";renderCodigosListaAdm(tipo,window[chave]||{});msg.innerText="Salvando...";
+  try{
+    const {data,error}=await db.rpc(elite?"admin_mrg_salvar_indicacoes_lista_futura_elite4":"admin_mrg_salvar_indicacoes_lista_futura",{p_maicon,p_leandro});
+    if(error)throw error;
+    if(!data?.ok)throw Error("Salvamento não confirmado.");
+    delete maicon.dataset.editado;delete leandro.dataset.editado;
+    window[chave]={...(window[chave]||{}),...data};
+    msg.innerText=p_maicon&&p_leandro?"Códigos salvos. Alternância ativa.":"Código salvo. Cadastre os dois para alternar.";
+  }catch(e){msg.innerHTML='<span class="erro">'+escHtml(e.message||e)+'</span>';}
+  finally{delete btn.dataset.salvando;renderCodigosListaAdm(tipo,window[chave]||{});}
+}
+async function salvarIndicacaoListaFuturaAdm(){await salvarCodigosListaAdm("Futura");}
 
 function montarTextoListaFuturaLimpo(textoOriginal, indicacao){
   const bruto=String(textoOriginal||"").replace(/\r/g,"").trim();
@@ -2020,10 +2050,11 @@ async function acaoListaFuturaAdm(){
       return;
     }
 
-    const{data,error}=await db.rpc("admin_mrg_copiar_lista_futura");
+    const{data,error}=await db.rpc("admin_mrg_copiar_lista_futura_alternada");
     if(error)throw error;
     const textoCompleto=String(data?.texto_lista||"");
-    const indicacao=String((window.LISTA_FUTURA_ESTADO||{}).indicacao||$("indicacaoListaFutura")?.value||"").trim();
+    const indicacao=String(data?.indicacao||"").trim();
+    if(!indicacao)throw Error("O código selecionado não foi retornado pelo sistema.");
     const texto=montarTextoListaFuturaLimpo(textoCompleto,indicacao);
     const copiou=await copiarTextoDiretoAdm(texto);
     if(!copiou){
@@ -2090,8 +2121,7 @@ function renderListaElite4Adm(){
     det.innerText="Consultando acompanhamento da ApostaBoom.";
     btn.innerText="AGUARDANDO";btn.className="aguardando";btn.disabled=true;
   }
-  const inp=$("indicacaoListaElite4");
-  if(inp&&document.activeElement!==inp&&inp.dataset.editado!=="1"&&typeof e.indicacao==="string")inp.value=e.indicacao;
+  renderCodigosListaAdm("Elite4",e);
 }
 async function carregarListaElite4Adm(silencioso=false,forcar=false){
   if(window.LISTA_ELITE4_LENDO||(window.LISTA_ELITE4_OCUPADO&&!forcar))return window.LISTA_ELITE4_ESTADO;
@@ -2110,23 +2140,7 @@ async function carregarListaElite4Adm(silencioso=false,forcar=false){
     throw e;
   }finally{window.LISTA_ELITE4_LENDO=false;renderListaElite4Adm();}
 }
-async function salvarIndicacaoListaElite4Adm(){
-  if(window.LISTA_ELITE4_OCUPADO||window.LISTA_ELITE4_LENDO)return;
-  const inp=$("indicacaoListaElite4"),valor=inp.value.trim(),msg=$("indicacaoListaElite4Msg");
-  if(!valor){msg.innerHTML='<span class="erro">Informe o código/link de indicação da ApostaBoom.</span>';return}
-  window.LISTA_ELITE4_OCUPADO=true;renderListaElite4Adm();msg.innerText="Salvando...";
-  try{
-    const {data,error}=await db.rpc("admin_mrg_salvar_indicacao_lista_futura_elite4",{p_indicacao:valor});
-    if(error)throw error;
-    if(!data?.ok)throw Error("Salvamento não confirmado.");
-    delete inp.dataset.editado;
-    if(!window.LISTA_ELITE4_ESTADO)window.LISTA_ELITE4_ESTADO={};
-    window.LISTA_ELITE4_ESTADO.indicacao=data.indicacao||valor;
-    msg.innerText="Link/código da ApostaBoom salvo.";
-    await carregarListaElite4Adm(true,true);
-  }catch(e){msg.innerHTML='<span class="erro">'+escHtml(e.message||e)+'</span>';}
-  finally{window.LISTA_ELITE4_OCUPADO=false;renderListaElite4Adm();}
-}
+async function salvarIndicacaoListaElite4Adm(){await salvarCodigosListaAdm("Elite4");}
 async function acaoListaElite4Adm(){
   if(window.LISTA_ELITE4_OCUPADO||window.LISTA_ELITE4_LENDO)return;
   const atual=window.LISTA_ELITE4_ESTADO||{};
@@ -2146,9 +2160,11 @@ async function acaoListaElite4Adm(){
       const {error}=await db.rpc("admin_mrg_marcar_resultado_lista_futura_copiado_elite4",{p_lista_id:Number(atual.lista_id)});
       if(error)throw error;aviso="Resultado da ApostaBoom copiado.";
     }else{
-      const {data,error}=await db.rpc("admin_mrg_copiar_lista_futura_elite4");
+      const {data,error}=await db.rpc("admin_mrg_copiar_lista_futura_alternada_elite4");
       if(error)throw error;
-      const texto=montarTextoListaFuturaLimpo(String(data?.texto_lista||""),String(data?.indicacao||atual.indicacao||"")).replace("MRG EXTERMINADOR 1WIN","MRG EXTERMINADOR · ELITE 4 APOSTABOOM");
+      const indicacao=String(data?.indicacao||"").trim();
+      if(!indicacao)throw Error("O código selecionado não foi retornado pelo sistema.");
+      const texto=montarTextoListaFuturaLimpo(String(data?.texto_lista||""),indicacao).replace("MRG EXTERMINADOR 1WIN","MRG EXTERMINADOR · ELITE 4 APOSTABOOM");
       if(!texto)throw Error("A lista da ApostaBoom foi retornada sem texto.");
       if(await copiarTextoDiretoAdm(texto)){aviso="Lista Elite 4 copiada. Acompanhamento iniciado.";}
       else{window.prompt("Copie manualmente a lista da ApostaBoom:",texto);aviso="Acompanhamento iniciado. Cópia automática indisponível.";}
@@ -2159,7 +2175,7 @@ async function acaoListaElite4Adm(){
     msg.innerHTML='<span class="erro">'+escHtml(e.message||e)+'</span>';
   }finally{window.LISTA_ELITE4_OCUPADO=false;renderListaElite4Adm();}
 }
-$("indicacaoListaElite4")?.addEventListener("input",e=>e.target.dataset.editado="1");
+["indicacaoListaFutura","indicacaoListaFuturaLeandro","indicacaoListaElite4","indicacaoListaElite4Leandro"].forEach(id=>$(id)?.addEventListener("input",e=>e.target.dataset.editado="1"));
 
 setInterval(()=>{
   const sec=$("secaoListasFuturas");
