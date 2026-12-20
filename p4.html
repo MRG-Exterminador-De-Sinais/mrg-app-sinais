@@ -6136,6 +6136,15 @@ html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking>.mrg-ranking
 html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking>.mrg-ranking-minutos>section>div:last-child>div>small{font-size:10px!important;line-height:1}
 html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking>.mrg-ranking-minutos>section>b{font-size:10px!important}
 html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking>.mrg-ranking-minutos>section>div:first-of-type{font-size:9.5px!important}
+/* Minuto Bom no Windows: usar a altura disponível sem perder a 3ª fileira. */
+html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking:not([hidden]){grid-template-rows:auto minmax(min-content,1fr)}
+html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking>.mrg-ranking-minutos{align-self:stretch;grid-template-rows:auto minmax(min-content,1fr)}
+html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking .mrg-ranking-det{font-size:12px;line-height:1.1;font-weight:700}
+html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking>.mrg-ranking-minutos>section{align-self:stretch;grid-template-rows:auto minmax(min-content,1fr)}
+html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking>.mrg-ranking-minutos>section>div:last-child{align-self:stretch;grid-auto-rows:minmax(22px,1fr);max-height:158px}
+html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking>.mrg-ranking-minutos>section>div:last-child>div{display:grid!important;grid-template-columns:2em minmax(0,1fr);align-items:center;justify-items:start;min-height:22px;gap:3px!important;padding:1px 9px!important;text-align:left!important;font-variant-numeric:tabular-nums}
+html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking>.mrg-ranking-minutos>section>div:last-child>div>strong{font-size:14px!important}
+html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking>.mrg-ranking-minutos>section>div:last-child>div>small{font-size:11px!important}
 </style>
 <script id="mrg-p3-norte-pc-personalizar-js">
 (function(){
