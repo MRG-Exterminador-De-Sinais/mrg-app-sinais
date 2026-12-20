@@ -1933,7 +1933,7 @@ function renderListaPartHistorico(tipo,e){
     label.textContent="Lista #"+String(row.numero_dia??"—").padStart(2,"0")+" · "+String(row.data_lista||"").split("-").reverse().join("/")+" · "+listaPartDono(row.dono)+(row.status==="ABORTADO"?" · Cancelada":" · Concluída");
     div.append(label);
     if(row.pode_copiar){
-      const b=document.createElement("button");b.type="button";b.className="resultado";b.textContent="COPIAR RESULTADO";
+      const b=document.createElement("button");b.type="button";b.className="resultado";b.textContent=row.status==="ABORTADO"?"COPIAR RESULTADO PARCIAL":"COPIAR RESULTADO";
       b.onclick=async()=>{
         if(b.disabled)return;b.disabled=true;
         const msg=$(tipo==="Win"?"listaFuturaMsg":"listaElite4Msg"),g=tipo==="Win"?"1WIN":"ELITE4";
@@ -1945,7 +1945,7 @@ function renderListaPartHistorico(tipo,e){
             window.prompt("Copie o resultado manualmente:",data.resultado_texto);
             msg.textContent="Resultado disponível para cópia manual.";return;
           }
-          const ok=await listaPartRpc("confirmar_resultado",g,row.id);if(ok.error)throw ok.error;
+          if(data.confirmar_copia!==false){const ok=await listaPartRpc("confirmar_resultado",g,row.id);if(ok.error)throw ok.error;}
           msg.textContent="Resultado copiado.";
         }catch(e2){msg.textContent=e2.message||"Não foi possível copiar."}
         finally{b.disabled=false}
@@ -1963,7 +1963,7 @@ function renderListaFuturaAdm(){
   if(e.status==="ACOMPANHANDO"){
     estado.innerText="ACOMPANHANDO POR "+listaPartDono(e.dono).toUpperCase();
     det.innerText=`Lista #${e.numero_dia!=null?String(e.numero_dia).padStart(2,"0"):"-"} · ${Number(e.sinais_resolvidos||0)}/${Number(e.sinais_total||10)} horários concluídos${e.criada_em?" · copiada em "+listaFuturaFormatarData(e.criada_em):""}`;
-    btn.innerText=e.pode_abortar?"ABORTAR LISTA":"LISTA EM ACOMPANHAMENTO";btn.className=e.pode_abortar?"bloquear":"";btn.disabled=window.LISTA_FUTURA_OCUPADO||!e.pode_abortar;
+    btn.innerText=e.pode_abortar?(e.intervencao_adm?"ABORTAR LISTA DE "+listaPartDono(e.dono).toUpperCase():"ABORTAR LISTA"):"LISTA EM ACOMPANHAMENTO";btn.className=e.pode_abortar?"bloquear":"";btn.disabled=window.LISTA_FUTURA_OCUPADO||!e.pode_abortar;
   }else if(e.status==="RESULTADO_PRONTO"){
     estado.innerText="RESULTADO PRONTO";
     det.innerText=`Lista #${e.numero_dia!=null?String(e.numero_dia).padStart(2,"0"):"-"} concluída${e.concluida_em?" em "+listaFuturaFormatarData(e.concluida_em):""}`;
@@ -2103,7 +2103,7 @@ function montarTextoListaFuturaLimpo(textoOriginal, indicacao){
 async function acaoListaFuturaAdm(){
   if(window.LISTA_FUTURA_OCUPADO)return;
   const atual=window.LISTA_FUTURA_ESTADO||{};
-  if(atual.status==="ACOMPANHANDO"&&(!atual.pode_abortar||!confirm("Abortar esta lista?")))return;
+  if(atual.status==="ACOMPANHANDO"&&(!atual.pode_abortar||!confirm(atual.intervencao_adm?"Abortar como administrador a lista iniciada por "+listaPartDono(atual.dono)+"? O resultado parcial ficará disponível no histórico.":"Abortar esta lista?")))return;
   window.LISTA_FUTURA_OCUPADO=true;renderListaFuturaAdm();
   const msg=$("listaFuturaMsg");
   try{
@@ -2114,7 +2114,7 @@ async function acaoListaFuturaAdm(){
       if(error)throw error;
       if(!data?.ok)throw new Error("O acompanhamento não pôde ser abortado.");
       await carregarListaFuturaAdm(true);
-      msg.innerText="Lista abortada. Nenhum resultado copiado; número liberado para a próxima lista.";
+      msg.innerText="Lista abortada. O resultado parcial está no Histórico das listas.";
       return;
     }
     if(atual.status==="RESULTADO_PRONTO"){
@@ -2178,7 +2178,7 @@ function renderListaElite4Adm(){
   if(e.status==="ACOMPANHANDO"){
     estado.innerText="ACOMPANHANDO POR "+listaPartDono(e.dono).toUpperCase()+" — APOSTABOOM";
     det.innerText="Lista #"+numero+" · "+Number(e.sinais_resolvidos||0)+"/"+Number(e.sinais_total||10)+" horários concluídos"+(e.criada_em?" · copiada em "+listaFuturaFormatarData(e.criada_em):"")+(e.historico_pronto?"":" · aguardando velas atualizadas");
-    btn.innerText=e.pode_abortar?"ABORTAR LISTA":"LISTA EM ACOMPANHAMENTO";btn.className=e.pode_abortar?"bloquear":"";btn.disabled=btn.disabled||!e.pode_abortar;
+    btn.innerText=e.pode_abortar?(e.intervencao_adm?"ABORTAR LISTA DE "+listaPartDono(e.dono).toUpperCase():"ABORTAR LISTA"):"LISTA EM ACOMPANHAMENTO";btn.className=e.pode_abortar?"bloquear":"";btn.disabled=btn.disabled||!e.pode_abortar;
   }else if(e.status==="RESULTADO_PRONTO"){
     estado.innerText="RESULTADO PRONTO — APOSTABOOM";
     det.innerText="Lista #"+numero+" concluída"+(e.concluida_em?" em "+listaFuturaFormatarData(e.concluida_em):"");
@@ -2226,7 +2226,7 @@ async function acaoListaElite4Adm(){
   if(window.LISTA_ELITE4_OCUPADO||window.LISTA_ELITE4_LENDO)return;
   const atual=window.LISTA_ELITE4_ESTADO||{};
   if(!["LIVRE","ACOMPANHANDO","RESULTADO_PRONTO"].includes(atual.status))return;
-  if(atual.status==="ACOMPANHANDO"&&(!atual.pode_abortar||!confirm("Abortar esta lista?")))return;
+  if(atual.status==="ACOMPANHANDO"&&(!atual.pode_abortar||!confirm(atual.intervencao_adm?"Abortar como administrador a lista iniciada por "+listaPartDono(atual.dono)+"? O resultado parcial ficará disponível no histórico.":"Abortar esta lista?")))return;
   window.LISTA_ELITE4_OCUPADO=true;renderListaElite4Adm();
   const msg=$("listaElite4Msg");
   let aviso="";
@@ -2235,7 +2235,7 @@ async function acaoListaElite4Adm(){
       const id=Number(atual.lista_id||0);if(!id)throw Error("Lista sem identificação válida.");
       const {data,error}=await db.rpc("admin_mrg_abortar_lista_futura_elite4",{p_lista_id:id});
       if(error)throw error;if(!data?.ok)throw Error("O acompanhamento não pôde ser abortado.");
-      aviso="Lista Elite 4 abortada. Número liberado para a próxima lista.";
+      aviso="Lista da Aposta Boom abortada. O resultado parcial está no Histórico das listas.";
     }else if(atual.status==="RESULTADO_PRONTO"){
       const texto=String(atual.resultado_texto||"");if(!texto)throw Error("Resultado sem texto.");
       if(!await copiarTextoDiretoAdm(texto)){window.prompt("Copie manualmente o resultado da ApostaBoom:",texto);throw Error("Cópia automática indisponível. O resultado permanece pronto.");}
