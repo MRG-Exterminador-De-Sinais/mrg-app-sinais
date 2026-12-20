@@ -462,6 +462,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
     </div>
     <button id="btnListaFutura" disabled onclick="acaoListaFuturaAdm()">CARREGANDO...</button>
     <div id="listaFuturaMsg" class="msg"></div>
+    <details id="listaPartHistWin" hidden><summary>Histórico das listas</summary></details>
   </div>
 
   <div class="card">
@@ -487,6 +488,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
     </div>
     <button id="btnListaElite4" disabled onclick="acaoListaElite4Adm()">CARREGANDO...</button>
     <div id="listaElite4Msg" class="msg"></div>
+    <details id="listaPartHistBoom" hidden><summary>Histórico das listas</summary></details>
   </div>
 
   <div class="card">
@@ -1878,6 +1880,42 @@ async function copiarTextoDiretoAdm(texto){
   }catch(e){console.warn("Cópia alternativa indisponível:",e);return false}
 }
 
+
+const listaPartDono=n=>({MAICON:"Maicon",LEANDRO:"Leandro",ADM:"ADM anterior"}[n]||"ADM");
+function listaPartRpc(acao,grafico,id=null,previa=false){
+  return db.rpc("mrg_parceria_listas_v1",{p_acao:acao,p_grafico:grafico,p_lista_id:id,p_previa:previa});
+}
+function renderListaPartHistorico(tipo,e){
+  const node=$("listaPartHist"+tipo);if(!node)return;
+  node.replaceChildren();
+  const rows=Array.isArray(e.historico)?e.historico:[],head=document.createElement("summary");
+  head.textContent="Histórico das listas";node.append(head);node.hidden=!rows.length;
+  for(const row of rows){
+    const div=document.createElement("div"),label=document.createElement("div");
+    label.textContent="Lista #"+String(row.numero_dia??"—").padStart(2,"0")+" · "+String(row.data_lista||"").split("-").reverse().join("/")+" · "+listaPartDono(row.dono)+(row.status==="ABORTADO"?" · Cancelada":" · Concluída");
+    div.append(label);
+    if(row.pode_copiar){
+      const b=document.createElement("button");b.type="button";b.className="resultado";b.textContent="COPIAR RESULTADO";
+      b.onclick=async()=>{
+        if(b.disabled)return;b.disabled=true;
+        const msg=$(tipo==="Win"?"listaFuturaMsg":"listaElite4Msg"),g=tipo==="Win"?"1WIN":"ELITE4";
+        try{
+          const {data,error}=await listaPartRpc("resultado",g,row.id);
+          if(error)throw error;
+          if(!data?.resultado_texto)throw Error("Resultado indisponível.");
+          if(!await copiarTextoDiretoAdm(data.resultado_texto)){
+            window.prompt("Copie o resultado manualmente:",data.resultado_texto);
+            msg.textContent="Resultado disponível para cópia manual.";return;
+          }
+          const ok=await listaPartRpc("confirmar_resultado",g,row.id);if(ok.error)throw ok.error;
+          msg.textContent="Resultado copiado.";
+        }catch(e2){msg.textContent=e2.message||"Não foi possível copiar."}
+        finally{b.disabled=false}
+      };div.append(b);
+    }node.append(div);
+  }
+}
+
 function renderListaFuturaAdm(){
   const e=window.LISTA_FUTURA_ESTADO||{};
   const btn=$("btnListaFutura"),estado=$("listaFuturaEstado"),det=$("listaFuturaDetalhe");
@@ -1885,9 +1923,9 @@ function renderListaFuturaAdm(){
   btn.className="";
   btn.disabled=window.LISTA_FUTURA_OCUPADO;
   if(e.status==="ACOMPANHANDO"){
-    estado.innerText="ACOMPANHANDO";
+    estado.innerText="ACOMPANHANDO POR "+listaPartDono(e.dono).toUpperCase();
     det.innerText=`Lista #${e.numero_dia!=null?String(e.numero_dia).padStart(2,"0"):"-"} · ${Number(e.sinais_resolvidos||0)}/${Number(e.sinais_total||10)} horários concluídos${e.criada_em?" · copiada em "+listaFuturaFormatarData(e.criada_em):""}`;
-    btn.innerText="ABORTAR LISTA";btn.className="bloquear";btn.disabled=window.LISTA_FUTURA_OCUPADO;
+    btn.innerText=e.pode_abortar?"ABORTAR LISTA":"LISTA EM ACOMPANHAMENTO";btn.className=e.pode_abortar?"bloquear":"";btn.disabled=window.LISTA_FUTURA_OCUPADO||!e.pode_abortar;
   }else if(e.status==="RESULTADO_PRONTO"){
     estado.innerText="RESULTADO PRONTO";
     det.innerText=`Lista #${e.numero_dia!=null?String(e.numero_dia).padStart(2,"0"):"-"} concluída${e.concluida_em?" em "+listaFuturaFormatarData(e.concluida_em):""}`;
@@ -1898,12 +1936,13 @@ function renderListaFuturaAdm(){
     btn.innerText="COPIAR LISTA";btn.disabled=window.LISTA_FUTURA_OCUPADO;
   }
   renderCodigosListaAdm("Futura",e);
+  if(!window.LISTA_FUTURA_OCUPADO)renderListaPartHistorico("Win",e);
 }
 
 async function carregarListaFuturaAdm(silencioso=false){
   const msg=$("listaFuturaMsg");
   if(!silencioso&&msg)msg.innerText="Atualizando...";
-  const{data,error}=await db.rpc("admin_mrg_lista_futura_estado");
+  const{data,error}=await listaPartRpc("estado","1WIN");
   if(error){
     if(msg)msg.innerHTML=`<span class="erro">${escHtml(error.message)}</span>`;
     throw error;
@@ -2025,6 +2064,7 @@ function montarTextoListaFuturaLimpo(textoOriginal, indicacao){
 async function acaoListaFuturaAdm(){
   if(window.LISTA_FUTURA_OCUPADO)return;
   const atual=window.LISTA_FUTURA_ESTADO||{};
+  if(atual.status==="ACOMPANHANDO"&&(!atual.pode_abortar||!confirm("Abortar esta lista?")))return;
   window.LISTA_FUTURA_OCUPADO=true;renderListaFuturaAdm();
   const msg=$("listaFuturaMsg");
   try{
@@ -2097,9 +2137,9 @@ function renderListaElite4Adm(){
   btn.className="";btn.disabled=window.LISTA_ELITE4_OCUPADO||window.LISTA_ELITE4_LENDO;
   const numero=e.numero_dia!=null?String(e.numero_dia).padStart(2,"0"):"-";
   if(e.status==="ACOMPANHANDO"){
-    estado.innerText="ACOMPANHANDO — APOSTABOOM";
+    estado.innerText="ACOMPANHANDO POR "+listaPartDono(e.dono).toUpperCase()+" — APOSTABOOM";
     det.innerText="Lista #"+numero+" · "+Number(e.sinais_resolvidos||0)+"/"+Number(e.sinais_total||10)+" horários concluídos"+(e.criada_em?" · copiada em "+listaFuturaFormatarData(e.criada_em):"")+(e.historico_pronto?"":" · aguardando velas atualizadas");
-    btn.innerText="ABORTAR LISTA";btn.className="bloquear";
+    btn.innerText=e.pode_abortar?"ABORTAR LISTA":"LISTA EM ACOMPANHAMENTO";btn.className=e.pode_abortar?"bloquear":"";btn.disabled=btn.disabled||!e.pode_abortar;
   }else if(e.status==="RESULTADO_PRONTO"){
     estado.innerText="RESULTADO PRONTO — APOSTABOOM";
     det.innerText="Lista #"+numero+" concluída"+(e.concluida_em?" em "+listaFuturaFormatarData(e.concluida_em):"");
@@ -2122,6 +2162,7 @@ function renderListaElite4Adm(){
     btn.innerText="AGUARDANDO";btn.className="aguardando";btn.disabled=true;
   }
   renderCodigosListaAdm("Elite4",e);
+  if(!window.LISTA_ELITE4_OCUPADO)renderListaPartHistorico("Boom",e);
 }
 async function carregarListaElite4Adm(silencioso=false,forcar=false){
   if(window.LISTA_ELITE4_LENDO||(window.LISTA_ELITE4_OCUPADO&&!forcar))return window.LISTA_ELITE4_ESTADO;
@@ -2129,7 +2170,7 @@ async function carregarListaElite4Adm(silencioso=false,forcar=false){
   window.LISTA_ELITE4_LENDO=true;renderListaElite4Adm();
   if(!silencioso&&msg)msg.innerText="Atualizando...";
   try{
-    const {data,error}=await db.rpc("admin_mrg_lista_futura_estado_elite4");
+    const {data,error}=await listaPartRpc("estado","ELITE4");
     if(error)throw error;
     window.LISTA_ELITE4_ESTADO=data||{status:"ERRO"};
     if(msg)msg.innerText="";
@@ -2145,6 +2186,7 @@ async function acaoListaElite4Adm(){
   if(window.LISTA_ELITE4_OCUPADO||window.LISTA_ELITE4_LENDO)return;
   const atual=window.LISTA_ELITE4_ESTADO||{};
   if(!["LIVRE","ACOMPANHANDO","RESULTADO_PRONTO"].includes(atual.status))return;
+  if(atual.status==="ACOMPANHANDO"&&(!atual.pode_abortar||!confirm("Abortar esta lista?")))return;
   window.LISTA_ELITE4_OCUPADO=true;renderListaElite4Adm();
   const msg=$("listaElite4Msg");
   let aviso="";
@@ -2179,11 +2221,11 @@ async function acaoListaElite4Adm(){
 
 setInterval(()=>{
   const sec=$("secaoListasFuturas");
-  if(sec&&!sec.classList.contains("escondido")){
+  if(!document.hidden&&sec&&!sec.classList.contains("escondido")&&!$("adminBox").classList.contains("escondido")&&!window.LISTA_FUTURA_OCUPADO&&!window.LISTA_ELITE4_OCUPADO){
     const carregar=window.LISTA_FUTURA_GRAFICO==="ELITE4"?carregarListaElite4Adm:carregarListaFuturaAdm;
     carregar(true).catch(()=>{});
   }
-},5000);
+},12000);
 
 async function sair(){await db.auth.signOut();$("adminBox").classList.add("escondido");$("loginBox").classList.remove("escondido");$("loginMsg").innerText="Sessão encerrada."}
 limparFormularioAviso();
@@ -2240,6 +2282,11 @@ verificarAdmin();
  }
  window.mrgParceriaPonteV2=Object.freeze({
   sessao:sessaoAdmin,
+  listas:async function(caller,grafico){
+   await sessaoAdmin(caller);
+   const {data,error}=await listaPartRpc("estado",grafico,null,true);
+   if(error)throw Error(error.message);return data;
+  },
   rpc:async function(caller,acao,dados){
    await sessaoAdmin(caller);
    const {data,error}=await db.rpc('mrg_parceria_v1',{p_acao:acao,p_dados:dados||{}});
@@ -2256,7 +2303,7 @@ verificarAdmin();
    overflowAnterior=document.body.style.overflow;
    document.body.style.overflow='hidden';
    modal.hidden=false;modal.style.display='flex';
-   frame.src='/parceria.html?modo='+(gestao?'adm':'parceiro')+'&origem=adm&v=2';
+   frame.src='/parceria.html?modo='+(gestao?'adm':'parceiro')+'&origem=adm&v=3';
   }catch(e){alert(e.message||'Não foi possível abrir a parceria.')}
   finally{abrindo=false}
  };

@@ -4,14 +4,19 @@
 </style></head><body><main><div class="top"><div><h1>MRG · Bonificação da parceria</h1><div class="muted">Leandro · desde 07/12/2026 · 30%</div></div><a id="voltar" class="btn" href="/admin.html" hidden>← ADM</a></div><p id="status" role="status">Verificando acesso...</p>
 <section class="card" id="login" hidden><h2>Acessar parceria</h2><form id="loginForm" autocomplete="on"><label for="email">E-mail</label><input type="email" id="email" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><div class="senha-mrg"><input type="password" id="senha" name="password" required autocomplete="current-password"><button id="olhoSenha" type="button" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/><path class="risco-olho" d="m3 3 18 18"/></svg></button></div><label class="lembrar-mrg"><input type="checkbox" id="lembrarAcesso"> Salvar login e senha neste dispositivo</label><small class="nota-login-mrg">A senha é guardada pelo gerenciador de senhas do navegador, quando disponível. Use apenas em dispositivo pessoal.</small><button type="submit">Entrar</button></form></section>
 <section id="painel" hidden><div class="top"><span id="modo" class="muted"></span><div><button id="atualizar">Atualizar</button><button id="alternar" hidden>Gerenciar parceria</button><button id="sair">Sair</button></div></div>
-<div class="card"><h2 id="saldoTitulo">Saldo acumulado</h2><div id="saldo" style="font-size:30px;font-weight:bold" class="green">—</div><p class="muted" id="saldoNota"></p><div class="grid" id="indicadores"></div></div>
+<div class="top" role="group" aria-label="Área da parceria"><button type="button" id="partFinanceiroBtn" aria-pressed="true">Financeiro</button><button type="button" id="partListasBtn" aria-pressed="false">Listas Futuras</button></div>
+<div id="partListasArea" class="card" hidden><h2>Listas Futuras</h2><p id="partListasPrevia" class="muted" hidden>Visualizar como Leandro · somente conferência</p>
+<div class="top" role="group" aria-label="Gráfico da lista"><button type="button" id="partListaWin" aria-pressed="true">1Win</button><button type="button" id="partListaBoom" aria-pressed="false">Aposta Boom</button></div>
+<div id="partListaAtual" aria-live="polite"></div><p id="partListaMsg" role="status"></p><div id="partListaFallback" hidden></div>
+<details><summary>Histórico das listas</summary><div id="partListaHistRows"></div></details></div>
+<div id="partFinanceiroArea"><div class="card"><h2 id="saldoTitulo">Saldo acumulado</h2><div id="saldo" style="font-size:30px;font-weight:bold" class="green">—</div><p class="muted" id="saldoNota"></p><div class="grid" id="indicadores"></div></div>
 <div class="card" id="saquesBox"><h2>Solicitar saque</h2><div class="grid" id="saqueIndicadores"></div><form id="saqueForm"><label>Valor solicitado (R$)<input id="saqueValor" inputmode="decimal" placeholder="100,00" required></label><label>Tipo de chave Pix<select id="saqueTipo"><option value="CPF">CPF</option><option value="CNPJ">CNPJ</option><option value="EMAIL">E-mail</option><option value="TELEFONE">Telefone</option><option value="ALEATORIA">Chave aleatória</option></select></label><label>Chave Pix do parceiro<input id="saqueChave" maxlength="150" required autocomplete="off" spellcheck="false"></label><button type="submit" id="saqueEnviar">Solicitar saque</button></form><p id="saqueNota" class="muted"></p><h3>Histórico de solicitações</h3><div id="saquesHistorico"></div></div>
 <div id="gestao" hidden><div class="card" id="saquesGestao"><h2>Solicitações de saque recebidas</h2><div id="saquesAdmin"></div></div><div class="card"><h2>Confirmar recebimentos reais</h2><p class="muted">Os registros vêm do financeiro existente. Confira o comprovante e a primeira adesão real antes de confirmar. Pagamentos simbólicos e mensalidades sem adesão não entram no saldo.</p><div id="revisao"></div></div>
 <div class="card"><h2>Registrar repasse efetivo</h2><form id="repasseForm"><p id="repasseSaqueNota" class="warn" hidden></p><button id="repasseSaqueCancelar" type="button" hidden>Voltar ao repasse normal</button><label>Direção<select id="direcao"><option value="MRG_LEANDRO">MRG → Leandro</option><option value="LEANDRO_MRG">Leandro → MRG</option></select></label><label>Valor (R$)<input id="valor" inputmode="decimal" placeholder="150,00" required></label><label>Data<input type="date" id="data" required min="2026-12-07"></label><label>Referência única da transferência<input id="referencia" maxlength="200" required placeholder="Identificador interno ou bancário"></label><label>Observação interna<textarea id="nota" maxlength="500"></textarea></label><label>Comprovante (PDF/JPG/PNG/WebP, até 700 KB)<input type="file" id="arquivo" accept="application/pdf,image/jpeg,image/png,image/webp"></label><label><input type="checkbox" id="real" required> Confirmo que a transferência foi efetivamente realizada.</label><button type="submit">Registrar repasse</button></form></div></div>
 <div class="card"><h2>Histórico mensal</h2><p class="muted">Os saldos acumulam entre meses. O saldo de cada mês é a movimentação líquida daquele mês.</p><div class="scroll" id="meses"></div></div>
 <div class="card"><h2>Associados</h2><div id="contagemAssociados" class="grid" style="margin:10px 0"></div><label>Filtro<select id="filtro"><option value="">Todos por categoria</option><option value="JA_ATIVOS">Já ativos — anteriores</option><option value="TESTE_FREE">Em teste FREE / cortesia</option><option value="AGUARDANDO_ADESAO">Aguardando adesão</option><option value="PARCERIA">Ativos da parceria</option></select></label><label>Buscar associado<input type="search" id="buscaAssociado" placeholder="Digite o nome do associado" autocomplete="off"></label><div id="associados"></div></div>
 <div class="card"><h2>Recebimentos elegíveis</h2><div id="recebimentos"></div></div>
-<div class="card"><h2>Repasses e devoluções</h2><div id="repasses"></div></div></section></main><script>
+<div class="card"><h2>Repasses e devoluções</h2><div id="repasses"></div></div></div></section></main><script>
 const SUPABASE_URL="https://bflptqejltvwfjhixwpj.supabase.co";
 const SUPABASE_KEY="sb_publishable_b2JbHd6f4drsWQIFgKEyRQ_QEDi4ODO";
 const ADMIN_EMAIL="maiconrodrigoguth@gmail.com";
@@ -36,6 +41,168 @@ function stat(label,val){const d=el('div',undefined,'stat');d.append(el('small',
 function line(parent,text,sub){const d=el('div',undefined,'line');d.append(el('div',text));if(sub)d.append(el('small',sub));parent.append(d);return d}
 function empty(node){node.replaceChildren(el('p','Nenhum registro.','muted'))}
 function table(node,head,rows){node.replaceChildren();if(!rows.length){empty(node);return}const t=el('table'),thead=el('thead'),tr=el('tr');head.forEach(x=>tr.append(el('th',x)));thead.append(tr);t.append(thead);const tb=el('tbody');rows.forEach(r=>{const x=el('tr');r.forEach(v=>x.append(el('td',v)));tb.append(x)});t.append(tb);node.append(t)}
+function montarTextoListaFuturaLimpo(textoOriginal, indicacao){
+  const bruto=String(textoOriginal||"").replace(/\r/g,"").trim();
+  if(!bruto)return"";
+
+  const tituloSemAcento="MINUTOS MAIS PROVAVEIS DE ROSA";
+  const tituloComAcento="MINUTOS MAIS PROVÁVEIS DE ROSA";
+  let inicio=bruto.indexOf(tituloSemAcento);
+  if(inicio<0)inicio=bruto.indexOf(tituloComAcento);
+  if(inicio<0)return bruto;
+
+  let trecho=bruto.slice(inicio);
+  const cortes=[
+    "\n============================================================\nLEITURA DE PAG",
+    "\nLEITURA DE PAG",
+    "\n============================================================\nRESUMO OPERACIONAL",
+    "\nRESUMO OPERACIONAL",
+    "\nA analise pesada sera refeita",
+    "\nA análise pesada será refeita"
+  ];
+  let fim=trecho.length;
+  for(const c of cortes){
+    const i=trecho.indexOf(c);
+    if(i>=0&&i<fim)fim=i;
+  }
+  trecho=trecho.slice(0,fim);
+
+  const regexSinal=/(\d+)\)\s*ROSA\s+PROV(?:A|Á)VEL\s+(?:AS|ÀS)\s*(\d{2}:\d{2})[\s\S]*?faixa:\s*([^\n]+)[\s\S]*?confianca:\s*([^\n]+)[\s\S]*?score:\s*([0-9.,]+)/gi;
+  const sinais=[];
+  let m;
+  while((m=regexSinal.exec(trecho))!==null&&sinais.length<10){
+    sinais.push({
+      n:sinais.length+1,
+      hora:m[2].trim(),
+      faixa:m[3].trim(),
+      confianca:m[4].trim(),
+      score:m[5].trim()
+    });
+  }
+
+  if(sinais.length!==10){
+    throw new Error(`A Projeção Futura retornou ${sinais.length} sinais válidos. A cópia exige exatamente 10.`);
+  }
+
+  const linhas=[
+    "MRG EXTERMINADOR 1WIN",
+    "MINUTOS MAIS PROVÁVEIS DE ROSA",
+    ""
+  ];
+
+  sinais.forEach((s,i)=>{
+    linhas.push(`${s.n}. ROSA PROVÁVEL ÀS ${s.hora}`);
+    linhas.push(`   faixa: ${s.faixa}\n   confiança: ${s.confianca}\n   score: ${s.score}`);
+    if(i===4){
+      linhas.push("");
+      linhas.push("MRG EXTERMINADOR DE SINAIS");
+      linhas.push("");
+    }
+  });
+
+  linhas.push("");
+  linhas.push("Probabilidades, não certezas de entrada.");
+  linhas.push("Eu vou tentar 10x nas 3 casas antes e nas 3 casas após o minuto. Se o mercado inverter, não entro.");
+
+  const ind=String(indicacao||"").trim();
+  if(ind){
+    linhas.push("");
+    const rotulo=/^https?:\/\//i.test(ind)?"Link de cadastro:":"Código de indicação:";
+    linhas.push(`${rotulo} ${ind}`);
+  }
+
+  return linhas.join("\n").trim();
+}
+
+let partGrafico="1WIN",partEmListas=false,partLendo=false,partOperando=false,partSeq=0;
+const listaNomePart=r=>({MAICON:"Maicon",LEANDRO:"Leandro",ADM:"ADM anterior"}[r]||"ADM");
+const partListaDia=d=>d?String(d).split("-").reverse().join("/"):"—";
+const partListaNumero=r=>"#"+String(r??"—").padStart(2,"0");
+async function partListaRpc(acao,grafico,id=null){
+  if(ponteADM){
+    if(acao!=="estado"||typeof ponteADM.listas!=="function")throw Error("Abra a versão atualizada do ADM para conferir as listas.");
+    return ponteADM.listas(window,grafico);
+  }
+  const {data,error}=await db.rpc("mrg_parceria_listas_v1",{p_acao:acao,p_grafico:grafico,p_lista_id:id,p_previa:adm});
+  if(error)throw Error(error.message);return data;
+}
+function partListaMensagem(s,erro=false){const node=$("partListaMsg");node.textContent=s;node.className=erro?"err":"muted";}
+async function copiarPartLista(texto){
+  if(!texto)throw Error("Texto indisponível.");
+  try{if(navigator.clipboard){await navigator.clipboard.writeText(texto);return true;}}catch(_){}
+  const box=$("partListaFallback"),area=el("textarea");area.value=texto;area.readOnly=true;area.rows=8;
+  area.style.width="100%";area.setAttribute("aria-label","Texto para copiar manualmente");
+  box.replaceChildren(el("p","Selecione e copie o texto abaixo.", "muted"),area);box.hidden=false;area.focus();area.select();return false;
+}
+function fecharCopiaPart(){const box=$("partListaFallback");box.hidden=true;box.replaceChildren();}
+function renderPartListas(d){
+  const root=$("partListaAtual"),rows=$("partListaHistRows");root.replaceChildren();rows.replaceChildren();
+  const st=d?.status,readOnly=adm||d?.somente_leitura===true;
+  $("partListasPrevia").hidden=!readOnly;
+  const button=(parent,label,action,kind)=>{const b=el("button",label,kind);b.type="button";b.onclick=action;parent.append(b);return b;};
+  if(st==="ACOMPANHANDO"){
+    root.append(el("h2","Acompanhando por "+listaNomePart(d.dono)),el("p","Lista "+partListaNumero(d.numero_dia)+" · "+Number(d.sinais_resolvidos||0)+"/"+Number(d.sinais_total||10)+" horários concluídos","muted"));
+    if(!readOnly&&d.pode_abortar)button(root,"ABORTAR LISTA",()=>{if(confirm("Abortar esta lista?"))acaoPartLista("abortar",d.lista_id);},"danger");
+  }else{
+    const espera={AGUARDANDO_HISTORICO:"Aguardando velas da Aposta Boom.",AGUARDANDO_PROJECAO:"Aguardando projeções atualizadas da Aposta Boom."};
+    root.append(el("p",st==="LIVRE"?"Pronto para copiar.":espera[st]||"Lista indisponível.","muted"));
+    if(st==="LIVRE"&&!readOnly)button(root,"COPIAR LISTA",()=>acaoPartLista("copiar_lista"));
+  }
+  const hist=Array.isArray(d?.historico)?d.historico:[];
+  if(!hist.length)rows.append(el("p","Nenhuma lista finalizada.", "muted"));
+  for(const h of hist){
+    const linha=line(rows,"Lista "+partListaNumero(h.numero_dia)+" · "+partListaDia(h.data_lista),
+      listaNomePart(h.dono)+" · "+(h.status==="ABORTADO"?"Cancelada":"Concluída"));
+    if(!readOnly&&h.pode_copiar)button(linha,"COPIAR RESULTADO",()=>acaoPartLista("resultado",h.id));
+  }
+}
+async function carregarPartListas(){
+  if(!partEmListas||partLendo||partOperando||document.hidden)return;
+  const seq=partSeq,g=partGrafico;partLendo=true;
+  try{const d=await partListaRpc("estado",g);if(seq===partSeq&&partEmListas)renderPartListas(d||{});}
+  catch(e){if(seq===partSeq&&partEmListas){$("partListaAtual").replaceChildren(el("p","Não foi possível atualizar as listas.","warn"));$("partListaHistRows").replaceChildren();partListaMensagem(e.message,true);}}
+  finally{partLendo=false;if(seq!==partSeq&&partEmListas)carregarPartListas();}
+}
+async function acaoPartLista(acao,id=null){
+  if(partOperando||adm||!partEmListas)return;
+  const g=partGrafico;partOperando=true;partSeq++;
+  fecharCopiaPart();partListaMensagem("Aguarde...");
+  try{
+    const r=await partListaRpc(acao,g,id);if(!r?.ok)throw Error("A ação não foi concluída.");
+    if(acao==="abortar")partListaMensagem("Lista abortada.");
+    else if(acao==="resultado"){
+      if(await copiarPartLista(r.resultado_texto)){await partListaRpc("confirmar_resultado",g,id);partListaMensagem("Resultado copiado.");}
+      else partListaMensagem("Resultado disponível para cópia manual.");
+    }else{
+      const bruto=String(r.texto_lista||"");
+      let lista;
+      try{lista=montarTextoListaFuturaLimpo(bruto,r.indicacao);}
+      catch(_){lista=bruto;}
+      if(g==="ELITE4")lista=lista.replace("MRG EXTERMINADOR 1WIN","MRG EXTERMINADOR · ELITE 4 APOSTABOOM");
+      partListaMensagem(await copiarPartLista(lista)?"Lista copiada. Acompanhamento iniciado.":"Acompanhamento iniciado. Copie o texto abaixo.");
+    }
+  }catch(e){partListaMensagem(e.message||"Ação indisponível.",true);}
+  finally{partOperando=false;carregarPartListas();}
+}
+function partTrocarAba(listas){
+  if(partOperando)return;
+  partSeq++;partEmListas=listas;$("partListasArea").hidden=!listas;$("partFinanceiroArea").hidden=listas;
+  $("partListasBtn").setAttribute("aria-pressed",String(listas));$("partFinanceiroBtn").setAttribute("aria-pressed",String(!listas));
+  if(listas){$("partListaAtual").replaceChildren(el("p","Atualizando...","muted"));carregarPartListas();}
+  else fecharCopiaPart();
+}
+function partTrocarGrafico(g){
+  if(partOperando)return;partSeq++;partGrafico=g;
+  fecharCopiaPart();partListaMensagem("");
+  $("partListaAtual").replaceChildren(el("p","Atualizando...","muted"));$("partListaHistRows").replaceChildren();
+  $("partListaWin").setAttribute("aria-pressed",String(g==="1WIN"));$("partListaBoom").setAttribute("aria-pressed",String(g==="ELITE4"));
+  carregarPartListas();
+}
+$("partFinanceiroBtn").onclick=()=>partTrocarAba(false);$("partListasBtn").onclick=()=>partTrocarAba(true);
+$("partListaWin").onclick=()=>partTrocarGrafico("1WIN");$("partListaBoom").onclick=()=>partTrocarGrafico("ELITE4");
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)carregarPartListas();});
+setInterval(carregarPartListas,12000);
+
 function nomeAssociado(x){return x?.nome||'Associado '+(x?.codigo||'')}
 function normalizarBusca(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
 const gruposAssociados=[['JA_ATIVOS','Já ativos — anteriores','Associados com histórico anterior.'],['TESTE_FREE','Em teste FREE / cortesia','Testes atualmente vigentes.'],['AGUARDANDO_ADESAO','Aguardando adesão','Cadastros aguardando ativação.'],['PARCERIA','Ativos da parceria','Adesão confirmada desde 07/12/2026.']];
@@ -82,7 +249,7 @@ async function init(){
  gestao=adm&&new URLSearchParams(location.search).get('modo')==='adm';
  try{await load();return true}catch(e){dados={};$('painel').hidden=true;$('login').hidden=!!ponteADM;$('voltar').hidden=!!ponteADM||!adm;throw e}
 }
-$('atualizar').onclick=()=>run(load);$('alternar').onclick=()=>run(async()=>{gestao=!gestao;await load()});$('filtro').onchange=renderAssociados;$('buscaAssociado').oninput=renderAssociados;$('sair').onclick=()=>run(async()=>{if(ponteADM)return;await db.auth.signOut();location.reload()});$('data').value=hoje();$('data').max=hoje();
+$('atualizar').onclick=()=>partEmListas?carregarPartListas():run(load);$('alternar').onclick=()=>run(async()=>{gestao=!gestao;await load()});$('filtro').onchange=renderAssociados;$('buscaAssociado').oninput=renderAssociados;$('sair').onclick=()=>run(async()=>{if(ponteADM)return;await db.auth.signOut();location.reload()});$('data').value=hoje();$('data').max=hoje();
 const lembrancaKey='mrg_parceria_login_email_v1';
 function mostrarSenha(visivel){$('senha').type=visivel?'text':'password';$('olhoSenha').setAttribute('aria-pressed',String(visivel));$('olhoSenha').setAttribute('aria-label',visivel?'Ocultar senha':'Mostrar senha');$('olhoSenha').title=visivel?'Ocultar senha':'Mostrar senha'}
 $('olhoSenha').onclick=()=>{mostrarSenha($('senha').type==='password')};
