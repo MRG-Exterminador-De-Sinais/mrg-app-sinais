@@ -7000,7 +7000,7 @@ html.mrg-p3-portal.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagin
 html.mrg-p3-portal.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 #p3HistoricoGrid .mrg-vela-card .mrg-vela-mult,html.mrg-p3-portal.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 #p3HistoricoGrid .mrg-vela-card .mrg-vela-hora,html.mrg-p3-portal.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 #p3HistoricoGrid .mrg-vela-card .mrg-vela-round{color:#fff!important;text-shadow:0 1px 1px #0008!important;white-space:nowrap!important}
 html.mrg-p3-portal.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 #p3HistoricoGrid .mrg-vela-card .mrg-casas-selo{background:#fff!important;color:#101010!important;z-index:3!important}
 html.mrg-p3-portal.mrg-p3-host-aviator.mrg-p3-grade-pc:not(.mrg-a5-p3) #mrgPagina3 #p3HistoricoGrid .mrg-vela-card .mrg-casas-selo.rosa{background:#b90064!important;color:#ffdf51!important}
-#mrgPcFaixaVelas button.mrg-pc-vela{pointer-events:auto;cursor:pointer;width:auto!important;margin:0!important;padding:0!important;border:0!important}
+#mrgPcFaixaVelas button.mrg-pc-vela{pointer-events:auto;cursor:pointer;width:auto!important;margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;background:var(--mrg-faixa-miolo) padding-box,var(--mrg-faixa-borda) border-box!important;box-shadow:inset 0 0 5px var(--mrg-faixa-brilho-interno),0 0 4px var(--mrg-faixa-brilho-externo)!important}
 #mrgPcFaixaVelas button.mrg-pc-vela:focus-visible{outline:2px solid #fff;outline-offset:1px}
 #mrgP3VelaDetalhe.mrg-faixa-detalhe{inset:var(--mrg-vd-top,8px) auto auto var(--mrg-vd-left,8px);width:var(--mrg-vd-w,440px);max-height:var(--mrg-vd-h,85vh)}
 #mrgP3VelaDetalhe.mrg-faixa-detalhe.mrg-faixa-detalhe-lateral .mrg-vd-body{grid-template-columns:minmax(0,1fr)}
@@ -7010,13 +7010,11 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizont
 html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa .p3-norte-top{margin-bottom:3px!important}
 html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa #mrgEliteNoNorte{margin-top:5px}
 #mrgPcFaixaVelas[hidden]{display:none!important}
-html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{position:relative;display:flex;justify-content:flex-start;gap:3px;box-sizing:border-box;width:100%;padding:2px 1px 0;margin:0 0 5px;direction:ltr;height:26px;flex-shrink:0;pointer-events:none;z-index:2}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{position:relative;display:flex;justify-content:flex-start;gap:3px;box-sizing:border-box;width:var(--mrg-faixa-largura,calc(100% - 12px));padding:2px 0 0;margin:0 0 5px var(--mrg-faixa-esquerda,6px);direction:ltr;height:26px;flex-shrink:0;pointer-events:none;z-index:2}
 #mrgPcFaixaVelas .mrg-pc-vela{position:relative;flex:1 1 0;min-width:0;height:24px;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;color:#fff;font:1000 12px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 1px #0005}
-#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-azul{background:linear-gradient(145deg,#004d70,#007c9f)!important}
-#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-roxa{background:linear-gradient(145deg,#3420c7,#7628d8)!important}
-#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-rosa{background:linear-gradient(145deg,#9a006e,#d21aa8)!important}
-#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-alta{background:linear-gradient(145deg,#7f0058,#ff149e)!important}
-#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-k{background:linear-gradient(145deg,#530044,#c00098)!important}
+#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-azul{--mrg-faixa-miolo:linear-gradient(145deg,#07567f,#0786ad);--mrg-faixa-borda:linear-gradient(145deg,#b3f2ff,#53dfff 55%,#168ebd);--mrg-faixa-brilho-interno:#53dfff55;--mrg-faixa-brilho-externo:#53dfff66}
+#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-roxa{--mrg-faixa-miolo:linear-gradient(145deg,#3520b9,#7029dc);--mrg-faixa-borda:linear-gradient(145deg,#e4d2ff,#b68aff 55%,#7842d2);--mrg-faixa-brilho-interno:#b68aff55;--mrg-faixa-brilho-externo:#b68aff66}
+#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-rosa,#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-alta,#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-k{--mrg-faixa-miolo:linear-gradient(145deg,#97005c,#d00088);--mrg-faixa-borda:linear-gradient(145deg,#ffc1e9,#ff68c7 55%,#be2486);--mrg-faixa-brilho-interno:#ff68c755;--mrg-faixa-brilho-externo:#ff68c766}
 #mrgPcFaixaVelas .mrg-pc-mult{margin:0 3px;min-width:0;white-space:nowrap}
 #mrgPcFaixaVelas .mrg-pc-hora{font:800 9px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff}
 #mrgPcFaixaVelas .mrg-pc-selo{position:absolute;right:1px;top:-3px;box-sizing:border-box;display:grid;place-items:center;min-width:10px;height:10px;padding:0 2px;border-radius:999px;background:#fff;color:#101010;font:800 8px/1 Arial,sans-serif;text-shadow:none}
@@ -7077,8 +7075,12 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
     }
     if(token!==mrgSessionToken){token=mrgSessionToken;feed=[]}
     atualizarDados();
-    const largura=norte.clientWidth;
-    if(!itens.length||!largura){faixa.hidden=true;norte.classList.remove('mrg-pc-faixa-ativa');return}
+    const molde=jogo.getBoundingClientRect(),coluna=faixa.parentElement.getBoundingClientRect();
+    const escala=faixa.parentElement.offsetWidth?coluna.width/faixa.parentElement.offsetWidth:1;
+    const largura=escala>0?molde.width/escala-12:0;
+    if(!itens.length||largura<47){faixa.hidden=true;norte.classList.remove('mrg-pc-faixa-ativa');return}
+    faixa.style.setProperty('--mrg-faixa-largura',largura+'px');
+    faixa.style.setProperty('--mrg-faixa-esquerda',((molde.left-coluna.left)/escala+6-faixa.parentElement.clientLeft)+'px');
     const n=Math.min(10,Math.max(1,Math.floor((largura+3)/47)));
     const dados=itens.slice(-n).reverse();
     const chave=JSON.stringify(dados);
