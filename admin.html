@@ -2027,7 +2027,11 @@ async function salvarCodigosListaAdm(tipo){
 }
 async function salvarIndicacaoListaFuturaAdm(){await salvarCodigosListaAdm("Futura");}
 
-function montarTextoListaFuturaLimpo(textoOriginal, indicacao){
+function cabecalhoListaFuturaMRG(grafico){
+  return ["MRG EXTERMINADOR DE SINAIS","FUSÃO C/ TIO DO AVIATOR",grafico==="ELITE4"?"ELITE 4 · APOSTA BOOM":"1WIN"];
+}
+
+function montarTextoListaFuturaLimpo(textoOriginal, indicacao, grafico="1WIN"){
   const bruto=String(textoOriginal||"").replace(/\r/g,"").trim();
   if(!bruto)return"";
 
@@ -2035,7 +2039,7 @@ function montarTextoListaFuturaLimpo(textoOriginal, indicacao){
   const tituloComAcento="MINUTOS MAIS PROVÁVEIS DE ROSA";
   let inicio=bruto.indexOf(tituloSemAcento);
   if(inicio<0)inicio=bruto.indexOf(tituloComAcento);
-  if(inicio<0)return bruto;
+  if(inicio<0)return cabecalhoListaFuturaMRG(grafico).join("\n")+"\n\n"+bruto;
 
   let trecho=bruto.slice(inicio);
   const cortes=[
@@ -2071,7 +2075,7 @@ function montarTextoListaFuturaLimpo(textoOriginal, indicacao){
   }
 
   const linhas=[
-    "MRG EXTERMINADOR 1WIN",
+    ...cabecalhoListaFuturaMRG(grafico),
     "MINUTOS MAIS PROVÁVEIS DE ROSA",
     ""
   ];
@@ -2246,7 +2250,7 @@ async function acaoListaElite4Adm(){
       if(error)throw error;
       const indicacao=String(data?.indicacao||"").trim();
       if(!indicacao)throw Error("O código selecionado não foi retornado pelo sistema.");
-      const texto=montarTextoListaFuturaLimpo(String(data?.texto_lista||""),indicacao).replace("MRG EXTERMINADOR 1WIN","MRG EXTERMINADOR · ELITE 4 APOSTABOOM");
+      const texto=montarTextoListaFuturaLimpo(String(data?.texto_lista||""),indicacao,"ELITE4");
       if(!texto)throw Error("A lista da ApostaBoom foi retornada sem texto.");
       if(await copiarTextoDiretoAdm(texto)){aviso="Lista Elite 4 copiada. Acompanhamento iniciado.";}
       else{window.prompt("Copie manualmente a lista da ApostaBoom:",texto);aviso="Acompanhamento iniciado. Cópia automática indisponível.";}
