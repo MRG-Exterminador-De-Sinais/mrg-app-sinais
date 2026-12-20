@@ -2525,6 +2525,7 @@ async function mrgP3CarregarHistorico24h(forcar=false){
     MRG_P3_HIST_ULTIMA_CHAVE=chave;
     MRG_P3_HIST_ULTIMA_CARGA=agora;
     if(mudou)mrgP3RenderHistorico();
+    window.mrgPcFaixaVelasAtualizar?.();
     if(filtro==="TODAS")try{Promise.resolve(mrgP3EspelhoGarantirMemoria(MRG_P3_HIST_DADOS.slice(0,1000))).catch(e=>console.warn('[MRG] Espelho local:',e))}catch(e){console.warn('[MRG] Espelho local:',e)}
   }catch(e){
     if(!obsoleto()&&(!MRG_P3_HIST_DADOS.length||MRG_P3_HIST_ULTIMA_CHAVE!==chave)){
@@ -4146,6 +4147,7 @@ async function carregarSinais(){
 function mrgCorVela(mult){const n=Number(String(mult||"").replace("x","").replace("X","").replace(",",".").trim())||0;if(n>=1000)return"mrg-vela-k";if(n>=100)return"mrg-vela-alta";if(n>=10)return"mrg-vela-rosa";if(n>=2)return"mrg-vela-roxa";return"mrg-vela-azul"}
 async function carregarUltimas50Velas(){
   if(!mrgLogado)return;
+  const faixaSessao=window.mrgPcFaixaVelasAtualizar?mrgSessionToken:null;
   const alvo=document.getElementById("mrgFeed50Grid");
   const p1=document.getElementById("p1HistoricoGrid");
   try{
@@ -4156,6 +4158,7 @@ async function carregarUltimas50Velas(){
     const velas=Array.isArray(pacote.velas)?pacote.velas:[];
     if(!velas.length){if(alvo)alvo.innerHTML="<div class='empty'>Aguardando últimas 50 velas...</div>";return}
     MRG_ULTIMAS_VELAS=velas.slice();
+    window.mrgPcFaixaVelasAtualizar?.(velas,faixaSessao);
     const ordenadas=velas.slice().reverse();
     const render=v=>{const mult=v.multiplicador||v.mult||v.mult_txt||"-";const hora=mrgExtrairHoraMinuto(v.horario_vela||v.hora||v.horario||"--:--:--");return `<div class="mrg-vela-card ${mrgCorVela(mult)}"><div class="mrg-vela-mult">${mult}</div><div class="mrg-vela-hora">${hora}</div>${mrgHtmlRound(v)}</div>`};
     if(alvo)alvo.innerHTML=ordenadas.map(render).join("");
@@ -6956,5 +6959,100 @@ html.mrg-p3-portal.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgP3DetalheLateral.mrg-
 html.mrg-p3-portal.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgP3DetalheLateral.mrg-p3-padroes-lateral .mrg-fm-hora{font-variant-numeric:tabular-nums!important}
 @container (max-width:230px){html.mrg-p3-portal.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgP3DetalheLateral.mrg-p3-padroes-lateral .mrg-fm-hora{flex-direction:column!important;align-items:center!important}}
 </style>
+<style id="mrg-pc-faixa-ultimas-velas-css">
+/* Faixa compacta, exclusiva do aplicativo Windows. Cores do painel Android. */
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa #mrgP3Norte10{margin-top:3px;padding-top:4px;padding-bottom:3px;row-gap:3px}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa{overflow:visible}
+#mrgPcFaixaVelas[hidden]{display:none!important}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{position:absolute;top:100%;right:-1px;left:-1px;display:flex;justify-content:flex-end;gap:3px;box-sizing:border-box;padding:2px 1px 0;direction:ltr;height:19px;pointer-events:none}
+#mrgPcFaixaVelas .mrg-pc-vela{position:relative;flex:1 1 0;min-width:0;height:17px;border-radius:5px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:#fff;font:1000 12px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 1px #0005}
+#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-azul{background:linear-gradient(145deg,#004d70,#007c9f)!important}
+#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-roxa{background:linear-gradient(145deg,#3420c7,#7628d8)!important}
+#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-rosa{background:linear-gradient(145deg,#9a006e,#d21aa8)!important}
+#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-alta{background:linear-gradient(145deg,#7f0058,#ff149e)!important}
+#mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-k{background:linear-gradient(145deg,#530044,#c00098)!important}
+#mrgPcFaixaVelas .mrg-pc-mult{margin:0 3px;min-width:0;white-space:nowrap}
+#mrgPcFaixaVelas .mrg-pc-selo{position:absolute;right:1px;top:-3px;box-sizing:border-box;display:grid;place-items:center;min-width:10px;height:10px;padding:0 2px;border-radius:999px;background:#fff;color:#101010;font:800 8px/1 Arial,sans-serif;text-shadow:none}
+#mrgPcFaixaVelas .mrg-pc-selo.rosa{background:#b90064;color:#ffdf51}
+</style>
+<script id="mrg-pc-faixa-ultimas-velas-js">
+(function(){
+  if(!/Electron\/\d+/i.test(navigator.userAgent)||!window.MRG_APP_SHELL)return;
+  const root=document.documentElement;
+  const norte=document.querySelector('#mrgPagina3 .p3-norte-horizontal');
+  const app=document.getElementById('mrgApp');
+  const jogo=document.getElementById('mrgAviatorCore');
+  if(!norte||!app||!jogo)return;
+  const faixa=document.createElement('div');
+  faixa.id='mrgPcFaixaVelas';faixa.hidden=true;faixa.setAttribute('role','list');
+  faixa.setAttribute('aria-label','Últimas velas, da mais antiga à mais recente');
+  norte.append(faixa);
+  let feed=[],token=null,pedido=false,anterior='',cacheAnterior=null,memoriaAnterior=null,feedAnterior=null,itens=[];
+  function atualizarDados(){
+    const dono=MRG_P3_HIST_24_DONO;
+    const hist=dono?.sessao===mrgSessionToken&&dono.email===mrgUsuarioEmail?MRG_P3_HIST_24_CACHE:[];
+    const memoria=hist.length?MRG_ESPELHO_REGISTROS:[];
+    if(cacheAnterior===hist&&memoriaAnterior===memoria&&feedAnterior===feed)return;
+    cacheAnterior=hist;memoriaAnterior=memoria;feedAnterior=feed;
+    const mapa=new Map();
+    const incluir=(v,origem)=>{
+      const round=mrgP3CasasRodada(v),mult=mrgP3CasasValor({multiplicador:v.multiplicador??v.mult??v.mult_txt});
+      if(round>0&&Number.isFinite(mult)&&mult>=1&&(origem||!mapa.has(round)))mapa.set(round,{round,mult});
+    };
+    hist.forEach(v=>incluir(v,true));feed.forEach(v=>incluir(v,false));
+    const oficiais=[...mapa.values()];
+    const casas=mrgP3CasasContar([...memoria,...oficiais]);
+    itens=oficiais.sort((a,b)=>a.round-b.round).slice(-32).map(v=>({
+      ...v,selo:mrgP3CasasSelo({numero_rodada:v.round,multiplicador:v.mult},casas)
+    }));
+  }
+  function render(){
+    pedido=false;
+    const ativo=mrgLogado&&MRG_PAGINA_ATUAL===3&&root.classList.contains('mrg-p3-norte-pc-personalizar')&&!root.classList.contains('mrg-a5-p3');
+    if(!ativo){
+      faixa.hidden=true;norte.classList.remove('mrg-pc-faixa-ativa');
+      if(!mrgLogado){feed=[];token=null;cacheAnterior=null;itens=[];anterior='';faixa.replaceChildren()}
+      return;
+    }
+    if(token!==mrgSessionToken){token=mrgSessionToken;feed=[]}
+    atualizarDados();
+    const largura=norte.clientWidth;
+    if(!itens.length||!largura){faixa.hidden=true;norte.classList.remove('mrg-pc-faixa-ativa');return}
+    const ref=norte.querySelector('.mrg-minuto-bom-caixas b')?.getBoundingClientRect().width||0;
+    const tamanho=Math.max(47,Math.min(64,Math.round(ref)||48));
+    const n=Math.max(1,Math.floor((largura+3)/(tamanho+3)));
+    const dados=itens.slice(-n);
+    const chave=JSON.stringify(dados);
+    norte.classList.add('mrg-pc-faixa-ativa');
+    // Não usar o espaço se a moldura nativa começar antes do fim da faixa.
+    faixa.hidden=jogo.getBoundingClientRect().top-norte.getBoundingClientRect().bottom<20;
+    if(chave===anterior)return;
+    anterior=chave;
+    faixa.replaceChildren(...dados.map(v=>{
+      const card=document.createElement('span');card.className='mrg-pc-vela '+mrgCorVela(v.mult);card.setAttribute('role','listitem');
+      const m=document.createElement('b');m.className='mrg-pc-mult';m.textContent=mrgP3MultExato(v.mult);
+      if(m.textContent.length>8)m.style.fontSize='9px';
+      card.setAttribute('aria-label',[m.textContent,mrgP3CasasTitulo(v.selo)].filter(Boolean).join(' · '));
+      card.append(m);
+      if(v.selo){const selo=document.createElement('i');selo.className='mrg-pc-selo'+(v.selo==='★'?' rosa':'');selo.setAttribute('aria-hidden','true');selo.textContent=v.selo;card.append(selo)}
+      return card;
+    }));
+  }
+  function agendar(){if(!pedido){pedido=true;requestAnimationFrame(render)}}
+  window.mrgPcFaixaVelasAtualizar=(velas,sessao)=>{
+    if(Array.isArray(velas)&&mrgLogado&&sessao===mrgSessionToken){
+      token=sessao;
+      feed=velas;
+    }
+    agendar();
+  };
+  if(typeof ResizeObserver==='function'){const obs=new ResizeObserver(agendar);obs.observe(norte);obs.observe(jogo)}
+  const classes=new MutationObserver(agendar);
+  classes.observe(root,{attributes:true,attributeFilter:['class']});
+  classes.observe(app,{attributes:true,attributeFilter:['class']});
+  classes.observe(document.getElementById('mrgPagina3'),{attributes:true,attributeFilter:['class']});
+  agendar();
+})();
+</script>
 </body>
 </html>
