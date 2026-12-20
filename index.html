@@ -2441,7 +2441,7 @@ if(typeof ResizeObserver==='function'){
 let MRG_P3_HIST_ULTIMA_CHAVE="";
 let MRG_P3_HIST_ULTIMA_CARGA=0;
 function mrgP3FecharVelaDetalhe(){const d=document.getElementById("mrgP3VelaDetalhe");if(d?.open)d.close()}
-function mrgP3AbrirVelaDetalhe(v,selo,hora){
+function mrgP3AbrirVelaDetalhe(v,selo,hora,daFaixaPC=false){
  const mult=mrgP3MultExato(v.multiplicador),round=mrgNumeroRodada(v)||"Indisponível",rosa=selo==="★";
  let d=document.getElementById("mrgP3VelaDetalhe");
  if(!d){
@@ -2457,6 +2457,19 @@ function mrgP3AbrirVelaDetalhe(v,selo,hora){
  set(".mrg-vd-mult",mult);set(".mrg-vd-time",hora);set(".mrg-vd-round",round);
  set('[data-vd="casas"]',rosa?"0 · reinício":selo||"Indisponível");set('[data-vd="mult"]',mult);set('[data-vd="hora"]',hora);set('[data-vd="round"]',round);
  set(".mrg-vd-note",rosa?"A estrela identifica uma rosa de 10x ou mais e o reinício da contagem.":selo?"O número na bolinha representa as rodadas consecutivas sem rosa até esta vela, inclusive.":"A sequência não pôde ser confirmada pelos dados já carregados.");
+ d.classList.toggle('mrg-faixa-detalhe',daFaixaPC);
+ d.classList.remove('mrg-faixa-detalhe-lateral');
+ if(daFaixaPC){
+  const rect=document.getElementById('mrgAviatorCore')?.getBoundingClientRect();
+  const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
+  const t=rect&&rect.bottom>0?Math.min(h,rect.top-14):h;
+  const lateral=t<275&&rect?.left>=205;
+  const largura=lateral?Math.min(330,Math.floor(rect.left-18)):Math.min(440,w-20);
+  const esquerda=lateral?8:Math.max(8,Math.min(w-largura-8,rect?rect.left+(rect.width-largura)/2:(w-largura)/2));
+  d.classList.toggle('mrg-faixa-detalhe-lateral',lateral);
+  d.style.setProperty('--mrg-vd-w',largura+'px');d.style.setProperty('--mrg-vd-left',esquerda+'px');
+  d.style.setProperty('--mrg-vd-h',Math.max(64,(lateral?h:t)-12)+'px');
+ }
  if(!d.open)d.showModal();
 }
 function mrgP3RenderHistorico(){const g=document.getElementById("p3HistoricoGrid");const meta=document.getElementById("p3HistoricoMeta");if(!g)return;const dados=MRG_P3_HIST_DADOS.filter(mrgP3PassaFiltro),casas=mrgP3CasasMapa();if(meta)meta.textContent=`${dados.length} velas carregadas`;const acoes=document.querySelector(".p3-history-actions");if(acoes)acoes.style.display=MRG_P3_HIST_FILTRO==="TODAS"?"":"none";g.innerHTML=dados.length?dados.map((v,idx)=>{const mult=Number(v.multiplicador)||0;let hora=String(v.hora||"").slice(-8);if(!hora&&v.data_hora)try{hora=new Date(v.data_hora).toLocaleTimeString("pt-BR",{hour12:false})}catch(e){};const selo=mrgP3CasasSelo(v,casas);return `<div class="mrg-vela-card ${mrgCorVela(mult)}${selo?" mrg-casas-card":""}" data-mrg-vela-index="${idx}" role="button" tabindex="0" aria-label="Ver resumo da vela"><div class="mrg-vela-mult">${mrgP3MultExato(v.multiplicador)}</div><div class="mrg-vela-hora">${hora||"--:--:--"}</div>${mrgP3RoundSomenteNumeros(v)}${selo?`<i class="mrg-casas-selo${selo==="★"?" rosa":""}" title="${mrgP3CasasTitulo(selo)}">${selo}</i>`:""}</div>`}).join(""):'<div class="empty">Sem velas para este filtro.</div>';const abrir=ev=>{const card=ev.target.closest?.('[data-mrg-vela-index]');if(!card||!g.contains(card))return;const v=dados[Number(card.dataset.mrgVelaIndex)];if(v)mrgP3AbrirVelaDetalhe(v,mrgP3CasasSelo(v,casas),card.querySelector('.mrg-vela-hora')?.textContent||'--:--:--')};g.onclick=abrir;g.onkeydown=ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.closest?.('[data-mrg-vela-index]')){ev.preventDefault();abrir(ev)}};mrgP3AgendarFonteGrade()}
@@ -6960,6 +6973,10 @@ html.mrg-p3-portal.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgP3DetalheLateral.mrg-
 @container (max-width:230px){html.mrg-p3-portal.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgP3DetalheLateral.mrg-p3-padroes-lateral .mrg-fm-hora{flex-direction:column!important;align-items:center!important}}
 </style>
 <style id="mrg-pc-faixa-ultimas-velas-css">
+#mrgPcFaixaVelas button.mrg-pc-vela{pointer-events:auto;cursor:pointer;width:auto!important;margin:0!important;padding:0!important;border:0!important}
+#mrgPcFaixaVelas button.mrg-pc-vela:focus-visible{outline:2px solid #fff;outline-offset:1px}
+#mrgP3VelaDetalhe.mrg-faixa-detalhe{inset:var(--mrg-vd-top,8px) auto auto var(--mrg-vd-left,8px);width:var(--mrg-vd-w,440px);max-height:var(--mrg-vd-h,85vh)}
+#mrgP3VelaDetalhe.mrg-faixa-detalhe.mrg-faixa-detalhe-lateral .mrg-vd-body{grid-template-columns:minmax(0,1fr)}
 /* Faixa compacta, exclusiva do aplicativo Windows. Cores do painel Android. */
 html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa #mrgP3Norte10{margin-top:3px;padding-top:4px;padding-bottom:3px;row-gap:3px}
 html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa{padding-block:11px 7px!important;margin-bottom:2px!important}
@@ -6987,7 +7004,7 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
   const jogo=document.getElementById('mrgAviatorCore');
   if(!norte||!app||!jogo)return;
   const faixa=document.createElement('div');
-  faixa.id='mrgPcFaixaVelas';faixa.hidden=true;faixa.setAttribute('role','list');
+  faixa.id='mrgPcFaixaVelas';faixa.hidden=true;faixa.setAttribute('role','group');
   faixa.setAttribute('aria-label','Últimas velas, da mais recente à mais antiga');
   norte.after(faixa);
   let feed=[],token=null,pedido=false,anterior='',cacheAnterior=null,memoriaAnterior=null,feedAnterior=null,itens=[];
@@ -7013,7 +7030,7 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
       const round=mrgP3CasasRodada(v),mult=mrgP3CasasValor({multiplicador:v.multiplicador??v.mult??v.mult_txt});
       if(!(round>0&&Number.isFinite(mult)&&mult>=1))return;
       const anterior=mapa.get(round),hora=horario(v);
-      if(origem||!anterior)mapa.set(round,{round,mult,hora});
+      if(origem||!anterior)mapa.set(round,{round,mult,hora,roundId:mrgNumeroRodada(v)});
       else if(!anterior.hora&&hora)anterior.hora=hora;
     };
     hist.forEach(v=>incluir(v,true));feed.forEach(v=>incluir(v,false));
@@ -7035,9 +7052,7 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
     atualizarDados();
     const largura=norte.clientWidth;
     if(!itens.length||!largura){faixa.hidden=true;norte.classList.remove('mrg-pc-faixa-ativa');return}
-    const ref=norte.querySelector('.mrg-minuto-bom-caixas b')?.getBoundingClientRect().width||0;
-    const tamanho=Math.max(47,Math.min(64,Math.round(ref)||48));
-    const n=Math.max(1,Math.floor((largura+3)/(tamanho+3)));
+    const n=Math.min(10,Math.max(1,Math.floor((largura+3)/47)));
     const dados=itens.slice(-n).reverse();
     const chave=JSON.stringify(dados);
     norte.classList.add('mrg-pc-faixa-ativa');
@@ -7045,16 +7060,21 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
     faixa.hidden=false;
     if(chave===anterior)return;
     anterior=chave;
+    const rodadaFocada=faixa.contains(document.activeElement)?document.activeElement.dataset.rodada:'';
     faixa.replaceChildren(...dados.map(v=>{
-      const card=document.createElement('span');card.className='mrg-pc-vela '+mrgCorVela(v.mult);card.setAttribute('role','listitem');
+      const card=document.createElement('button');card.type='button';card.className='mrg-pc-vela '+mrgCorVela(v.mult);
+      card.dataset.rodada=String(v.round);
       const m=document.createElement('b');m.className='mrg-pc-mult';m.textContent=mrgP3MultExato(v.mult);
       if(m.textContent.length>8)m.style.fontSize='9px';
       const hora=document.createElement('span');hora.className='mrg-pc-hora';hora.textContent=v.hora||'--:--:--';
       card.setAttribute('aria-label',[m.textContent,v.hora||'Horário indisponível',mrgP3CasasTitulo(v.selo)].filter(Boolean).join(' · '));
       card.append(m,hora);
+      card.addEventListener('click',()=>mrgP3AbrirVelaDetalhe(
+        {numero_rodada:v.roundId||v.round,multiplicador:v.mult},v.selo,v.hora||'--:--:--',true));
       if(v.selo){const selo=document.createElement('i');selo.className='mrg-pc-selo'+(v.selo==='★'?' rosa':'');selo.setAttribute('aria-hidden','true');selo.textContent=v.selo;card.append(selo)}
       return card;
     }));
+    if(rodadaFocada)[...faixa.children].find(el=>el.dataset.rodada===rodadaFocada)?.focus({preventScroll:true});
   }
   function agendar(){if(!pedido){pedido=true;requestAnimationFrame(render)}}
   window.mrgPcFaixaVelasAtualizar=(velas,sessao)=>{
