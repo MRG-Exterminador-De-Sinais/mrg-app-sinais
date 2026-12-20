@@ -5,7 +5,8 @@ let inline=null;
 try{if(window.parent!==window&&new URLSearchParams(location.search).get('origem')==='p1'&&window.parent.location.origin===location.origin)inline=window.parent.mrgComunidadeEntrar(window)}catch{}
 const chat=inline||supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'mrg-comunidade-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const bucket='mrg-comunidade-piloto';
-let adm=false,ativo=false,canal='geral',pessoa='',version=0,busy=false,enviando=false,last=null,sig='',toastTimer,who='',scope=0;
+const entradaSuporte=new URLSearchParams(location.search).get('canal')==='adm';
+let adm=false,grupo=false,ativo=false,canal=entradaSuporte?'adm':'geral',pessoa='',version=0,busy=false,enviando=false,last=null,sig='',toastTimer,who='',scope=0;
 const urls=new Set();
 const say=(s)=>{$('info').textContent=s||''};
 const show=(id,on)=>{$(id).hidden=!on};
@@ -18,10 +19,12 @@ async function rpc(acao,p={}){const {data,error}=await chat.rpc('mrg_comunidade_
 function scopeData(){return {canal,pessoa}}
 function erase(){version++;last=null;sig='';revoke();$('stream').replaceChildren()}
 function reset(){
- ativo=false;adm=false;canal='geral';pessoa='';scope++;erase();
+ ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'geral';pessoa='';scope++;erase();
  $('fala').value='';$('file').value='';$('pessoa').replaceChildren(new Option('Escolha uma conversa',''));show('com',false);show('toast',false);
 }
 function nav(){
+ show('geral',grupo);
+ $('priv').textContent=adm?'Caixa de suporte':'Falar com o ADM';
  $('geral').setAttribute('aria-pressed',String(canal==='geral'));$('priv').setAttribute('aria-pressed',String(canal==='adm'));
  show('inbox',adm&&canal==='adm');show('env',canal==='geral'||!adm||!!pessoa);$('titulo').textContent=canal==='geral'?'Grupo geral':adm?'Caixa de atendimento':'Falar com o ADM';
 }
@@ -82,7 +85,7 @@ async function enter(){
  try{
   const {data,error}=await chat.auth.getSession();if(error)throw error;
   if(!data.session){reset();show('login',!inline);if(inline)say('Entre no MRG pela P1 para acessar a Comunidade.');return;}
-  who=data.session.user.id;const r=await rpc('status');adm=!!r.adm;ativo=true;
+  who=data.session.user.id;const r=await rpc('status');adm=!!r.adm;grupo=!!r.grupo;ativo=true;canal=entradaSuporte||!grupo?'adm':'geral';
   try{$('mute').checked=localStorage.getItem(keyMute())!=='0'}catch{}
   show('com',true);show('login',false);show('piloto',adm);say('');nav();await tick(true);
  }catch(e){reset();show('login',!inline&&!deny(e));show('trocar',!inline&&deny(e));say(error(e));}
@@ -124,6 +127,11 @@ $('endereco').textContent=location.origin+'/comunidade.html';
 $('copiar').onclick=async()=>{try{await navigator.clipboard.writeText($('endereco').href);say('Link copiado. Abra no celular.')}catch{say('Copie o endereço mostrado acima.')}};
 $('android').onclick=()=>{$('passos').textContent='No Android, abra esta página no Chrome. No menu ⋮, toque em Adicionar à tela inicial ou Instalar, se aparecer.'};
 $('iphone').onclick=()=>{$('passos').textContent='No iPhone, abra esta página no Safari. Toque em Compartilhar e depois em Adicionar à Tela de Início.'};
-show('desktop',!mobile||!!inline);if(standalone||(inline&&!mobile))show('instalar',false);if(inline){show('voltarP1',false);show('sair',false);}
+const telaEstreita=matchMedia('(max-width: 700px)').matches||innerWidth<=700;
+show('desktop',!mobile||!!inline);
+if(standalone||(inline&&!mobile&&!telaEstreita))show('instalar',false);
+const atalho=location.origin+'/comunidade.html'+(entradaSuporte?'?canal=adm':'');
+$('endereco').href=atalho;$('endereco').textContent=atalho;
+if(entradaSuporte){document.querySelector('h1').textContent='Suporte MRG';$('subtitulo').textContent='Conversa privada com o administrador, sem WhatsApp.';}if(inline){show('voltarP1',false);show('sair',false);}
 
 if(mobile||inline)enter();
