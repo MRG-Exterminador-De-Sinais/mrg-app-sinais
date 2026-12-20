@@ -5589,6 +5589,10 @@ function mrgAbrirP4Online(){
   function iniciarSinoRosa(){
     const b=document.getElementById('mrgP3AlertaUnicoMobile');if(!b)return;
     moverSinoRosa();renderSinoRosa();render();
+    document.addEventListener('pointerdown',()=>{
+      if(!som||!notificacao)return;
+      try{const A=window.AudioContext||window.webkitAudioContext;if(A){audioCtx=audioCtx||new A();void audioCtx.resume().catch(()=>{})}}catch(e){}
+    },{once:true,passive:true});
     b.addEventListener('click',e=>{
       e.stopPropagation();
       const on=!notificacao;
@@ -5610,14 +5614,14 @@ function mrgAbrirP4Online(){
     }
     render();
   };
-  function tocar(){
+  function tocar(fora=false){
     if(!som)return;
     try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audioCtx=audioCtx||new A();audioCtx.resume().catch(()=>{});
-      const t=audioCtx.currentTime+.03;for(let n=0;n<3;n++){
+      const t=audioCtx.currentTime+.03,passo=fora ? .36 : .18,duracao=fora ? .19 : .11;for(let n=0;n<3;n++){
         const o=audioCtx.createOscillator(),v=audioCtx.createGain();o.type='sine';o.frequency.value=740;
-        o.connect(v);v.connect(audioCtx.destination);v.gain.setValueAtTime(0.0001,t+n*.23);
-        v.gain.exponentialRampToValueAtTime(.09,t+n*.23+.02);v.gain.exponentialRampToValueAtTime(.0001,t+n*.23+.16);
-        o.start(t+n*.23);o.stop(t+n*.23+.18);
+        o.connect(v);v.connect(audioCtx.destination);v.gain.setValueAtTime(0.0001,t+n*passo);
+        v.gain.exponentialRampToValueAtTime(fora ? .095 : .065,t+n*passo+.02);v.gain.exponentialRampToValueAtTime(.0001,t+n*passo+duracao);
+        o.start(t+n*passo);o.stop(t+n*passo+duracao+.02);
       }
     }catch(e){console.warn('[P3] Som indisponível:',e);}
   }
@@ -5729,38 +5733,50 @@ function mrgAbrirP4Online(){
     const host=(raiz.classList.contains('mrg-a5-p3')&&document.querySelector('#mrgA5Panel .a5-north-head'))||document.querySelector('#mrgPagina3 .p3-norte-top');
     if(!b||!host)return null;
     if(b.parentElement!==host)host.append(b);
-    if(avisoCartao&&avisoCartao.parentElement!==host)host.append(avisoCartao);
     return host;
   }
-  function mostrarRosa(s,agora){
+  function mostrarRosa(s,agora,fora){
     const t='🌹 Rosa sinalizada · '+nomePainel;
     const fmt=x=>relogioRosa.format(x);
     const nota=['Janela '+fmt(s.inicio)+'–'+fmt(s.fim),Number.isFinite(s.horario)?'Horário '+fmt(s.horario):'',s.alvo===null?'':'Alvo '+String(s.alvo).replace('.',',')+'x',s.tipo].filter(Boolean).join(' · ');
-    const host=moverSinoRosa();
-    if(host){
-      if(!avisoCartao){avisoCartao=document.createElement('div');avisoCartao.className='mrg-rosa-aviso-cartao';avisoCartao.setAttribute('role','status');host.append(avisoCartao)}
-      const a=document.createElement('strong'),b=document.createElement('span');a.textContent=t;b.textContent=nota;
-      avisoCartao.replaceChildren(a,b);avisoValidade=Math.min(s.fim,agora+11000);avisoCartao.hidden=false;
+    if(fora){
+      // Somente páginas ainda carregadas, com suporte e permissão do sistema.
+      // Dispensar o som padrão da notificação para não somar um quarto toque.
+      try{
+        if(!('Notification' in window)||Notification.permission!=='granted')return false;
+        const alerta=new Notification(t,{body:nota,tag:nomePainel+'|'+s.id,silent:!som||audioCtx?.state==='running'});
+        setTimeout(()=>{try{alerta.close()}catch(e){}},15000);
+      }catch(e){return false}
+      if(som)tocar(true);
+      return true;
     }
-    if(som)tocar();
-    if(notificacao){
-      try{navigator.vibrate?.([160,80,160])}catch(e){}
-      try{if('Notification' in window&&Notification.permission==='granted')new Notification(t,{body:nota,tag:nomePainel+'|'+s.id})}catch(e){}
+    if(!avisoCartao){
+      avisoCartao=document.createElement('div');avisoCartao.className='mrg-rosa-aviso-cartao';
+      avisoCartao.setAttribute('role','status');document.body.append(avisoCartao);
     }
+    const a=document.createElement('strong'),b=document.createElement('span');a.textContent=t;b.textContent=nota;
+    avisoCartao.replaceChildren(a,b);avisoValidade=Math.min(s.fim,agora+4000);avisoCartao.hidden=false;
+    const venceuEm=avisoValidade;
+    setTimeout(()=>{if(avisoValidade===venceuEm)ocultarCartaoRosa()},Math.max(0,venceuEm-agora));
+    if(som)tocar(false);
+    try{navigator.vibrate?.([90,65,90,65,90])}catch(e){}
+    return true;
   }
   function verificarAvisoRosa(){
     moverSinoRosa();
     const agora=Date.now(),sessao=trocarSessaoRosa();
     if(avisoValidade&&agora>=avisoValidade)ocultarCartaoRosa();
-    if(!sessao||!notificacao||document.hidden||mrgPrecisaAtualizarPc())return;
+    if(!sessao||!notificacao||mrgPrecisaAtualizarPc())return;
+    const fora=document.hidden;
     const filas=[...alertasAnalista,...(agora-instanteBots<25000?alertasBots:[]),...padroesRosa(agora)];
     for(const s of filas.sort((a,b)=>a.inicio-b.inicio)){
       if(agora<s.inicio-antecedenciaRosa||agora>=s.fim||(alertasVistos[s.id]??0)>agora)continue;
       if(s.tipo==='Hyper'&&!mrgControleEnvio.hyper_ativo||s.tipo==='Snarp'&&!mrgControleEnvio.snarpy_ativo||estaResolvidaRosa(s,agora))continue;
+      if(!mostrarRosa(s,agora,fora))continue;
       alertasVistos=Object.fromEntries(Object.entries(alertasVistos).filter(([,fim])=>fim>agora).slice(-80));
       alertasVistos[s.id]=s.fim;
       try{localStorage.setItem(chaveAvisos,JSON.stringify(alertasVistos))}catch(e){}
-      mostrarRosa(s,agora);break;
+      break;
     }
   }
   window.mrgP3MoverSinoRosa=moverSinoRosa;
@@ -7235,11 +7251,10 @@ html.mrg-p3-portal #mrgPagina3 .p3-norte-top #mrgP3AlertaUnicoMobile,#mrgA5Panel
 #mrgPagina3 .p3-norte-top #mrgP3AlertaUnicoMobile[aria-pressed="true"],#mrgA5Panel .a5-north-head #mrgP3AlertaUnicoMobile[aria-pressed="true"]{color:#ff79c6!important;background:#ff54ae14!important}
 #mrgA5Panel .a5-north-head #mrgP3AlertaUnicoMobile{top:-2px;height:16px!important;width:21px!important}
 #mrgA5Panel .a5-north-head #mrgP3AlertaUnicoMobile svg{width:12px;height:12px}
-#mrgA5Panel .a5-north-head .mrg-rosa-aviso-cartao{top:16px}
 #mrgP3AlertaUnicoMobile svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 #mrgP3AlertaUnicoMobile[aria-pressed="true"] .mrg-rosa-sino-mudo{display:none}
 #mrgP3AlertaUnicoMobile:focus-visible{outline:2px solid #ff80ca!important;outline-offset:1px}
-.mrg-rosa-aviso-cartao{position:absolute;z-index:15;inset:26px 0 auto auto;width:min(330px,100%);box-sizing:border-box;border:1px solid #ff6bbb;border-radius:8px;padding:8px 10px;background:#221121;color:#fff;font:600 11px/1.35 Arial,sans-serif;box-shadow:0 4px 14px #000a;pointer-events:none;overflow-wrap:anywhere}
+.mrg-rosa-aviso-cartao{position:fixed;z-index:10000;inset:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) auto auto;width:min(300px,calc(100vw - 16px));box-sizing:border-box;border:1px solid #ff6bbb;border-radius:8px;padding:8px 10px;background:#221121;color:#fff;font:600 11px/1.35 Arial,sans-serif;box-shadow:0 4px 14px #000a;pointer-events:none;overflow-wrap:anywhere}
 .mrg-rosa-aviso-cartao[hidden]{display:none!important}
 .mrg-rosa-aviso-cartao strong,.mrg-rosa-aviso-cartao span{display:block}
 .mrg-rosa-aviso-cartao strong{color:#ff91d3;margin-bottom:2px}
