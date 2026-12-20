@@ -2338,7 +2338,8 @@ function mrgP3AusenciaRosasExibir(){
  const r=MRG_PADROES_ATIVO&&mrgP3PadroesFresco()?MRG_PADROES_RESUMO?.ausencia:null;
  const restantes=Number(r?.restantes),ativo=r?.ativo===true&&Number.isInteger(restantes)&&restantes>=1&&restantes<=6;
  const t=!r?'Sem leitura':ativo?'Localizado':'Observando';
- const n=ativo?'Até '+restantes+' entradas':'Acompanhamento experimental';
+ const noPC=/Electron\/\d+/i.test(navigator.userAgent)&&!!window.MRG_APP_SHELL&&window.MRG_APP_SHELL.platform!=='ANDROID';
+ const n=ativo?'Até '+restantes+' entradas':noPC?'Em acomp.':'Acompanhamento experimental';
  if(el.textContent!==t)el.textContent=t;if(nota.textContent!==n)nota.textContent=n;el.style.color=ativo?'#ff86c2':'#ffdf66';el.title=n+' · Não indica maior chance de resultado.';
  el.closest('.mrg-ausencia-rosas-cell')?.classList.toggle('mrg-espelho-referencia',ativo);
 }
@@ -6991,6 +6992,13 @@ html.mrg-p3-portal.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgP3DetalheLateral.mrg-
 html.mrg-p3-portal.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgP3DetalheLateral.mrg-p3-padroes-lateral .mrg-fm-cell{min-width:0!important;max-width:100%!important}
 html.mrg-p3-portal.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgP3DetalheLateral.mrg-p3-padroes-lateral .mrg-fm-hora{font-variant-numeric:tabular-nums!important}
 @container (max-width:230px){html.mrg-p3-portal.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgP3DetalheLateral.mrg-p3-padroes-lateral .mrg-fm-hora{flex-direction:column!important;align-items:center!important}}
+</style>
+<style id="mrg-norte-pc-texto-contido">
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal .mrg-norte-grid>.mrg-norte-cell{min-inline-size:0;overflow:hidden}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal .mrg-norte-grid>.mrg-norte-cell>:is(span,b,small){box-sizing:border-box;min-inline-size:0;max-inline-size:100%}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal .mrg-norte-grid>.mrg-norte-cell>span{overflow-wrap:anywhere}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal .mrg-norte-grid>.mrg-norte-cell>small{display:block;white-space:normal!important;overflow-wrap:anywhere;overflow:hidden}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal .mrg-norte-grid>.mrg-norte-cell>b{overflow:hidden;text-overflow:ellipsis}
 </style>
 <style id="mrg-pc-faixa-ultimas-velas-css">
 /* Acabamento interno: não muda as dimensões nem a posição dos cartões. */
