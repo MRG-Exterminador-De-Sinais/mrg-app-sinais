@@ -1472,7 +1472,7 @@ html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-candle>.mrg-casas-selo[hidden]{
           <button id="mrgP3NavP1" type="button" onclick="mrgP3Navegar(1)" hidden>← P1</button>
           <button id="mrgP3NavP2" type="button" onclick="mrgP3Navegar(2)" hidden>← P2</button>
           <button id="mrgP3NavP4" type="button" onclick="mrgP3Navegar(3)" hidden>← P3 PRO</button>
-          <button type="button" id="mrgP3AlertaUnicoMobile" title="Ativar notificações" aria-label="Ativar notificações" aria-pressed="false">Ativar notificações</button>
+          <button type="button" id="mrgP3AlertaUnicoMobile" title="Ativar alertas de rosa" aria-label="Ativar alertas de rosa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path><path class="mrg-rosa-sino-mudo" d="M3 3l18 18"></path></svg></button>
           <button id="mrgP3SomToggle" type="button" class="mrg-p3-alerta-icone" aria-label="Ativar ou desativar alerta sonoro" aria-pressed="false" title="Ativar som" onclick="mrgP3AlternarAviso('som')">♪</button>
           <button id="mrgP3VibrarToggle" type="button" class="mrg-p3-alerta-icone" aria-label="Ativar ou desativar alerta e vibração" aria-pressed="false" title="Ativar notificações" onclick="mrgP3AlternarAviso('notificacao')"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
         </div>
@@ -4153,10 +4153,10 @@ async function carregarSinais(){
   }
 
   const{data,error}=await db.from("sinais_apostaboom").select("*").order("id",{ascending:false}).limit(60);
-  if(error){document.getElementById("ativosTopo").innerHTML="<div class='empty'>Erro ao carregar sinais</div>";return}
+  if(error){window.mrgP3AlertarAtivos?.([]);document.getElementById("ativosTopo").innerHTML="<div class='empty'>Erro ao carregar sinais</div>";return}
   let ativos=(data||[]).filter(ehAtivo),hist=(data||[]).filter(i=>!ehAtivo(i));
   ativos.sort((a,b)=>{const h=horarioValor(a.horario)-horarioValor(b.horario);return h!==0?h:alvoNumero(a.alvo)-alvoNumero(b.alvo)});
-  try{window.mrgP3AlertarAtivos?.(ativos)}catch(e){}
+  try{window.mrgP3AlertarAtivos?.(mrgAtualizacaoObrigatoriaAtiva?[]:ativos)}catch(e){}
   const snarpyAtivo=mrgControleEnvio.snarpy_ativo;
   const hyperAtivo=mrgControleEnvio.hyper_ativo;
   const cards=[];
@@ -5571,7 +5571,7 @@ function mrgAbrirP4Online(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void validarSessaoP3()});
   // Alertas: mesmos dados PRO já exibidos no painel; nenhum sinal inventado.
   const storageSom='boom.mrg_p3_alerta_som_v1',storageNotif='boom.mrg_p3_alerta_notificacao_v1';
-  let som=false,notificacao=false,primeiraLeitura=true,idsVistos=new Set(),audioCtx=null;
+  let som=false,notificacao=false,audioCtx=null;
   try{som=localStorage.getItem(storageSom)==='1';notificacao=localStorage.getItem(storageNotif)==='1';}catch(e){}
   function render(){
     for(const [id,on] of [['mrgP3SomToggle',som],['mrgP3VibrarToggle',notificacao]]){
@@ -5580,7 +5580,24 @@ function mrgAbrirP4Online(){
       b.title=id==='mrgP3SomToggle'?(on?'Desativar som':'Ativar som'):(on?'Desativar notificações':'Ativar notificações');
     }
   }
-  window.mrgP3AvisosRenderizar=render;
+  window.mrgP3AvisosRenderizar=()=>{render();renderSinoRosa()};
+  function renderSinoRosa(){
+    const b=document.getElementById('mrgP3AlertaUnicoMobile');if(!b)return;
+    const label=notificacao?'Desativar alertas de rosa':'Ativar alertas de rosa';
+    b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(notificacao));
+  }
+  function iniciarSinoRosa(){
+    const b=document.getElementById('mrgP3AlertaUnicoMobile');if(!b)return;
+    moverSinoRosa();renderSinoRosa();render();
+    b.addEventListener('click',e=>{
+      e.stopPropagation();
+      const on=!notificacao;
+      if(som!==on)void window.mrgP3AlternarAviso('som');
+      void window.mrgP3AlternarAviso('notificacao');
+      if(!on)ocultarCartaoRosa();
+      renderSinoRosa();
+    });
+  }
   window.mrgP3AlternarAviso=async function(tipo){
     if(tipo==='som'){
       som=!som;try{localStorage.setItem(storageSom,som?'1':'0')}catch(e){}
@@ -5604,39 +5621,156 @@ function mrgAbrirP4Online(){
       }
     }catch(e){console.warn('[P3] Som indisponível:',e);}
   }
-  // O único evento que dispara notificação é o PREDOMINANTE do Analista.
-  // Vela azul, alternativas, sinais HYPER e SNARPY não disparam este alerta.
-  let referenciaAnterior=null;
-  function percentualExato(valor){
-    if(valor===null||valor===undefined||String(valor).trim()==='')return null;
-    let n=Number(String(valor).replace('%','').replace(',','.'));
-    if(!Number.isFinite(n))return null;
-    if(n>=0&&n<=1)n*=100;
-    return n;
+  // Avisos no painel aberto. Consome as mesmas leituras autorizadas, sem nova consulta.
+  const nomePainel="P4 Aposta Boom";
+  const relogioRosa=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  const diaRosa=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+  const antecedenciaRosa=15000,chaveAvisos=storageNotif+'.janelas.avisadas.v1';
+  let alertasBots=[],alertasAnalista=[],instanteBots=0,alertaSessao='',avisoCartao=null,avisoValidade=0;
+  let alertasVistos={};
+  try{const dado=JSON.parse(localStorage.getItem(chaveAvisos)||'{}');if(dado&&typeof dado==='object'&&!Array.isArray(dado))alertasVistos=dado}catch(e){}
+  const horaValida=/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
+  const isoValido=/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/;
+  function lerInstanteRosa(valor){
+    if(typeof valor==='number'&&Number.isFinite(valor)&&valor>1e12)return valor;
+    const s=String(valor??'').trim();if(!isoValido.test(s))return NaN;
+    return Date.parse(s.replace(' ','T')+(/(?:Z|[+-]\d\d(?::?\d\d)?)$/i.test(s)?'':'Z'));
   }
-  window.mrgP3AvaliarPrevisaoNotificacao=function(snapshot,tipo,confianca){
-    if(!autorizado||MRG_PAGINA_ATUAL!==3)return;
-    const cor=String(tipo||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
-    const pct=percentualExato(confianca);
-    const qualifica=(cor.includes('ROSA')||cor.includes('ROXO')||cor.includes('ROXA'))&&pct!==null&&pct>48;
-    const idPublicacao=String(snapshot?.gerado_em||snapshot?.atualizado_em||snapshot?.hora_site||snapshot?.timestamp||snapshot?.round||snapshot?.ultima||snapshot?.ultima_mult||'');
-    const chave=[idPublicacao,cor,pct].join('|');
-    // A primeira leitura apenas estabelece a referência; não notifica sinal antigo.
-    if(referenciaAnterior===null){referenciaAnterior=chave;return;}
-    if(chave===referenciaAnterior)return;
-    referenciaAnterior=chave;
-    if(!qualifica||(!som&&!notificacao)||document.hidden)return;
+  function dataRelogioRosa(hora,base){
+    hora=String(hora??'').trim();if(!horaValida.test(hora)||!Number.isFinite(base))return NaN;
+    const dia=diaRosa.formatToParts(base),get=k=>dia.find(p=>p.type===k)?.value;
+    const t=Date.parse(get('year')+'-'+get('month')+'-'+get('day')+'T'+hora+(hora.length===5?':00':'')+'-03:00');
+    return [t-86400000,t,t+86400000].sort((a,b)=>Math.abs(a-base)-Math.abs(b-base))[0];
+  }
+  function valorAlvoRosa(valor){
+    const m=/^(\d{1,7}(?:[.,]\d{1,2})?)\s*x?\+?$/i.exec(String(valor??'').trim());
+    return m?Number(m[1].replace(',','.')):null;
+  }
+  function janelaRosa(row,ancora){
+    let inicio=lerInstanteRosa(row.inicio),fim=lerInstanteRosa(row.fim);
+    if(!Number.isFinite(inicio)||!Number.isFinite(fim)){
+      const m=/^\s*(\d{2}:\d{2}(?::\d{2})?)\s*(?:at[eé]|[–—-])\s*(\d{2}:\d{2}(?::\d{2})?)\s*$/i.exec(String(row.janela??''));
+      if(!m)return null;
+      const meio=dataRelogioRosa(row.horario,ancora);
+      const base=Number.isFinite(meio)?meio:ancora;
+      inicio=dataRelogioRosa(m[1],base);fim=dataRelogioRosa(m[2],inicio);
+      if(fim<inicio)fim+=86400000;
+    }
+    return Number.isFinite(inicio)&&Number.isFinite(fim)&&fim>inicio&&fim-inicio<=1800000?{inicio,fim}:null;
+  }
+  function usuarioRosa(){
+    if(!autorizado||!mrgLogado||MRG_PAGINA_ATUAL!==3||!mrgSessionToken||!MRG_ACESSO?.pagina_3)return '';
+    return mrgSessionToken;
+  }
+  function trocarSessaoRosa(){
+    const sessao=usuarioRosa();
+    if(sessao!==alertaSessao){alertaSessao=sessao;alertasBots=[];alertasAnalista=[];instanteBots=0;ocultarCartaoRosa()}
+    return sessao;
+  }
+  function lerBotsRosa(ativos){
+    if(!trocarSessaoRosa())return;
+    const agora=Date.now();instanteBots=agora;
+    alertasBots=(Array.isArray(ativos)?ativos:[]).flatMap(i=>{
+      const tipo=isSnarpy(i)?'Snarp':isHyper(i)?'Hyper':'';
+      const alvo=valorAlvoRosa(i.alvo),pub=lerInstanteRosa(i.criado_em??i.data_hora);
+      if(!tipo||i.ativo!==true||!(alvo>=10)||!Number.isFinite(pub)||pub>agora+30000||agora-pub>3600000)return [];
+      if(statusNormalizado(i)!=='OUTRO'||(tipo==='Hyper'?!mrgControleEnvio.hyper_ativo:!mrgControleEnvio.snarpy_ativo))return [];
+      const j=janelaRosa(i,pub);if(!j||j.fim<=agora||j.inicio-pub>3600000)return [];
+      return [{...j,tipo,alvo,horario:dataRelogioRosa(i.horario,j.inicio),id:tipo+'|'+j.inicio+'|'+j.fim+'|'+alvo}];
+    });
+  }
+  function lerAnalistaRosa(snapshot,tipo){
+    if(!trocarSessaoRosa())return;
+    alertasAnalista=[];
+    if(!/^(?:VELA |POSS[IÍ]VEL )?ROSA(?:\b|$)/i.test(String(tipo??'').trim())||/cancel|retid|encerr/i.test(String(snapshot?.proxima_status??'')))return;
+    const agora=Date.now(),pub=lerInstanteRosa(snapshot?.gerado_em??snapshot?.atualizado_em);
+    if(!Number.isFinite(pub)||pub>agora+30000||agora-pub>120000)return;
+    const alvo=valorAlvoRosa(snapshot?.proxima_alvo??snapshot?.alvo_multiplicador);
+    if(alvo!==null&&alvo<10)return;
+    // Nunca transformar indicação da próxima rodada em um horário fictício.
+    const origem={inicio:snapshot?.proxima_janela_inicio??snapshot?.janela_inicio,fim:snapshot?.proxima_janela_fim??snapshot?.janela_fim,janela:snapshot?.proxima_janela??snapshot?.janela,horario:snapshot?.proxima_horario??snapshot?.horario_alvo};
+    const j=janelaRosa(origem,pub);if(!j||j.fim<=agora)return;
+    alertasAnalista=[{...j,tipo:'Analista',alvo,horario:lerInstanteRosa(origem.horario)||dataRelogioRosa(origem.horario,j.inicio),id:'Analista|'+j.inicio+'|'+j.fim+'|'+(alvo??'')}];
+  }
+  function padroesRosa(agora){
+    if(!MRG_PADROES_AUTO||!MRG_PADROES_ATIVO||!mrgP3PadroesFresco())return [];
+    return mrgP3AutoFila(agora).flatMap(p=>{
+      const inicio=p.inicio,fim=lerInstanteRosa(p.expira);
+      return Number.isFinite(inicio)&&Number.isFinite(fim)&&fim>inicio&&fim>agora&&fim-inicio<=1800000?
+        [{inicio,fim,alvo:10,tipo:'Padrão automático',id:'Auto|'+inicio+'|'+fim}]:[];
+    });
+  }
+  function estaResolvidaRosa(s,agora){
+    const cache=MRG_P3_HIST_24_DONO?.sessao===alertaSessao?MRG_P3_HIST_24_CACHE:[];
+    const atuais=[...cache.slice(0,160),...MRG_ULTIMAS_VELAS.slice(-50)];
+    const prova=new Map();
+    for(const v of atuais){
+      const mult=valorAlvoRosa(v.multiplicador??v.mult??v.mult_txt);
+      const id=mrgP3CasasRodada(v);
+      const ms=lerInstanteRosa(v.data_hora);
+      const t=Number.isFinite(ms)?ms:dataRelogioRosa(v.horario_vela??v.hora??v.horario,agora);
+      if(!Number.isFinite(t)||t>agora+5000||mult===null)continue;
+      if(t>=s.inicio&&t<=agora&&mult>=(s.alvo??10))return true;
+      if(id>0&&!prova.has(id))prova.set(id,t);
+    }
+    if(agora<s.inicio)return false;
+    const ordem=[...prova].filter(([,t])=>t>=s.inicio-90000).sort((a,b)=>a[0]-b[0]);
+    const antes=ordem.findIndex(([,t])=>t>=s.inicio);
+    // Depois da abertura, não avisar sem histórico recente e contínuo da janela.
+    return antes<=0||agora-ordem.at(-1)?.[1]>25000||ordem.slice(antes).some(([id],k)=>id!==ordem[antes+k-1][0]+1);
+  }
+  function ocultarCartaoRosa(){
+    if(avisoCartao)avisoCartao.hidden=true;
+    avisoValidade=0;
+  }
+  function moverSinoRosa(){
+    const b=document.getElementById('mrgP3AlertaUnicoMobile');
+    const raiz=document.documentElement;
+    const host=(raiz.classList.contains('mrg-a5-p3')&&document.querySelector('#mrgA5Panel .a5-north-head'))||document.querySelector('#mrgPagina3 .p3-norte-top');
+    if(!b||!host)return null;
+    if(b.parentElement!==host)host.append(b);
+    if(avisoCartao&&avisoCartao.parentElement!==host)host.append(avisoCartao);
+    return host;
+  }
+  function mostrarRosa(s,agora){
+    const t='🌹 Rosa sinalizada · '+nomePainel;
+    const fmt=x=>relogioRosa.format(x);
+    const nota=['Janela '+fmt(s.inicio)+'–'+fmt(s.fim),Number.isFinite(s.horario)?'Horário '+fmt(s.horario):'',s.alvo===null?'':'Alvo '+String(s.alvo).replace('.',',')+'x',s.tipo].filter(Boolean).join(' · ');
+    const host=moverSinoRosa();
+    if(host){
+      if(!avisoCartao){avisoCartao=document.createElement('div');avisoCartao.className='mrg-rosa-aviso-cartao';avisoCartao.setAttribute('role','status');host.append(avisoCartao)}
+      const a=document.createElement('strong'),b=document.createElement('span');a.textContent=t;b.textContent=nota;
+      avisoCartao.replaceChildren(a,b);avisoValidade=Math.min(s.fim,agora+11000);avisoCartao.hidden=false;
+    }
     if(som)tocar();
     if(notificacao){
-      try{if(navigator.vibrate)navigator.vibrate([180,100,180]);}catch(e){}
-      try{if('Notification' in window&&Notification.permission==='granted')
-        new Notification('MRG P3 · Predominante '+(cor.includes('ROSA')?'ROSA':'ROXA'),{body:'Convicção '+mrgP2Pct(confianca)});
-      }catch(e){console.warn('[P3] Notificação não suportada:',e);}
+      try{navigator.vibrate?.([160,80,160])}catch(e){}
+      try{if('Notification' in window&&Notification.permission==='granted')new Notification(t,{body:nota,tag:nomePainel+'|'+s.id})}catch(e){}
     }
-  };
-  // Compatibilidade com o carregador original; alertas de sinais ativos desativados.
-  window.mrgP3AlertarAtivos=function(){};
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',entrar,{once:true});else entrar();
+  }
+  function verificarAvisoRosa(){
+    moverSinoRosa();
+    const agora=Date.now(),sessao=trocarSessaoRosa();
+    if(avisoValidade&&agora>=avisoValidade)ocultarCartaoRosa();
+    if(!sessao||!notificacao||document.hidden||mrgPrecisaAtualizarPc())return;
+    const filas=[...alertasAnalista,...(agora-instanteBots<25000?alertasBots:[]),...padroesRosa(agora)];
+    for(const s of filas.sort((a,b)=>a.inicio-b.inicio)){
+      if(agora<s.inicio-antecedenciaRosa||agora>=s.fim||(alertasVistos[s.id]??0)>agora)continue;
+      if(s.tipo==='Hyper'&&!mrgControleEnvio.hyper_ativo||s.tipo==='Snarp'&&!mrgControleEnvio.snarpy_ativo||estaResolvidaRosa(s,agora))continue;
+      alertasVistos=Object.fromEntries(Object.entries(alertasVistos).filter(([,fim])=>fim>agora).slice(-80));
+      alertasVistos[s.id]=s.fim;
+      try{localStorage.setItem(chaveAvisos,JSON.stringify(alertasVistos))}catch(e){}
+      mostrarRosa(s,agora);break;
+    }
+  }
+  window.mrgP3MoverSinoRosa=moverSinoRosa;
+  window.mrgP3OcultarAvisoRosa=ocultarCartaoRosa;
+  window.mrgP3AvaliarPrevisaoNotificacao=lerAnalistaRosa;
+  window.mrgP3AlertarAtivos=lerBotsRosa;
+  setInterval(verificarAvisoRosa,1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)verificarAvisoRosa();else ocultarCartaoRosa()});
+  window.addEventListener('storage',e=>{if(e.key===chaveAvisos){try{Object.assign(alertasVistos,JSON.parse(e.newValue||'{}'))}catch(_){}}});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{iniciarSinoRosa();entrar()},{once:true});else{iniciarSinoRosa();entrar();}
   window.addEventListener('mrg-app-ready',()=>{if(autorizado)mrgP3MontarAviatorHost();});
 })();</script>
 <script id="mrg-p3-mobile-controles-rev05">
@@ -5662,47 +5796,7 @@ function mrgAbrirP4Online(){
     resultados.addEventListener('click',alternar);
     resultados.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();alternar();}});
   }
-  const b=document.getElementById('mrgP3AlertaUnicoMobile');
-  if(b){
-    const update=()=>{
-      const a=document.getElementById('mrgP3SomToggle'),n=document.getElementById('mrgP3VibrarToggle');
-      const active=(a?.getAttribute('aria-pressed')==='true')&&(n?.getAttribute('aria-pressed')==='true');
-      const label=active?'Desativar notificações':'Ativar notificações';
-      b.textContent=label;b.title=label;b.setAttribute('aria-label',label);
-      b.setAttribute('aria-pressed',String(active));
-    };
-    b.addEventListener('click',async()=>{
-      const a=document.getElementById('mrgP3SomToggle'),n=document.getElementById('mrgP3VibrarToggle');
-      if(!a||!n||typeof window.mrgP3AlternarAviso!=='function')return;
-      const som=a.getAttribute('aria-pressed')==='true',notif=n.getAttribute('aria-pressed')==='true';
-      const enable=!(som&&notif);
-      // Confirmacao acionada diretamente pelo toque (antes de qualquer await).
-      if(enable){
-        try{
-          const Audio=window.AudioContext||window.webkitAudioContext;
-          if(Audio){
-            const ctx=window.mrgP3AudioConfirmacao||(window.mrgP3AudioConfirmacao=new Audio());
-            void ctx.resume();
-            const inicio=ctx.currentTime+.03;
-            for(let k=0;k<3;k++){
-              const osc=ctx.createOscillator(),gain=ctx.createGain(),at=inicio+k*.21;
-              osc.type='sine';osc.frequency.value=880;osc.connect(gain);gain.connect(ctx.destination);
-              gain.gain.setValueAtTime(.0001,at);
-              gain.gain.exponentialRampToValueAtTime(.075,at+.014);
-              gain.gain.exponentialRampToValueAtTime(.0001,at+.12);
-              osc.start(at);osc.stop(at+.14);
-            }
-          }
-        }catch(e){console.warn('[P3] Confirmacao sonora indisponivel:',e)}
-        try{if(navigator.vibrate)navigator.vibrate([110,70,110,70,110]);}catch(e){}
-      }
-      if(som!==enable)await window.mrgP3AlternarAviso('som');
-      if(notif!==enable)await window.mrgP3AlternarAviso('notificacao');
-      update();
-    });
-    // Renderiza estado guardado mesmo antes de interação e após revalidação P1.
-    update();window.addEventListener('pageshow',update);
-  }
+
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar,{once:true});else iniciar();
 })();
@@ -6216,7 +6310,7 @@ html.mrg-p3-norte-pc-personalizar #mrgPagina3 .mrg-norte-pc-ranking>.mrg-ranking
   if(minuto){minuto.setAttribute('role','button');minuto.setAttribute('tabindex','0');minuto.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();abrirRanking()}})}
   painel.addEventListener('click',e=>{
     // O Elite é um cartão independente: não abre as opções do Norte.
-    if(e.target.closest('#mrgEliteNoNorte,#mrgPadroesRosaOnline'))return;
+    if(e.target.closest('#mrgEliteNoNorte,#mrgPadroesRosaOnline,#mrgP3AlertaUnicoMobile'))return;
     if(e.target.closest('.mrg-possivel10-cell')){e.preventDefault();e.stopPropagation();mrgP3PadroesAbrir();return}
     if(!document.documentElement.classList.contains('mrg-p3-norte-pc-personalizar')||config.contains(e.target)||ranking.contains(e.target))return;
     e.preventDefault();e.stopPropagation();
@@ -6300,7 +6394,7 @@ html.mrg-p3-host-aviator.mrg-p3-norte-online-personalizar #mrgPagina3 .mrg-norte
   config.addEventListener('change',e=>{const i=e.target;if(i.matches('[data-restaurar]'))estado=padrao();else if(i.matches('[data-metrica]'))estado[i.dataset.metrica]=i.checked;else return;try{localStorage.setItem(chave(),JSON.stringify(estado))}catch(_){};aplicar()});
   config.querySelector('[data-fechar]').addEventListener('click',()=>config.hidden=true);
   config.addEventListener('keydown',e=>{if(e.key==='Escape')config.hidden=true});
-  painel.addEventListener('click',e=>{if(config.contains(e.target)||e.target.closest('#mrgMinutoBomMini,#mrgEliteNoNorte,#mrgPadroesRosaOnline'))return;if(e.target.closest('.mrg-possivel10-cell')){e.preventDefault();e.stopPropagation();mrgP3PadroesAbrir();return}e.preventDefault();e.stopPropagation();config.hidden=false;aplicar()},true);
+  painel.addEventListener('click',e=>{if(config.contains(e.target)||e.target.closest('#mrgMinutoBomMini,#mrgEliteNoNorte,#mrgPadroesRosaOnline,#mrgP3AlertaUnicoMobile'))return;if(e.target.closest('.mrg-possivel10-cell')){e.preventDefault();e.stopPropagation();mrgP3PadroesAbrir();return}e.preventDefault();e.stopPropagation();config.hidden=false;aplicar()},true);
   mobile.addEventListener?.('change',()=>{ler();aplicar()});
   document.documentElement.classList.add('mrg-p3-norte-online-personalizar');aplicar();
   if(typeof mrgNorteRenderizar==='function')mrgNorteRenderizar();
@@ -6686,7 +6780,7 @@ html.mrg-a5-p3 #mrgA5Panel .a5-candle.mrg-vela-k{background:linear-gradient(145d
 html.mrg-a5-p3 #mrgA5Panel .a5-candle b,html.mrg-a5-p3 #mrgA5Panel .a5-candle span{color:#fff!important;font-weight:800!important;text-shadow:0 1px 1px #0005!important}
 html.mrg-a5-p3 #mrgA5Panel .a5-candle b{display:block;max-width:100%;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 `;
-  document.head.append(style);document.body.append(panel,dialog);root.classList.add("mrg-a5-p3");
+  document.head.append(style);document.body.append(panel,dialog);root.classList.add("mrg-a5-p3");window.mrgP3MoverSinoRosa?.();
   const obs=new MutationObserver(schedule);for(const id of ["ativosTopo","resumoFechados","historicoRecente","leituraAoVivo","mrgResumosAoVivo","p3HistoricoGrid","p3RelogioNorte","mrgRosasMini","mrgMinutoBomMini","mrgManutencaoP3","p3Norte10Pct","p3Norte10Resumo",...metricList.map(x=>x[0])]){const x=$(id);if(x)obs.observe(x,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["style","class","hidden"]})}
   const modalObs=new MutationObserver(overlay);for(const id of modalIds){const x=$(id);if(x)modalObs.observe(x,{attributes:true,attributeFilter:["class","hidden","style"]})}
   new MutationObserver(()=>{if(!authorized()&&!dialog.hidden)closeDialog();schedule()}).observe(root,{attributes:true,attributeFilter:["class"]});
@@ -7135,5 +7229,20 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
   agendar();
 })();
 </script>
+<style id="mrg-avisos-rosa-ui">
+#mrgPagina3 .p3-norte-top,#mrgA5Panel .a5-north-head{position:relative!important;padding-inline-end:25px!important;box-sizing:border-box}
+html.mrg-p3-portal #mrgPagina3 .p3-norte-top #mrgP3AlertaUnicoMobile,#mrgA5Panel .a5-north-head #mrgP3AlertaUnicoMobile{display:inline-grid!important;place-items:center!important;position:absolute!important;top:0;right:0;width:23px!important;min-width:0!important;height:22px!important;min-height:0!important;margin:0!important;padding:2px!important;line-height:1!important;border:1px solid transparent!important;border-radius:5px!important;background:transparent!important;color:#b7b0bf!important;cursor:pointer;z-index:4}
+#mrgPagina3 .p3-norte-top #mrgP3AlertaUnicoMobile[aria-pressed="true"],#mrgA5Panel .a5-north-head #mrgP3AlertaUnicoMobile[aria-pressed="true"]{color:#ff79c6!important;background:#ff54ae14!important}
+#mrgA5Panel .a5-north-head #mrgP3AlertaUnicoMobile{top:-2px;height:16px!important;width:21px!important}
+#mrgA5Panel .a5-north-head #mrgP3AlertaUnicoMobile svg{width:12px;height:12px}
+#mrgA5Panel .a5-north-head .mrg-rosa-aviso-cartao{top:16px}
+#mrgP3AlertaUnicoMobile svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#mrgP3AlertaUnicoMobile[aria-pressed="true"] .mrg-rosa-sino-mudo{display:none}
+#mrgP3AlertaUnicoMobile:focus-visible{outline:2px solid #ff80ca!important;outline-offset:1px}
+.mrg-rosa-aviso-cartao{position:absolute;z-index:15;inset:26px 0 auto auto;width:min(330px,100%);box-sizing:border-box;border:1px solid #ff6bbb;border-radius:8px;padding:8px 10px;background:#221121;color:#fff;font:600 11px/1.35 Arial,sans-serif;box-shadow:0 4px 14px #000a;pointer-events:none;overflow-wrap:anywhere}
+.mrg-rosa-aviso-cartao[hidden]{display:none!important}
+.mrg-rosa-aviso-cartao strong,.mrg-rosa-aviso-cartao span{display:block}
+.mrg-rosa-aviso-cartao strong{color:#ff91d3;margin-bottom:2px}
+</style>
 </body>
 </html>
