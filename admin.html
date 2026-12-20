@@ -409,7 +409,12 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 </section>
 
 <section id="secaoOperacional" class="secao-adm escondido">
-  <div class="card"><div class="titulo">P4 ELITE — PRÉVIA ADMINISTRATIVA</div><div class="linha">Somente o administrador autorizado. A P4 dos associados permanece inativa. Para acessar, mantenha a sessão única ativa pela P1. A integração nativa depende de versão compatível.</div><button class="hist" type="button" onclick="window.open('/p4.html','_blank','noopener')">ABRIR PRÉVIA P4 ELITE</button></div>
+  <div class="card"><div class="titulo">P4 ELITE — CONTROLE DE ACESSO</div>
+    <div id="mrgP4GateStatus" class="status-controle" role="status">Consultando permissões...</div>
+    <button id="mrgP4GateBtn" type="button" disabled onclick="mrgP4AlternarGeral()">CARREGANDO...</button>
+    <div class="linha">A liberação geral acompanha a validade da P3 dos associados PRO, inclusive a carência já existente. As exceções individuais ficam no cadastro de cada associado.</div>
+    <button class="hist" type="button" onclick="window.open('/p4.html','_blank','noopener')">ABRIR PRÉVIA P4 ELITE</button>
+    <button class="hist" type="button" onclick="mrgP4CarregarControle(true)">ATUALIZAR ESTADO P4</button></div>
   <div class="card">
     <div class="titulo">CHAVES MESTRAS — PC E ANDROID</div>
     <div class="linha">Desligamento global independente por plataforma. Não altera usuários, planos, P1/P2/P3/P4 ou Web/Vercel.</div>
@@ -550,11 +555,11 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <label for="pagoTipo" class="linha"><b>Tipo de registro:</b></label><select id="pagoTipo" onchange="atualizarTipoPago()"><option value="PAGO">PAGAMENTO NORMAL</option><option value="CORTESIA">CORTESIA PRO+ — R$ 0,00</option></select>
 <div id="pagoCamposNormais"><div class="duas-colunas"><div><div class="linha"><b>Mensalidade:</b></div><input id="pagoMensalidade" type="number" min="0" step="0.01"></div><div><div class="linha"><b>Inscrição/reinscrição:</b></div><input id="pagoInscricao" type="number" min="0" step="0.01" value="0"></div></div><div class="linha"><b>Total recebido:</b></div><input id="pagoTotal" type="number" min="0" step="0.01"><div class="duas-colunas"><div><div class="linha"><b>Data:</b></div><input id="pagoData" type="date"></div><div><div class="linha"><b>Validade:</b></div><input id="pagoValidade" type="date"></div></div><div class="linha"><b>Plano deste pagamento:</b></div>
 <select id="pagoPlanoP4" onchange="atualizarPreviaPlanoP4()">
-<option value="PRO">PRO — P1, P2 e P3 (P4 temporariamente inativa)</option>
+<option value="PRO">PRO — P1, P2 e P3 (P4 conforme autorização ADM)</option>
 </select>
-<div id="pagoPlanoP4Status" class="aviso-modal">P4 ELITE temporariamente inativa. Quando liberada, seguirá o acesso da P3.</div>
+<div id="pagoPlanoP4Status" class="aviso-modal">P4 ELITE segue a autorização ADM e a validade da P3.</div>
 <div class="aviso-modal">Validade PRO definida pelo ADM; carência PRO de 2 dias. Sem teste ou renovação separada para a P4 ELITE.</div></div>
-<div id="pagoCortesiaInicial" class="aviso-modal escondido" style="margin:10px 0;padding:10px;border:1px solid #42b879;border-radius:10px"><b>CORTESIA PRO+ GRATUITA</b><div class="linha">P1, P2 e P3 durante o prazo informado. P4 ELITE inativa até reativação global. Sem cobrança e sem alterar a validade paga.</div><label for="pagoCortesiaDias" class="linha"><b>Quantidade de dias (ADM):</b></label><input id="pagoCortesiaDias" type="number" inputmode="numeric" min="1" step="1" placeholder="Digite a quantidade de dias" oninput="atualizarPreviaCortesia()"><div id="pagoCortesiaPrevia" class="linha"></div><div id="pagoCortesiaAtual" class="linha"></div><div class="linha"><b>Total recebido: R$ 0,00</b> · Histórico: CORTESIA</div><div class="linha">Ao terminar, volta à condição normal de acesso. O prazo começa na confirmação.</div></div>
+<div id="pagoCortesiaInicial" class="aviso-modal escondido" style="margin:10px 0;padding:10px;border:1px solid #42b879;border-radius:10px"><b>CORTESIA PRO+ GRATUITA</b><div class="linha">P1, P2 e P3 durante o prazo informado. P4 ELITE somente com autorização individual do ADM. Sem cobrança e sem alterar a validade paga.</div><label for="pagoCortesiaDias" class="linha"><b>Quantidade de dias (ADM):</b></label><input id="pagoCortesiaDias" type="number" inputmode="numeric" min="1" step="1" placeholder="Digite a quantidade de dias" oninput="atualizarPreviaCortesia()"><div id="pagoCortesiaPrevia" class="linha"></div><div id="pagoCortesiaAtual" class="linha"></div><div class="linha"><b>Total recebido: R$ 0,00</b> · Histórico: CORTESIA</div><div class="linha">Ao terminar, volta à condição normal de acesso. O prazo começa na confirmação.</div></div>
 <div class="linha"><b>Observação:</b></div><textarea id="pagoObservacao"></textarea>
 <details id="mrgParceriaPagamentoV3" style="margin:8px 0;border:1px solid #365b48;padding:8px;border-radius:8px"><summary>Bonificação da parceria · recebimento real</summary>
 <label style="display:block;margin:8px 0"><input id="mrgParceriaRealV3" type="checkbox" style="width:auto"> Confirmo que recebi dinheiro de verdade (não cortesia)</label>
@@ -765,7 +770,7 @@ function mostrarSecaoAdm(nome){
   });
   if(nome==="conteudos"){carregarContratosAdm();carregarConteudosAdm();}
   if(nome==="contato"){carregarContatoAdm();}
-  if(nome==="operacional"){carregarPlataformasAdm();}
+  if(nome==="operacional"){carregarPlataformasAdm();mrgP4CarregarControle(true);}
   if(nome==="listasfuturas"){selecionarListaFuturaAdm(window.LISTA_FUTURA_GRAFICO||"1WIN");}
   if(nome==="elite"){mrgEliteCarregar();}
   if(nome==="vencimentos"){mrgVencCarregar();}
@@ -1342,7 +1347,7 @@ async function excluirAvisoAdmin(id){
 }
 
 async function carregarReceitaMes(){const i=new Date();i.setDate(1);i.setHours(0,0,0,0);const f=new Date(i.getFullYear(),i.getMonth()+1,1);const{data,error}=await db.from("historico_financeiro").select("valor_total,valor,acao,criado_em").gte("criado_em",i.toISOString()).lt("criado_em",f.toISOString());window.RECEITA_MES=error?0:(data||[]).reduce((s,h)=>s+(String(h.acao).toUpperCase()==="PAGO"?Number(h.valor_total??h.valor??0):0),0)}
-async function carregarUsuarios(){$("listaUsuarios").innerHTML="<div class='vazio'>Carregando usuários...</div>";try{await db.rpc("admin_mrg_processar_prazos_free")}catch(e){console.error("Falha ao processar prazos FREE:",e)}const{data,error}=await db.from("perfis").select("*").order("nome",{ascending:true});if(error){$("listaUsuarios").innerHTML="<div class='erro'>"+error.message+"</div>";return}await carregarReceitaMes();window.USUARIOS_CACHE=data||[];await carregarCortesiasIniciaisAdm();preencherUsuariosAviso();atualizarResumoFinanceiro(data||[]);atualizarCategoriasUsuarios();filtrarUsuarios()}
+async function carregarUsuarios(){$("listaUsuarios").innerHTML="<div class='vazio'>Carregando usuários...</div>";try{await db.rpc("admin_mrg_processar_prazos_free")}catch(e){console.error("Falha ao processar prazos FREE:",e)}const{data,error}=await db.from("perfis").select("*").order("nome",{ascending:true});if(error){$("listaUsuarios").innerHTML="<div class='erro'>"+error.message+"</div>";return}await carregarReceitaMes();window.USUARIOS_CACHE=data||[];await carregarCortesiasIniciaisAdm();await mrgP4CarregarControle(false);preencherUsuariosAviso();atualizarResumoFinanceiro(data||[]);atualizarCategoriasUsuarios();filtrarUsuarios()}
 function atualizarResumoFinanceiro(lista){let pagos=0,pend=0,carencia=0,free=0,lib=0,bloq=0;lista.forEach(u=>{const n=nivelAcessoReal(u);if(n==="PRO_ATIVO")pagos++;else if(n==="PRO_CARENCIA")carencia++;else if(n==="FREE"||n==="PRO_VENCIDO_FREE"||n==="FREE_REINSCRICAO")free++;else if(n==="BLOQUEADO")bloq++;else pend++;if(n!=="CADASTRADO"&&n!=="BLOQUEADO")lib++});$("resumoFinanceiro").innerHTML=`<div class="resumo-grid"><div class="resumo-item"><div class="resumo-num">${pagos}</div><div class="resumo-label">PRO ATIVOS</div></div><div class="resumo-item"><div class="resumo-num">${pend}</div><div class="resumo-label">AGUARDANDO</div></div><div class="resumo-item"><div class="resumo-num">${carencia}</div><div class="resumo-label">PRO CARÊNCIA</div></div><div class="resumo-item"><div class="resumo-num">${free}</div><div class="resumo-label">FREE / EX-PRO</div></div><div class="resumo-item"><div class="resumo-num">${lib}</div><div class="resumo-label">COM ACESSO</div></div><div class="resumo-item"><div class="resumo-num">${bloq}</div><div class="resumo-label">BLOQUEADOS ADM</div></div></div><div class="receita">Receita do mês: ${moeda(window.RECEITA_MES)}</div>`}
 function esc(v){return String(v||"").replace(/'/g,"&#39;")}
 function renderizarUsuarios(lista){
@@ -1356,14 +1361,14 @@ function renderizarUsuarios(lista){
     const btnReativar=(u.cadastro_inativo===true||u.free_encerrado_definitivo===true)
       ?`<button class="pequeno free" onclick="reativarCadastroInativoFree('${u.id}')">REATIVAR FREE</button>`
       :"";
-    return `<div class="usuario-card"><div class="nome">${n}</div><div class="linha"><b>E-mail:</b> ${e}</div><div class="linha"><b>Telefone:</b> ${t}</div><div class="linha"><b>Acesso:</b> ${badgeNivelAcesso(u)}</div>${cortesiaInicialAtivaAdm(u)?`<div class="linha"><b>Cortesia até:</b> ${formatarDataHoraBR(u._cortesiaInicial.fim_em)}</div>`:""}${extraFree}<div class="linha"><b>Financeiro:</b> ${badgeFinanceiro(st)}</div><div class="linha"><b>Último pagamento:</b> ${formatarDataBR(u.data_ultimo_pagamento)}</div><div class="linha"><b>Validade paga:</b> ${formatarDataBR(u.validade_fim)}</div><div class="linha"><b>Carência até:</b> ${formatarDataBR(u.carencia_ate)}</div><div class="linha"><b>P4 ELITE:</b> ${statusP4Usuario(u)}</div><div class="acoes"><button class="pequeno pago" onclick="abrirModalPago('${u.id}')">PAGO</button><button class="pequeno free" onclick="abrirModalFree('${u.id}')">FREE</button>${(u.bloqueio_administrativo===true || String(u.nivel_acesso||"").toUpperCase()==="BLOQUEADO")
+    return `<div class="usuario-card"><div class="nome">${n}</div><div class="linha"><b>E-mail:</b> ${e}</div><div class="linha"><b>Telefone:</b> ${t}</div><div class="linha"><b>Acesso:</b> ${badgeNivelAcesso(u)}</div>${cortesiaInicialAtivaAdm(u)?`<div class="linha"><b>Cortesia até:</b> ${formatarDataHoraBR(u._cortesiaInicial.fim_em)}</div>`:""}${extraFree}<div class="linha"><b>Financeiro:</b> ${badgeFinanceiro(st)}</div><div class="linha"><b>Último pagamento:</b> ${formatarDataBR(u.data_ultimo_pagamento)}</div><div class="linha"><b>Validade paga:</b> ${formatarDataBR(u.validade_fim)}</div><div class="linha"><b>Carência até:</b> ${formatarDataBR(u.carencia_ate)}</div><div class="linha"><b>P4 ELITE:</b> ${statusP4Usuario(u)}</div>${mrgP4BotoesUsuario(u)}<div class="acoes"><button class="pequeno pago" onclick="abrirModalPago('${u.id}')">PAGO</button><button class="pequeno free" onclick="abrirModalFree('${u.id}')">FREE</button>${(u.bloqueio_administrativo===true || String(u.nivel_acesso||"").toUpperCase()==="BLOQUEADO")
 ?`<button class="pequeno free" onclick="desbloquearUsuario('${u.id}')">DESBLOQUEAR</button>`
 :`<button class="pequeno bloquear" onclick="bloquearUsuario('${u.id}')">BLOQUEAR</button>`}${btnReativar}</div><div class="acoes"><button class="pequeno whats" onclick="abrirWhatsapp('${esc(t)}','${esc(n)}','${esc(e)}')">WHATSAPP</button><button class="pequeno cobranca" onclick="abrirCobranca('${u.id}','${esc(t)}','${esc(n)}','${esc(e)}')">COBRANÇA</button><button class="pequeno hist" onclick="abrirHistorico('${u.id}','${esc(n)}')">HISTÓRICO</button><button class="pequeno hist" id="mrgRecBtn-${u.id}" type="button" onclick="mrgRecuperarAssociado('${u.id}')">RECUPERAR SENHA</button></div></div>`;
   }).join("")
   Array.from($("listaUsuarios").querySelectorAll(".usuario-card")).forEach(card=>{
     const bruto=card.innerText||"";
     const u=(window.USUARIOS_CACHE||[]).find(x=>x.email&&bruto.includes(x.email));
-    const acoes=card.querySelector(".acoes");
+    const acoes=card.querySelector(".acoes:not(.mrg-p4-acoes)");
     if(!u||!acoes)return;
     const b=document.createElement("button");
     b.type="button";b.className="pequeno cobranca";b.textContent="♛ ELITE";b.dataset.elite="1";
@@ -1375,12 +1380,75 @@ function renderizarUsuarios(lista){
 function toggleBusca(){const c=$("campoBusca");if(!c.style.display||c.style.display==="none"){c.style.display="block";c.focus()}else{c.value="";c.style.display="none";renderizarUsuarios(window.USUARIOS_CACHE)}}
 function filtrarUsuarios(){const q=$("campoBusca").value.toLowerCase().trim();let lista=window.USUARIOS_CACHE.filter(u=>categoriaUsuario(u)===window.CATEGORIA_USUARIO);if(q)lista=lista.filter(u=>[u.nome,u.email,u.telefone,statusFinanceiroReal(u)].some(v=>String(v||"").toLowerCase().includes(q)));renderizarUsuarios(lista)}
 async function registrarHistorico(x){const{error}=await db.from("historico_financeiro").insert({perfil_id:x.perfil_id,nome:x.nome,email:x.email,acao:x.acao,valor:Number(x.total||0),valor_total:Number(x.total||0),valor_mensalidade:Number(x.mensalidade||0),valor_inscricao:Number(x.inscricao||0),data_pagamento:x.data||null,validade_inicio:x.inicio||null,validade_fim:x.fim||null,observacao:x.obs||null,criado_em:agoraISO()});if(error)throw error}
-// P4 ELITE: regra central acompanha P3, indisponível durante a migração.
+// P4 ELITE: permissões do servidor, independentes do financeiro.
+let mrgP4Controle=null,mrgP4Ocupado=false;
+function mrgP4Modo(u){
+ if(!mrgP4Controle)return null;
+ const x=mrgP4Controle.excecoes.find(e=>String(e.perfil_id)===String(u.id));
+ if(x)return x.permitido===true?"LIBERADO":"BLOQUEADO";
+ if(mrgP4Controle.pilotos.some(id=>String(id)===String(u.id)))return "PILOTO";
+ return "AUTO";
+}
+function mrgP4Autorizacao(u){
+ const modo=mrgP4Modo(u);
+ if(modo==="LIBERADO"||modo==="PILOTO")return true;
+ if(modo==="BLOQUEADO")return false;
+ return modo==="AUTO"&&mrgP4Controle.global===true&&["PRO_ATIVO","PRO_CARENCIA"].includes(nivelAcessoReal(u));
+}
 function statusP4Usuario(u){
- return '<span class="badge financeiro-pendente">P4 INATIVA</span><div class="free-info-mini">Na reativação, seguirá o acesso da P3. Sem teste separado.</div>';
+ if(mrgTesteFreeAdmMinhaConta(u))return '<span class="badge liberado">PRÉVIA ADM</span>';
+ const modo=mrgP4Modo(u);
+ if(!modo)return '<span class="badge financeiro-pendente">P4 NÃO CONSULTADA</span>';
+ const on=mrgP4Autorizacao(u);
+ const origem=modo==="LIBERADO"?"Exceção individual":modo==="BLOQUEADO"?"Bloqueio individual":modo==="PILOTO"?"Piloto existente":"Regra geral";
+ return '<span class="badge '+(on?'liberado':'financeiro-pendente')+'">'+(on?'P4 AUTORIZADA':'P4 BLOQUEADA')+'</span><div class="free-info-mini">'+origem+' · Acesso efetivo depende da P3 vigente e das regras da conta.</div>';
+}
+function mrgP4BotoesUsuario(u){
+ if(mrgTesteFreeAdmMinhaConta(u)||!mrgP4Controle)return "";
+ const modo=mrgP4Modo(u),on=mrgP4Autorizacao(u),disabled=mrgP4Ocupado?" disabled":"";
+ return '<div class="acoes mrg-p4-acoes"><button type="button" class="pequeno '+(on?'bloquear':'pago')+'"'+disabled+' onclick="mrgP4DefinirIndividual(\''+u.id+'\','+(!on)+')">'+(on?'BLOQUEAR P4':'LIBERAR P4')+'</button>'+((modo==="LIBERADO"||modo==="BLOQUEADO")?'<button type="button" class="pequeno hist"'+disabled+' onclick="mrgP4DefinirIndividual(\''+u.id+'\',null)">SEGUIR REGRA GERAL</button>':'')+'</div>';
+}
+function mrgP4RenderControle(){
+ const b=$("mrgP4GateBtn"),s=$("mrgP4GateStatus");
+ if(!b||!s)return;
+ b.disabled=!mrgP4Controle||mrgP4Ocupado;
+ if(!mrgP4Controle){b.textContent="CONTROLE INDISPONÍVEL";s.textContent="Não foi possível consultar a P4. Tente atualizar.";return;}
+ const on=mrgP4Controle.global===true;
+ b.className=on?"gate-aberto":"gate-fechado";
+ b.textContent=on?"🔴 BLOQUEAR P4 GERAL":"🟢 LIBERAR P4 PARA ASSOCIADOS PRO";
+ s.textContent=(on?"P4 GERAL LIBERADA":"P4 GERAL BLOQUEADA")+" · A prévia ADM e as exceções individuais permanecem independentes.";
+}
+function mrgP4ValidarEstado(data){
+ if(!data||typeof data.global!=="boolean"||!Array.isArray(data.excecoes)||!Array.isArray(data.pilotos))throw Error("Resposta incompleta");
+ return data;
+}
+async function mrgP4CarregarControle(render){
+ try{const {data,error}=await db.rpc("admin_mrg_p4_controle_v1",{p_acao:"estado"});if(error)throw error;mrgP4Controle=mrgP4ValidarEstado(data)}
+ catch(e){mrgP4Controle=null;console.warn("Controle P4 indisponível",e)}
+ mrgP4RenderControle();if(render&&window.USUARIOS_CACHE.length)filtrarUsuarios();
+}
+async function mrgP4SalvarControle(args){
+ if(mrgP4Ocupado||!mrgP4Controle)return;
+ mrgP4Ocupado=true;mrgP4RenderControle();filtrarUsuarios();
+ try{const {data,error}=await db.rpc("admin_mrg_p4_controle_v1",args);if(error)throw error;mrgP4Controle=mrgP4ValidarEstado(data)}
+ catch(e){alert("P4: alteração não confirmada. "+String(e.message||e));await mrgP4CarregarControle(false)}
+ finally{mrgP4Ocupado=false;mrgP4RenderControle();filtrarUsuarios()}
+}
+function mrgP4AlternarGeral(){
+ if(!mrgP4Controle)return;
+ const on=!mrgP4Controle.global;
+ if(!confirm((on?"Liberar P4 para os associados PRO com validade da P3?":"Bloquear novamente o acesso geral à P4?")+"\n\nA prévia ADM e as exceções individuais serão preservadas. P1/P2/P3 e pagamentos não mudam."))return;
+ return mrgP4SalvarControle({p_acao:"global",p_ativo:on});
+}
+function mrgP4DefinirIndividual(id,on){
+ const u=usuario(id);if(!u)return;
+ const acao=on===null?"Restaurar a regra geral (incluindo piloto existente)":on?"Liberar P4 individualmente":"Bloquear P4 individualmente";
+ if(!confirm(acao+" para "+u.nome+"?\n\nNão altera a validade, a P3 ou os pagamentos."))return;
+ return mrgP4SalvarControle({p_acao:on===null?"automatico":"individual",p_perfil_id:id,p_ativo:on});
 }
 function atualizarPreviaPlanoP4(){
- const status=$("pagoPlanoP4Status");if(status)status.innerText="P4 ELITE temporariamente inativa. Quando liberada, seguirá a P3, sem prazo próprio.";
+ const status=$("pagoPlanoP4Status");const u=usuario($("pagoPerfilId").value);
+ if(status)status.innerText=!mrgP4Controle?"Estado da P4 não consultado.":mrgP4Controle.global?"P4 geral liberada para PRO; exceções individuais prevalecem.":u&&mrgP4Autorizacao(u)?"P4 autorizada individualmente; acompanha a P3.":"P4 geral bloqueada. Liberação individual disponível no cadastro.";
 }
 let mrgPagoScroll=0;
 function abrirModalPago(id){const u=usuario(id);if(!u)return;if(mrgTesteFreeAdmMinhaConta(u)&&mrgTesteFreeAdmAtivo){if(confirm("Você está em modo FREE de teste. Restaurar o plano real sem registrar pagamento?"))mrgTesteFreeAdmDefinir(false);return;}$("pagoPerfilId").value=id;$("pagoUsuario").innerText=`${u.nome} — ${u.email}`;$("pagoMensalidade").value="";$("pagoInscricao").value="0";$("pagoTotal").value="";$("pagoData").value=hojeISO();$("pagoValidade").value=fimMesSeguinte();$("pagoObservacao").value="";$("pagoPlanoP4").value="PRO";$("pagoTipo").value="PAGO";$("mrgParceriaRealV3").checked=false;$("mrgParceriaPrimeiraV3").checked=false;$("mrgParceriaRefV3").value="";$("mrgParceriaRecebedorV3").value="MRG";$("mrgParceriaCamposV3").hidden=true;$("mrgParceriaPagamentoV3").open=false;$("pagoCortesiaDias").value="";$("pagoCortesiaAtual").textContent=cortesiaInicialAtivaAdm(u)?"Cortesia vigente até "+formatarDataHoraBR(u._cortesiaInicial.fim_em)+". Nova concessão substituirá o prazo da cortesia atual.":"";atualizarPreviaPlanoP4();atualizarTipoPago();mrgPagoScroll=window.scrollY||0;document.body.style.setProperty("--mrg-pago-top",(-mrgPagoScroll)+"px");document.body.classList.add("mrg-pago-aberto");$("modalPago").classList.remove("escondido");$("pagoConteudo").scrollTop=0}
@@ -1395,7 +1463,7 @@ async function concederCortesiaAdm(){
   if(botao.disabled||!u)return;
   if(!cortesiaInicialElegivelAdm(u)){alert("Desbloqueie o associado antes de conceder cortesia.");return}
   if(!Number.isSafeInteger(dias)||dias<1||dias>2147483647){alert("Informe a quantidade de dias em número inteiro positivo.");return}
-  if(!confirm("Liberar P1–P3 gratuitamente (P4 inativa) por "+dias+" dia(s) ("+(dias*24)+" horas) para "+u.nome+"?"+(cortesiaInicialAtivaAdm(u)?"\n\nA cortesia atual será substituída pelo novo prazo.":"")+"\n\nO prazo começa agora; a validade paga será preservada. Registro: CORTESIA, R$ 0,00."))return;
+  if(!confirm("Liberar P1–P3 gratuitamente (P4 depende da autorização individual) por "+dias+" dia(s) ("+(dias*24)+" horas) para "+u.nome+"?"+(cortesiaInicialAtivaAdm(u)?"\n\nA cortesia atual será substituída pelo novo prazo.":"")+"\n\nO prazo começa agora; a validade paga será preservada. Registro: CORTESIA, R$ 0,00."))return;
   botao.disabled=true;botao.textContent="REGISTRANDO...";
   try{const{data,error}=await db.rpc("admin_mrg_conceder_cortesia",{p_perfil_id:id,p_dias:dias,p_observacao:$("pagoObservacao").value.trim()||null});if(error)throw error;if(data?.sucesso!==true)throw Error("Liberação não confirmada.");
     fecharModalPago();await recarregarMantendoBusca();alert("Cortesia PRO+ registrada no histórico até "+formatarDataHoraBR(data.fim_em)+". Nenhum pagamento ou cobrança gerado.");
@@ -1410,7 +1478,7 @@ async function salvarPagamento(){
   const parceriaReal=$("mrgParceriaRealV3").checked,parceriaRef=$("mrgParceriaRefV3").value.trim(),parceriaPrimeira=$("mrgParceriaPrimeiraV3").checked,parceriaRecebedor=$("mrgParceriaRecebedorV3").value;
   if(parceriaReal&&parceriaRef.length<3){alert("Informe a referência única do recebimento ou desmarque a apuração da parceria para revisar depois.");return}
   if(!u||total<=0||!data||!fim){alert("Informe valor, data e validade.");return}
-  const descricao="PRO — P4 ELITE temporariamente inativa";
+  const descricao="PRO — P4 ELITE conforme autorização ADM";
   if(!confirm(`Confirmar pagamento manual de ${moeda(total)}?\n\nPlano: ${descricao}\nCliente: ${u.nome}\nValidade PRO: ${formatarDataBR(fim)}\n\nA operação será registrada de uma só vez no Supabase.`))return;
   const botao=document.querySelector('#modalPago button.pago');
   if(botao){botao.disabled=true;botao.innerText="REGISTRANDO..."}
@@ -1439,7 +1507,7 @@ async function salvarPagamento(){
       }catch(partErro){complemento="\nPagamento normal salvo. Apuração da parceria pendente; confira no painel, sem registrar o pagamento novamente."}
       document.getElementById("mrgParceriaAtualizarV1")?.click();
     }
-    alert(`Pagamento registrado. Plano: PRO. P4 ELITE temporariamente inativa. Estado: ${r.nivel_acesso||"atualizado"}.${complemento}`);
+    alert(`Pagamento registrado. Plano: PRO. P4 ELITE conforme autorização ADM. Estado: ${r.nivel_acesso||"atualizado"}.${complemento}`);
   }catch(e){alert("Pagamento NÃO confirmado pelo ADM: "+String(e.message||e)+". Confira o histórico antes de tentar novamente.")}
   finally{if(botao){botao.disabled=false;botao.innerText="SALVAR PAGAMENTO"}}
 }
