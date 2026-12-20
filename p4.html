@@ -6986,14 +6986,15 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizont
 html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa .p3-norte-top{margin-bottom:3px!important}
 html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa #mrgEliteNoNorte{margin-top:5px}
 #mrgPcFaixaVelas[hidden]{display:none!important}
-html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{position:relative;display:flex;justify-content:flex-end;gap:3px;box-sizing:border-box;width:100%;padding:2px 1px 0;margin:0 0 12px;direction:ltr;height:19px;flex-shrink:0;pointer-events:none;z-index:2}
-#mrgPcFaixaVelas .mrg-pc-vela{position:relative;flex:1 1 0;min-width:0;height:17px;border-radius:5px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:#fff;font:1000 12px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 1px #0005}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{position:relative;display:flex;justify-content:flex-start;gap:3px;box-sizing:border-box;width:100%;padding:2px 1px 0;margin:0 0 5px;direction:ltr;height:26px;flex-shrink:0;pointer-events:none;z-index:2}
+#mrgPcFaixaVelas .mrg-pc-vela{position:relative;flex:1 1 0;min-width:0;height:24px;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;color:#fff;font:1000 12px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 1px #0005}
 #mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-azul{background:linear-gradient(145deg,#004d70,#007c9f)!important}
 #mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-roxa{background:linear-gradient(145deg,#3420c7,#7628d8)!important}
 #mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-rosa{background:linear-gradient(145deg,#9a006e,#d21aa8)!important}
 #mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-alta{background:linear-gradient(145deg,#7f0058,#ff149e)!important}
 #mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-k{background:linear-gradient(145deg,#530044,#c00098)!important}
 #mrgPcFaixaVelas .mrg-pc-mult{margin:0 3px;min-width:0;white-space:nowrap}
+#mrgPcFaixaVelas .mrg-pc-hora{font:800 9px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff}
 #mrgPcFaixaVelas .mrg-pc-selo{position:absolute;right:1px;top:-3px;box-sizing:border-box;display:grid;place-items:center;min-width:10px;height:10px;padding:0 2px;border-radius:999px;background:#fff;color:#101010;font:800 8px/1 Arial,sans-serif;text-shadow:none}
 #mrgPcFaixaVelas .mrg-pc-selo.rosa{background:#b90064;color:#ffdf51}
 </style>
@@ -7007,9 +7008,20 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
   if(!norte||!app||!jogo)return;
   const faixa=document.createElement('div');
   faixa.id='mrgPcFaixaVelas';faixa.hidden=true;faixa.setAttribute('role','list');
-  faixa.setAttribute('aria-label','Últimas velas, da mais antiga à mais recente');
+  faixa.setAttribute('aria-label','Últimas velas, da mais recente à mais antiga');
   norte.after(faixa);
   let feed=[],token=null,pedido=false,anterior='',cacheAnterior=null,memoriaAnterior=null,feedAnterior=null,itens=[];
+  function horario(v){
+    for(const bruto of [v.hora,v.horario_vela,v.horario]){
+      const valor=String(bruto??'').trim(), h=valor.match(/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/);
+      if(h)return h[0];
+    }
+    if(v.data_hora){
+      const data=new Date(v.data_hora);
+      if(Number.isFinite(data.getTime()))return data.toLocaleTimeString('pt-BR',{hour12:false});
+    }
+    return '';
+  }
   function atualizarDados(){
     const dono=MRG_P3_HIST_24_DONO;
     const hist=dono?.sessao===mrgSessionToken&&dono.email===mrgUsuarioEmail?MRG_P3_HIST_24_CACHE:[];
@@ -7019,7 +7031,10 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
     const mapa=new Map();
     const incluir=(v,origem)=>{
       const round=mrgP3CasasRodada(v),mult=mrgP3CasasValor({multiplicador:v.multiplicador??v.mult??v.mult_txt});
-      if(round>0&&Number.isFinite(mult)&&mult>=1&&(origem||!mapa.has(round)))mapa.set(round,{round,mult});
+      if(!(round>0&&Number.isFinite(mult)&&mult>=1))return;
+      const anterior=mapa.get(round),hora=horario(v);
+      if(origem||!anterior)mapa.set(round,{round,mult,hora});
+      else if(!anterior.hora&&hora)anterior.hora=hora;
     };
     hist.forEach(v=>incluir(v,true));feed.forEach(v=>incluir(v,false));
     const oficiais=[...mapa.values()];
@@ -7043,7 +7058,7 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
     const ref=norte.querySelector('.mrg-minuto-bom-caixas b')?.getBoundingClientRect().width||0;
     const tamanho=Math.max(47,Math.min(64,Math.round(ref)||48));
     const n=Math.max(1,Math.floor((largura+3)/(tamanho+3)));
-    const dados=itens.slice(-n);
+    const dados=itens.slice(-n).reverse();
     const chave=JSON.stringify(dados);
     norte.classList.add('mrg-pc-faixa-ativa');
     // Reservar uma linha no fluxo, fora da borda e da camada nativa do jogo.
@@ -7054,8 +7069,9 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
       const card=document.createElement('span');card.className='mrg-pc-vela '+mrgCorVela(v.mult);card.setAttribute('role','listitem');
       const m=document.createElement('b');m.className='mrg-pc-mult';m.textContent=mrgP3MultExato(v.mult);
       if(m.textContent.length>8)m.style.fontSize='9px';
-      card.setAttribute('aria-label',[m.textContent,mrgP3CasasTitulo(v.selo)].filter(Boolean).join(' · '));
-      card.append(m);
+      const hora=document.createElement('span');hora.className='mrg-pc-hora';hora.textContent=v.hora||'--:--:--';
+      card.setAttribute('aria-label',[m.textContent,v.hora||'Horário indisponível',mrgP3CasasTitulo(v.selo)].filter(Boolean).join(' · '));
+      card.append(m,hora);
       if(v.selo){const selo=document.createElement('i');selo.className='mrg-pc-selo'+(v.selo==='★'?' rosa':'');selo.setAttribute('aria-hidden','true');selo.textContent=v.selo;card.append(selo)}
       return card;
     }));
