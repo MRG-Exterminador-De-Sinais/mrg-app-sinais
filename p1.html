@@ -347,6 +347,14 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
       <div id="feed" class="feed"><div style="grid-column:1/-1;text-align:center;color:#888">Carregando histórico...</div></div>
     </section>
 
+    <section id="mrgEntradaAtalhos" class="card mrg-p1-device" aria-label="Cadastro nas plataformas" hidden style="margin-top:12px">
+      <div class="mrg-p1-device-title">CADASTRO NAS PLATAFORMAS</div>
+      <div class="mrg-p1-device-sub">Opcional. Não muda o seu acesso às páginas MRG.</div>
+      <div class="mrg-p1-device-actions">
+        <button id="mrgEntradaAtalhoWin" type="button">Cadastro na 1WIN</button>
+        <button id="mrgEntradaAtalhoBoom" type="button">Cadastro na Aposta Boom</button>
+      </div>
+    </section>
     <section class="nav">
       <button id="btnP2" onclick="irPagina(2)">▥ PÁGINA 2 — ANALISTA<span>ANÁLISES EM TEMPO REAL</span></button>
       <button id="btnP3" onclick="irPagina(3)">♛ PÁGINA 3 — PRO<span>RECURSOS PRO</span></button>
@@ -377,6 +385,28 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
   </div>
 </div>
 
+
+<style id="mrg-entrada-lista-css">
+#mrgEntradaLista{box-sizing:border-box;width:min(420px,calc(100vw - 28px));max-height:calc(100dvh - 24px);overflow:auto;position:fixed;inset:0;margin:auto;padding:18px;color:#f5f7fb;background:#101623;border:1px solid #d8a545;border-radius:14px;box-shadow:0 0 0 100vmax rgba(3,6,14,.65);z-index:2147483000}
+#mrgEntradaLista::backdrop{background:rgba(3,6,14,.65)}
+#mrgEntradaLista strong{display:block;line-height:1.2;font-size:19px}
+#mrgEntradaLista p{margin:10px 0;font-size:14px;color:#dbe2ec}
+#mrgEntradaLista section{display:flex;flex-direction:column;gap:8px}
+#mrgEntradaLista button,#mrgEntradaLista a{appearance:none;display:block;box-sizing:border-box;width:100%;padding:12px;border-radius:8px;border:1px solid #5a6475;background:#1e2a3b;color:#fff;font:600 15px/1.2 system-ui;text-align:center;text-decoration:none;cursor:pointer}
+#mrgEntradaLista [hidden],#mrgEntradaAtalhos[hidden],#mrgEntradaAtalhos [hidden]{display:none!important}
+#mrgEntradaLista #mrgEntradaTenho{background:#e8b64c;border-color:#e8b64c;color:#15100a}
+</style>
+<dialog id="mrgEntradaLista" aria-labelledby="mrgEntradaTitulo" aria-describedby="mrgEntradaTexto">
+  <strong id="mrgEntradaTitulo"></strong>
+  <p id="mrgEntradaTexto">Se já tem conta, confirme pra seguir. O cadastro é só para maiores de 18 anos; leia os termos da operadora.</p>
+  <section>
+    <button id="mrgEntradaTenho" type="button">Já tenho cadastro</button>
+    <button id="mrgEntradaCadastrar" type="button">Quero me cadastrar</button>
+    <a id="mrgEntradaLink" target="_blank" rel="noopener noreferrer" hidden>Abrir cadastro</a>
+    <button id="mrgEntradaVoltar" type="button">Voltar</button>
+  </section>
+  <p id="mrgEntradaInfo" role="status" aria-live="polite"></p>
+</dialog>
 <script>
 const SUPABASE_URL="https://bflptqejltvwfjhixwpj.supabase.co";
 const SUPABASE_KEY="sb_publishable_b2JbHd6f4drsWQIFgKEyRQ_QEDi4ODO";
@@ -624,18 +654,67 @@ function aplicarPermissoes(){
     situacoes.push(`P${n} ${ok?"LIBERADA":"INDISPONÍVEL"}`);
   }
   el("statusAcesso").textContent="Acesso atualizado · "+situacoes.join(" · ");
+  void mrgEntradaAtalhos().catch(()=>{});
 }
 async function irPagina(n){
   if(![2,3,4].includes(n))return;
   try{await obterContrato();aplicarPermissoes()}catch(e){alert("Não foi possível validar seu acesso agora.");return}
   if(!valorBool(contrato,["pagina_"+n])){alert("Esta página não está liberada para sua conta.");return}
+  await mrgEntradaMostrar(n);
+}
+
+let mrgEntradaPendente=null, mrgEntradaSeq=0;
+const mrgEntradaMemoria=new Set();
+const mrgEntradaUltimo="mrg.entrada.operadora.p1.ultimo";
+function mrgEntradaChave(id,boom){return "mrg.entrada.operadora.p1.v1:"+id+":"+(boom?"boom":"win")}
+function mrgEntradaConfirmado(chave){
+  try{return mrgEntradaMemoria.has(chave)||localStorage.getItem(chave)==="1"}catch(_){return mrgEntradaMemoria.has(chave)}
+}
+async function mrgEntradaAtalhos(){
+  const box=el("mrgEntradaAtalhos"); if(!box)return;
+  if(!valorBool(contrato,["pagina_1"])){box.hidden=true;return}
+  const {data,error}=await db.auth.getSession();
+  const id=data?.session?.user?.id;
+  if(error||!id){box.hidden=true;return}
+  const w=el("mrgEntradaAtalhoWin"),b=el("mrgEntradaAtalhoBoom");
+  w.hidden=mrgEntradaConfirmado(mrgEntradaChave(id,false));
+  b.hidden=mrgEntradaConfirmado(mrgEntradaChave(id,true));
+  box.hidden=w.hidden&&b.hidden;
+}
+function mrgAbrirPaginaConfirmada(n){
   const destinos={2:"/p2.html",3:"/",4:"/p4.html"};
-  // Futuro app PC/Android interceptará a navegação; na Web, sempre a versão online.
   if(window.MRG_APP_SHELL && typeof window.MRG_APP_SHELL.abrirPagina==="function"){
     window.MRG_APP_SHELL.abrirPagina(n);return;
   }
-  const novaAba=window.open(destinos[n],"_blank","noopener,noreferrer");
-  if(!novaAba)window.location.assign(destinos[n]);
+  window.location.assign(destinos[n]);
+}
+function mrgEntradaAndroidP1(){
+  const nativePlatform=String(window.MRG_APP_SHELL?.platform||"").toUpperCase();
+  return nativePlatform==="ANDROID" || (mrgDetectarDispositivoP1()==="android" && mrgExecutandoDentroAplicativoP1());
+}
+function mrgEntradaFechar(){
+  mrgEntradaPendente=null;mrgEntradaSeq++;
+  const d=el("mrgEntradaLista");
+  if(d.open && typeof d.close==="function")d.close();else d.removeAttribute("open");
+}
+async function mrgEntradaMostrar(n,atalho=false){
+  if(!atalho && mrgEntradaAndroidP1()){mrgAbrirPaginaConfirmada(n);return}
+  const {data,error}=await db.auth.getSession();
+  const id=data?.session?.user?.id;
+  if(error||!id){alert("Entre no MRG antes de continuar.");return}
+  const boom=n===4;
+  const chave=mrgEntradaChave(id,boom);
+  try{localStorage.setItem(mrgEntradaUltimo,id)}catch(_){}
+  if(!atalho && mrgEntradaConfirmado(chave)){mrgAbrirPaginaConfirmada(n);return}
+  mrgEntradaPendente={n,boom,chave,id,atalho};
+  mrgEntradaSeq++;
+  el("mrgEntradaTexto").textContent=atalho?"Cadastro opcional. Apenas para maiores de 18 anos; leia os termos da operadora.":"Se já tem conta, confirme pra seguir. O cadastro é só para maiores de 18 anos; leia os termos da operadora.";
+  el("mrgEntradaTitulo").textContent=boom?"Você já tem cadastro na Aposta Boom?":"Você já tem cadastro na 1WIN?";
+  el("mrgEntradaInfo").textContent="";
+  el("mrgEntradaCadastrar").disabled=false;
+  const link=el("mrgEntradaLink");link.hidden=true;link.removeAttribute("href");
+  const d=el("mrgEntradaLista");
+  if(!d.open){if(typeof d.showModal==="function")d.showModal();else d.setAttribute("open","");}
 }
 const MRG_ROTAS_APLICATIVOS_P1={
   windows:{abrir:"",baixar:""},
@@ -773,6 +852,53 @@ try{const emailSalvo=localStorage.getItem(MRG_P1_EMAIL_MEMORIZADO);
 if(emailSalvo){el("email").value=emailSalvo;el("lembrarEmailP1").checked=true}}catch(e){}
 db.auth.onAuthStateChange((evento)=>{if(evento==="PASSWORD_RECOVERY")mrgMostrarTelaP1("novaSenha")});
 
+
+el("mrgEntradaLista").addEventListener("cancel",e=>{e.preventDefault();mrgEntradaFechar()});
+el("mrgEntradaVoltar").addEventListener("click",mrgEntradaFechar);
+el("mrgEntradaTenho").addEventListener("click",async()=>{
+  const p=mrgEntradaPendente;if(!p)return;
+  try{
+    const {data,error}=await db.auth.getSession();
+    if(error||data?.session?.user?.id!==p.id||mrgEntradaPendente!==p)throw new Error("Sessão alterada.");
+    mrgEntradaMemoria.add(p.chave);
+    try{localStorage.setItem(p.chave,"1")}catch(_){}
+    mrgEntradaFechar();
+    void mrgEntradaAtalhos();
+    if(!p.atalho)await irPagina(p.n);
+  }catch(_){el("mrgEntradaInfo").textContent="Não foi possível confirmar a sessão. Volte e tente novamente."}
+});
+el("mrgEntradaCadastrar").addEventListener("click",async()=>{
+  const p=mrgEntradaPendente;if(!p)return;
+  const seq=++mrgEntradaSeq, btn=el("mrgEntradaCadastrar"), a=el("mrgEntradaLink");
+  btn.disabled=true;a.hidden=true;a.removeAttribute("href");
+  el("mrgEntradaInfo").textContent="Buscando o link de cadastro…";
+  try{
+    const {data,error}=await db.rpc(p.boom?"mrg_p4_entrada_link":"mrg_p3_entrada_link");
+    if(error||typeof data!=="string"||data==="")throw new Error();
+    const url=new URL(data);
+    const permitidos=p.boom?["go.apostaboom.bet","www.apostaboom.bet"]:["lkrh.pro","lkwc.cc","lkwn.cc","1wxbwl.com"];
+    if(url.protocol!=="https:"||url.username||url.password||url.port||!permitidos.includes(url.hostname))throw new Error();
+    if(seq!==mrgEntradaSeq||mrgEntradaPendente!==p)return;
+    a.href=url.href;a.hidden=false;
+    el("mrgEntradaInfo").textContent="Abra o cadastro. Se lembrar que já tem conta, volte e escolha Já tenho cadastro.";
+    a.focus();
+  }catch(_){if(seq===mrgEntradaSeq)el("mrgEntradaInfo").textContent="Link indisponível agora. Se já tem conta, você pode confirmar e continuar."}
+  finally{if(seq===mrgEntradaSeq)btn.disabled=false}
+});
+
+el("mrgEntradaAtalhoWin").addEventListener("click",()=>mrgEntradaMostrar(2,true));
+el("mrgEntradaAtalhoBoom").addEventListener("click",()=>mrgEntradaMostrar(4,true));
+db.auth.onAuthStateChange((evento)=>{
+  if(evento!=="SIGNED_OUT")return;
+  mrgEntradaMemoria.clear();
+  try{
+    const id=localStorage.getItem(mrgEntradaUltimo);
+    if(id){localStorage.removeItem(mrgEntradaChave(id,false));localStorage.removeItem(mrgEntradaChave(id,true))}
+    localStorage.removeItem(mrgEntradaUltimo);
+  }catch(_){}
+  mrgEntradaFechar();
+  el("mrgEntradaAtalhos").hidden=true;
+});
 </script>
 </body>
 </html>
