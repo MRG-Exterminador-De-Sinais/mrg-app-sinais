@@ -217,6 +217,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
     <button id="mrgParceriaAvisoSaqueV3" type="button" hidden style="background:#ffcf6a;color:#161616;font-weight:bold" onclick="mrgAbrirParceriaV2(true)">SOLICITAÇÃO DE SAQUE</button>
     <button type="button" onclick="mrgAbrirParceriaV2(false)">VISUALIZAR COMO LEANDRO</button>
     <button type="button" onclick="mrgAbrirParceriaV2(true)">REVISÃO / REPASSES / HISTÓRICO</button>
+    <button type="button" onclick="mrgAbrirParceriaV2(true,true)">MENTORIA ELITE DO TIO</button>
     <button type="button" id="mrgParceriaAtualizarV1">ATUALIZAR</button>
   </div>
 
@@ -2358,7 +2359,7 @@ verificarAdmin();
    return data;
   }
  });
- window.mrgAbrirParceriaV2=async function(gestao){
+ window.mrgAbrirParceriaV2=async function(gestao,mentoria=false){
   if(abrindo||!modal.hidden)return;
   abrindo=true;
   try{
@@ -2367,7 +2368,7 @@ verificarAdmin();
    overflowAnterior=document.body.style.overflow;
    document.body.style.overflow='hidden';
    modal.hidden=false;modal.style.display='flex';
-   frame.src='/parceria.html?modo='+(gestao?'adm':'parceiro')+'&origem=adm&v=4';
+   frame.src='/parceria.html?modo='+(gestao?'adm':'parceiro')+'&origem=adm&v=5'+(mentoria?'&aba=mentoria':'');
   }catch(e){alert(e.message||'Não foi possível abrir a parceria.')}
   finally{abrindo=false}
  };

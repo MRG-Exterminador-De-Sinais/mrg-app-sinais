@@ -37,11 +37,25 @@ details.mrg-acomp[hidden]{display:none!important}
 <div class="part-tabs" role="group" aria-label="Gráfico da lista"><button type="button" id="partListaWin" class="part-tab-verde" aria-pressed="true">1Win</button><button type="button" id="partListaBoom" class="part-tab-verde" aria-pressed="false">Aposta Boom</button></div>
 <div id="partListaAtual" aria-live="polite"></div><p id="partListaMsg" role="status"></p><div id="partListaFallback" hidden></div>
 <details id="partListaAndamento" class="mrg-acomp" hidden open><summary>Acompanhamento da lista</summary><div class="mrg-acomp-grade"></div><p class="mrg-acomp-nota"></p></details><details><summary>Histórico das listas</summary><div id="partListaHistRows"></div></details></div>
-<div id="partFinanceiroArea"><div class="card"><h2 id="saldoTitulo">Saldo acumulado</h2><div id="saldo" style="font-size:30px;font-weight:bold" class="green">—</div><p class="muted" id="saldoNota"></p><div class="grid" id="indicadores"></div></div>
+<div id="partFinanceiroArea"><details class="card" id="mentoria"><summary><strong>Mentoria Elite do Tio</strong></summary>
+<p class="muted" id="mentPriceInfo"></p><div class="grid" id="mentResumo"></div>
+<p class="muted">O pacote inicial inclui mentoria do Leandro, horário de orientação com o Maicon e 30 dias de grupo Elite a partir do pagamento. O acesso e o agendamento são confirmados pela equipe; esta aba não envia convite nem libera o jogo.</p>
+<form id="mentPriceForm" hidden><label>Preço padrão da adesão (R$)<input id="mentPrice" required inputmode="decimal"></label><button>Salvar preço para novas adesões</button></form>
+<div id="mentForm" hidden><h3>Lançar pagamento recebido pelo Leandro</h3>
+<form id="mentBuscaForm"><label>Buscar pelo nome ou código<input id="mentBusca" required minlength="2" maxlength="80"></label><button>Buscar associado</button></form>
+<form id="mentAdesaoForm"><label>Associado<select id="mentAssociado" required><option value="">Busque um associado</option></select></label>
+<label>Data em que o associado pagou<input type="date" id="mentData" required></label>
+<label>Valor efetivamente pago (R$)<input id="mentValor" required inputmode="decimal"></label>
+<label>Referência do pagamento<input id="mentRef" required maxlength="140"></label>
+<label>Como acertar os 30% do Maicon?<select id="mentAcerto"><option value="ABATER">Abater do saldo livre do Leandro; se faltar, deixa pendente</option><option value="PENDENTE">Aguardar repasse</option><option value="REPASSADO">Repasse já recebido; não abater</option></select></label>
+<label id="mentRepasseCampo" hidden>Referência do repasse recebido<input id="mentRepasseRef" maxlength="140"></label>
+<label><input id="mentConfirmar" type="checkbox" required> Confirmo que o Leandro recebeu este pagamento.</label>
+<button>Registrar adesão</button></form></div>
+<div id="mentRows" aria-live="polite"></div></details><div class="card"><h2 id="saldoTitulo">Saldo acumulado</h2><div id="saldo" style="font-size:30px;font-weight:bold" class="green">—</div><p class="muted" id="saldoNota"></p><div class="grid" id="indicadores"></div></div>
 <div class="card" id="saquesBox"><h2>Solicitar saque</h2><div class="grid" id="saqueIndicadores"></div><form id="saqueForm"><label>Valor solicitado (R$)<input id="saqueValor" inputmode="decimal" placeholder="100,00" required></label><label>Tipo de chave Pix<select id="saqueTipo"><option value="CPF">CPF</option><option value="CNPJ">CNPJ</option><option value="EMAIL">E-mail</option><option value="TELEFONE">Telefone</option><option value="ALEATORIA">Chave aleatória</option></select></label><label>Chave Pix do parceiro<input id="saqueChave" maxlength="150" required autocomplete="off" spellcheck="false"></label><button type="submit" id="saqueEnviar">Solicitar saque</button></form><p id="saqueNota" class="muted"></p><h3>Histórico de solicitações</h3><div id="saquesHistorico"></div></div>
 <div id="gestao" hidden><div class="card" id="saquesGestao"><h2>Solicitações de saque recebidas</h2><div id="saquesAdmin"></div></div><div class="card"><h2>Confirmar recebimentos reais</h2><p class="muted">Os registros vêm do financeiro existente. Confira o comprovante e a primeira adesão real antes de confirmar. Pagamentos simbólicos e mensalidades sem adesão não entram no saldo.</p><div id="revisao"></div></div>
 <div class="card"><h2>Registrar repasse efetivo</h2><form id="repasseForm"><p id="repasseSaqueNota" class="warn" hidden></p><button id="repasseSaqueCancelar" type="button" hidden>Voltar ao repasse normal</button><label>Direção<select id="direcao"><option value="MRG_LEANDRO">MRG → Leandro</option><option value="LEANDRO_MRG">Leandro → MRG</option></select></label><label>Valor (R$)<input id="valor" inputmode="decimal" placeholder="150,00" required></label><label>Data<input type="date" id="data" required min="2026-12-07"></label><label>Referência única da transferência<input id="referencia" maxlength="200" required placeholder="Identificador interno ou bancário"></label><label>Observação interna<textarea id="nota" maxlength="500"></textarea></label><label>Comprovante (PDF/JPG/PNG/WebP, até 700 KB)<input type="file" id="arquivo" accept="application/pdf,image/jpeg,image/png,image/webp"></label><label><input type="checkbox" id="real" required> Confirmo que a transferência foi efetivamente realizada.</label><button type="submit">Registrar repasse</button></form></div></div>
-<div class="card"><h2>Histórico mensal</h2><p class="muted">Os saldos acumulam entre meses. O saldo de cada mês é a movimentação líquida daquele mês.</p><div class="scroll" id="meses"></div></div>
+<div class="card"><h2>Histórico mensal</h2><p class="muted">Os saldos acumulam entre meses. Os abatimentos da Mentoria entram no saldo acumulado, não no histórico de pagamentos mensais.</p><div class="scroll" id="meses"></div></div>
 <div class="card"><h2>Associados</h2><div id="contagemAssociados" class="grid" style="margin:10px 0"></div><label>Filtro<select id="filtro"><option value="">Todos por categoria</option><option value="JA_ATIVOS">Já ativos — anteriores</option><option value="TESTE_FREE">Em teste FREE / cortesia</option><option value="AGUARDANDO_ADESAO">Aguardando adesão</option><option value="PARCERIA">Ativos da parceria</option></select></label><label>Buscar associado<input type="search" id="buscaAssociado" placeholder="Digite o nome do associado" autocomplete="off"></label><div id="associados"></div></div>
 <div class="card"><h2>Recebimentos elegíveis</h2><div id="recebimentos"></div></div>
 <div class="card"><h2>Repasses e devoluções</h2><div id="repasses"></div></div></div></section></main><script>
@@ -303,7 +317,7 @@ async function loadRevisao(){const rows=(await rpc('revisao')).filter(x=>x.motiv
 const elegivel=x.data_pagamento&&(Number(x.valor_inscricao)>0&&!x.ativado||Number(x.valor_inscricao||0)===0&&x.ativado&&Number(x.valor_mensalidade)>0)&&Number(x.total)!==0.1;
 if(elegivel){const box=el('details');box.append(el('summary','Conferir e confirmar recebimento'));const ref=el('input');ref.placeholder='Referência única do recebimento';ref.maxLength=200;const sel=el('select');[['MRG','Recebido pelo MRG'],['LEANDRO','Recebido diretamente pelo Leandro']].forEach(([v,t])=>{const o=el('option',t);o.value=v;sel.append(o)});const chk=el('input');chk.type='checkbox';const l=el('label');l.append(chk,document.createTextNode(' Conferi o dinheiro efetivamente recebido.'));box.append(ref,sel,l);let first=null;if(Number(x.valor_inscricao)>0){first=el('input');first.type='checkbox';const ll=el('label');ll.append(first,document.createTextNode(' Confirmei que esta é a primeira adesão real do associado; não é reinscrição de adesão anterior.'));box.append(ll)}btn(box,'Confirmar',async()=>{if(!chk.checked||first&&!first.checked||!ref.value.trim())throw Error('Complete as confirmações e referência.');if(!confirm('Confirmar o recebimento real e apurar bonificação?'))return;await rpc('confirmar',{id:x.id,referencia:ref.value,recebedor:sel.value,real:true,primeira:!!first?.checked});await load()});a.append(box)}else a.append(el('p','Não elegível para confirmação automática; revise a origem, a data ou a primeira adesão.','warn'));
 btn(a,'Marcar sem bonificação',async()=>{const motivo=prompt('Motivo: cortesia, pagante anterior, mensalidade sem adesão etc.');if(!motivo)return;await rpc('ignorar',{id:x.id,motivo});await load()})})}
-async function load(){dados=await rpc('visao');$('painel').hidden=false;$('login').hidden=true;$('voltar').hidden=!adm||!!ponteADM;$('sair').hidden=!!ponteADM;$('alternar').hidden=!adm;$('gestao').hidden=!gestao||!adm;$('alternar').textContent=gestao?'Visualizar como Leandro':'Gerenciar parceria';$('modo').textContent=gestao?'Modo administrador':'Visão do parceiro — somente leitura';render();renderSaques();if(adm&&gestao){await loadSaquesAdmin();await loadRevisao()}msg('Dados atualizados.')}
+async function load(){dados=await rpc('visao');$('painel').hidden=false;$('login').hidden=true;$('voltar').hidden=!adm||!!ponteADM;$('sair').hidden=!!ponteADM;$('alternar').hidden=!adm;$('gestao').hidden=!gestao||!adm;$('alternar').textContent=gestao?'Visualizar como Leandro':'Gerenciar parceria';$('modo').textContent=gestao?'Modo administrador':'Visão do parceiro — somente leitura';render();renderSaques();if(adm&&gestao){await loadSaquesAdmin();await loadRevisao()}if(new URLSearchParams(location.search).get('aba')==='mentoria'&&!ment.auto){ment.auto=true;$('mentoria').open=true;setTimeout(()=>$('mentoria').scrollIntoView({block:'start'}),0)}if(ment.abertos)await ment.carregar();msg('Dados atualizados.')}
 async function init(){
  const sess=ponteADM?await ponteADM.sessao(window):await db.auth.getSession();
  if(sess?.error)throw Error('Não foi possível verificar a sessão. Atualize a página.');
@@ -346,5 +360,85 @@ async function loadSaquesAdmin(){const rows=await rpc('saques_admin');const root
 $('saqueForm').onsubmit=e=>{e.preventDefault();run(async()=>{if(adm)throw Error('Somente o parceiro pode solicitar saque.');const valor=centavos($('saqueValor').value),chave=$('saqueChave').value.trim(),tipo=$('saqueTipo').value;if(valor>Number(dados.saldo_disponivel||0)||!chave)throw Error('Confira o saldo e a chave Pix.');if(!confirm('Solicitar saque de '+br(valor)+'?'))return;if(!pedidoSaque)pedidoSaque=crypto.randomUUID();await rpc('solicitar_saque',{pedido_id:pedidoSaque,centavos:valor,tipo_pix:tipo,chave_pix:chave});pedidoSaque=null;$('saqueForm').reset();await load()})};
 function centavos(v){const t=v.trim().replace(',','.');if(!/^\d+(\.\d{1,2})?$/.test(t))throw Error('Informe valor com até dois centavos, sem separador de milhar');const [a,b='']=t.split('.');const c=Number(a)*100+Number(b.padEnd(2,'0'));if(!Number.isSafeInteger(c)||c<=0)throw Error('Valor inválido');return c}
 async function arquivo(){const f=$('arquivo').files[0];if(!f)return {};if(f.size>700000||!['application/pdf','image/jpeg','image/png','image/webp'].includes(f.type))throw Error('Comprovante inválido ou acima de 700 KB');const bytes=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return {comprovante:btoa(s),mime:f.type}}
-$('repasseForm').onsubmit=e=>{e.preventDefault();run(async()=>{const p={direcao:$('direcao').value,centavos:centavos($('valor').value),data:$('data').value,referencia:$('referencia').value,nota:$('nota').value,real:$('real').checked,...await arquivo()};if(!confirm('Registrar transferência de '+br(p.centavos)+'?'))return;if(saqueSelecionado!==null){await rpc('pagar_saque',{...p,id:saqueSelecionado});cancelarSelecaoSaque()}else{await rpc('repasse',p)}$('repasseForm').reset();$('data').value=hoje();await load()})};run(init);
+$('repasseForm').onsubmit=e=>{e.preventDefault();run(async()=>{const p={direcao:$('direcao').value,centavos:centavos($('valor').value),data:$('data').value,referencia:$('referencia').value,nota:$('nota').value,real:$('real').checked,...await arquivo()};if(!confirm('Registrar transferência de '+br(p.centavos)+'?'))return;if(saqueSelecionado!==null){await rpc('pagar_saque',{...p,id:saqueSelecionado});cancelarSelecaoSaque()}else{await rpc('repasse',p)}$('repasseForm').reset();$('data').value=hoje();await load()})};
+
+const ment = {
+ abertos:false, versao:0,
+ async carregar(){
+  const seq=++this.versao, root=$('mentRows');
+  try{
+   const t=await rpc('mentoria_visao');
+   if(seq!==this.versao||!this.abertos)return;
+   const editar=adm&&gestao;
+   $('mentForm').hidden=!editar;
+   $('mentPriceForm').hidden=!editar;
+   $('mentPriceInfo').textContent='Adesão vigente: '+br(t.preco)+' · Continuação Elite: R$ 350 por mês.';
+   $('mentResumo').replaceChildren(stat('Recebido pelo parceiro',br(Number(t.total_maicon)+Number(t.total_leandro))),stat('Parte do parceiro · 70%',br(t.total_leandro)),stat('Parte do Maicon pendente',br(t.total_pendente)));
+   if(!$('mentValor').value)$('mentValor').value=(t.preco/100).toFixed(2).replace('.',',');
+   if(!$('mentPrice').value)$('mentPrice').value=(t.preco/100).toFixed(2).replace('.',',');
+   root.replaceChildren();
+   if(!t.linhas.length)empty(root);
+   for(const row of t.linhas){
+    const quitado=Number(row.pendente)===0;
+    const card=line(root,row.nome+' · '+br(row.valor)+' recebido em '+fmt(row.pago_em),'Parceiro: '+br(row.leandro)+' · Maicon: '+br(row.maicon)+' · '+(quitado?'Quitado':'Pendente '+br(row.pendente)));
+    card.append(el('p','Já repassado: '+br(row.repassado)+' · Abatido: '+br(row.abatido)+' · Grupo até '+fmt(row.elite_ate)+' (data de vencimento).','muted'));
+    if(row.orientacao)card.append(el('p','Orientação do MRG: '+new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(row.orientacao))));
+    const ativo=row.ciclo_fim&&Date.parse(row.ciclo_fim)>Date.now();
+    const fila=row.fila_id&&!row.ciclo_inicio;
+    if(ativo)card.append(el('p','Ciclo 1K registrado até '+new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(row.ciclo_fim))));
+    if(fila)card.append(el('p',hoje()>=row.elite_ate?'Fila pausada: período Elite encerrado.':'Fila 1K: '+row.pessoas_na_frente+' à frente.'));
+    if(!editar)continue;
+    if(!quitado)btn(card,'Registrar repasse recebido',async()=>{
+     const v=prompt('Valor já recebido (R$)',(Number(row.pendente)/100).toFixed(2).replace('.',','));if(!v)return;
+     const referencia=prompt('Referência única do repasse');if(!referencia)return;
+     if(!confirm('Confirma que recebeu '+br(centavos(v))+'?'))return;
+     await this.gravar('repasse',{id:row.id,valor:centavos(v),referencia,confirmado:true});
+    });
+    btn(card,'Marcar orientação MRG',async()=>{
+     const t=prompt('Horário de Brasília no formato AAAA-MM-DDTHH:MM');if(!t)return;
+     if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t))throw Error('Use AAAA-MM-DDTHH:MM.');
+     await this.gravar('agendar',{id:row.id,horario:t+'-03:00'});
+    });
+    btn(card,'Registrar renovação Elite',async()=>{
+     const data=prompt('Data real do pagamento (AAAA-MM-DD)',hoje());if(!data)return;
+     const valor=prompt('Valor recebido (R$)','350,00');if(!valor)return;
+     const referencia=prompt('Referência única do pagamento');if(!referencia)return;
+     if(!confirm('Registrar a renovação já paga?'))return;
+     await this.gravar('renovar',{id:row.id,data,valor:centavos(valor),referencia,confirmado:true});
+    });
+    if(!ativo&&!fila&&hoje()<row.elite_ate)btn(card,'Pôr na fila 1K',()=>this.gravar('fila',{id:row.id}));
+    if(fila&&row.pessoas_na_frente===0&&hoje()<row.elite_ate)btn(card,'Registrar início de 15 dias',async()=>{
+     if(confirm('Registra o início no acompanhamento administrativo. Não libera acesso nem altera permissões do app. Continuar?'))await this.gravar('iniciar',{id:row.id});
+    });
+   }
+  }catch(e){if(seq===this.versao&&this.abertos)root.replaceChildren(el('p',e.message||'Não carregou Mentoria.','err'))}
+ },
+ async gravar(a,d){if(!(adm&&gestao))throw Error('Somente administrador.');const r=await rpc('mentoria_'+a,d);await load();return r}
+};
+$('mentoria').addEventListener('toggle',()=>{ment.abertos=$('mentoria').open;if(ment.abertos)ment.carregar();else ment.versao++});
+$('mentBuscaForm').onsubmit=e=>{e.preventDefault();run(async()=>{
+ if(!(adm&&gestao))return;
+ const busca=$('mentBusca').value.trim();if(busca.length<2)throw Error('Digite ao menos dois caracteres.');
+ const r=await rpc('mentoria_buscar',{busca});const s=$('mentAssociado');
+ s.replaceChildren(new Option(r.length?'Escolha o associado':'Nenhum associado localizado',''));
+ for(const a of r)s.append(new Option((a.nome||'Sem nome')+' · '+a.codigo,a.id));
+})};
+$('mentAcerto').onchange=()=>{$('mentRepasseRef').required=$('mentAcerto').value==='REPASSADO';$('mentRepasseCampo').hidden=!$('mentRepasseRef').required};
+$('mentPriceForm').onsubmit=e=>{e.preventDefault();run(async()=>{
+ const valor=centavos($('mentPrice').value);
+ if(!confirm('Novo preço de referência para novas adesões: '+br(valor)+'? Adesões já lançadas não mudam.'))return;
+ $('mentValor').value='';
+ await ment.gravar('preco',{valor});
+})};
+$('mentAdesaoForm').onsubmit=e=>{e.preventDefault();run(async()=>{
+ const p={perfil:$('mentAssociado').value,data:$('mentData').value,valor:centavos($('mentValor').value),referencia:$('mentRef').value,acerto:$('mentAcerto').value,referencia_repasse:$('mentRepasseRef').value,confirmado:$('mentConfirmar').checked};
+ const c=Math.floor((p.valor*30+50)/100);
+ if(!confirm('Registrar '+br(p.valor)+' já recebidos pelo Leandro? Maicon: '+br(c)+'. Leandro: '+br(p.valor-c)+'.'))return;
+ await ment.gravar('adesao',p);
+ $('mentRef').value='';$('mentRepasseRef').value='';$('mentConfirmar').checked=false;$('mentAssociado').selectedIndex=0;
+})};
+$('mentData').value=$('mentData').max=hoje();
+
+
+run(init);
 </script></body></html>
