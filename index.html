@@ -6962,9 +6962,11 @@ html.mrg-p3-portal.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgP3DetalheLateral.mrg-
 <style id="mrg-pc-faixa-ultimas-velas-css">
 /* Faixa compacta, exclusiva do aplicativo Windows. Cores do painel Android. */
 html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa #mrgP3Norte10{margin-top:3px;padding-top:4px;padding-bottom:3px;row-gap:3px}
-html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa{overflow:visible}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa{padding-block:11px 7px!important;margin-bottom:2px!important}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa .p3-norte-top{margin-bottom:3px!important}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 .p3-norte-horizontal.mrg-pc-faixa-ativa #mrgEliteNoNorte{margin-top:5px}
 #mrgPcFaixaVelas[hidden]{display:none!important}
-html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{position:absolute;top:100%;right:-1px;left:-1px;display:flex;justify-content:flex-end;gap:3px;box-sizing:border-box;padding:2px 1px 0;direction:ltr;height:19px;pointer-events:none}
+html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{position:relative;display:flex;justify-content:flex-end;gap:3px;box-sizing:border-box;width:100%;padding:2px 1px 0;margin:0 0 12px;direction:ltr;height:19px;flex-shrink:0;pointer-events:none;z-index:2}
 #mrgPcFaixaVelas .mrg-pc-vela{position:relative;flex:1 1 0;min-width:0;height:17px;border-radius:5px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:#fff;font:1000 12px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 1px #0005}
 #mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-azul{background:linear-gradient(145deg,#004d70,#007c9f)!important}
 #mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-roxa{background:linear-gradient(145deg,#3420c7,#7628d8)!important}
@@ -6986,7 +6988,7 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
   const faixa=document.createElement('div');
   faixa.id='mrgPcFaixaVelas';faixa.hidden=true;faixa.setAttribute('role','list');
   faixa.setAttribute('aria-label','Últimas velas, da mais antiga à mais recente');
-  norte.append(faixa);
+  norte.after(faixa);
   let feed=[],token=null,pedido=false,anterior='',cacheAnterior=null,memoriaAnterior=null,feedAnterior=null,itens=[];
   function atualizarDados(){
     const dono=MRG_P3_HIST_24_DONO;
@@ -7024,8 +7026,8 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
     const dados=itens.slice(-n);
     const chave=JSON.stringify(dados);
     norte.classList.add('mrg-pc-faixa-ativa');
-    // Não usar o espaço se a moldura nativa começar antes do fim da faixa.
-    faixa.hidden=jogo.getBoundingClientRect().top-norte.getBoundingClientRect().bottom<20;
+    // Reservar uma linha no fluxo, fora da borda e da camada nativa do jogo.
+    faixa.hidden=false;
     if(chave===anterior)return;
     anterior=chave;
     faixa.replaceChildren(...dados.map(v=>{
