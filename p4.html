@@ -6853,7 +6853,7 @@ function selecionarFaixaElite(j,now=Date.now()){
     const host=norte();if(!host||typeof db==='undefined'||eliteEmCurso||Date.now()<eliteProximaTentativa)return;
     eliteEmCurso=true;
     try{
-      const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),mrgBoomLerBloco('elite_janela'),mrgBoomLerBloco('elite_historico')]);
+      const [a,b,c]=await Promise.all([mrgBoomLerBloco('elite_painel'),mrgBoomLerBloco('elite_janela'),mrgBoomLerBloco('elite_historico')]);
       if(a.error||b.error||c.error){eliteAlerta.reset();throw new Error('ELITE RPC');}
       const p=Array.isArray(a.data)?a.data[0]:a.data;
       eliteFalhas=0;eliteProximaTentativa=Date.now()+60000;
