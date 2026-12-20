@@ -214,6 +214,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
     <div class="linha" id="mrgParceriaSaldoTituloV1">Saldo acumulado a repassar</div>
     <div id="mrgParceriaSaldoV1" style="font-size:26px;font-weight:bold;color:#6ce6a0" aria-live="polite">—</div>
     <div class="linha" id="mrgParceriaDetalheV1">Consultando parceria...</div>
+    <div id="mrgParceriaMentoriaContadores" style="margin:12px 0"></div>
     <button id="mrgParceriaAvisoSaqueV3" type="button" hidden style="background:#ffcf6a;color:#161616;font-weight:bold" onclick="mrgAbrirParceriaV2(true)">SOLICITAÇÃO DE SAQUE</button>
     <button type="button" onclick="mrgAbrirParceriaV2(false)">VISUALIZAR COMO LEANDRO</button>
     <button type="button" onclick="mrgAbrirParceriaV2(true)">REVISÃO / REPASSES / HISTÓRICO</button>
@@ -2312,7 +2313,16 @@ verificarAdmin();
       const n=Number(data?.saldo||0);
       titulo.textContent=n<0?'Saldo acumulado a receber do Leandro':'Saldo acumulado a repassar ao Leandro';
       saldo.textContent=br(Math.abs(n));
-      detalhe.textContent='Bônus do mês: '+br(data.mes_bonus)+' · Repassado ao parceiro (total): '+br(data.enviado)+' · Recebido diretamente (total): '+br(data.direto);
+      detalhe.textContent='Bônus do mês: '+br(data.mes_bonus)+' · Saldo disponível para saque: '+br(data.saldo_disponivel);
+      const root=document.getElementById('mrgParceriaMentoriaContadores'), m=data.mentoria;
+      const grupo=(nome,linhas)=>{const sec=document.createElement('div'), t=document.createElement('div'), grid=document.createElement('div');t.className='titulo';t.textContent=nome;grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px;margin:8px 0 14px';sec.append(t,grid);
+        for(const [rotulo,valor] of linhas){const c=document.createElement('div'), l=document.createElement('div'), v=document.createElement('strong');c.style.cssText='padding:8px;border:1px solid #365b48;border-radius:8px;min-width:0';l.className='linha';l.textContent=rotulo;v.textContent=br(valor);c.append(l,v);grid.append(c)}
+        return sec};
+      const normal=grupo('Parceria regular — valores já movimentados',[['Clientes pagaram direto ao Leandro',data.direto],['MRG já transferiu ao Leandro',data.enviado],['Leandro já transferiu ao MRG',data.devolvido]]);
+      root.replaceChildren(normal);
+      if(m)root.append(grupo('Mentoria Elite — recebimentos e pendências',[
+        ['Clientes pagaram direto ao Leandro',m.recebido_leandro],['Ganho do Leandro já recebido (70%)',m.ganho_leandro],
+        ['Ganho do Maicon já recebido via repasse',m.recebido_maicon],['Parte do Maicon quitada por abatimento',m.abatido_maicon],['Leandro ainda deve ao Maicon',m.pendente_maicon]]));
       const qtd=Number(data.saques_pendentes||0),aviso=document.getElementById('mrgParceriaAvisoSaqueV3'),banner=document.getElementById('mrgSaqueBannerV3');
       aviso.hidden=qtd<=0;banner.hidden=qtd<=0;
       if(qtd>0){const texto=qtd+' solicitação(ões) de saque · '+br(data.saques_reservados);aviso.textContent=texto;document.getElementById('mrgSaqueBannerTextoV3').textContent=texto;}
