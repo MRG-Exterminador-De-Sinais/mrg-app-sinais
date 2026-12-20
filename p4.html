@@ -6994,10 +6994,10 @@ html.mrg-p3-portal.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgP3DetalheLateral.mrg-
 </style>
 <style id="mrg-pc-faixa-ultimas-velas-css">
 /* Acabamento interno: não muda as dimensões nem a posição dos cartões. */
-#mrgPcFaixaVelas button.mrg-pc-vela{--mrg-contorno:#53dfff;--mrg-contorno-luz:#b3f2ff;--mrg-contorno-sombra:#168ebd}
-#mrgPcFaixaVelas button.mrg-pc-vela.mrg-vela-roxa{--mrg-contorno:#b68aff;--mrg-contorno-luz:#e4d2ff;--mrg-contorno-sombra:#7842d2}
-#mrgPcFaixaVelas button.mrg-pc-vela:is(.mrg-vela-rosa,.mrg-vela-alta,.mrg-vela-k){--mrg-contorno:#ff68c7;--mrg-contorno-luz:#ffc1e9;--mrg-contorno-sombra:#be2486}
-#mrgPcFaixaVelas button.mrg-pc-vela::after{content:"";position:absolute;inset:0;box-sizing:border-box;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px var(--mrg-contorno)}
+#mrgPcFaixaVelas button.mrg-pc-vela{--mrg-contorno:#13cfff;--mrg-contorno-luz:#56e9ff;--mrg-contorno-sombra:#009dff}
+#mrgPcFaixaVelas button.mrg-pc-vela.mrg-vela-roxa{--mrg-contorno:#ac62ff;--mrg-contorno-luz:#cd8cff;--mrg-contorno-sombra:#803dff}
+#mrgPcFaixaVelas button.mrg-pc-vela:is(.mrg-vela-rosa,.mrg-vela-alta,.mrg-vela-k){--mrg-contorno:#ff34c4;--mrg-contorno-luz:#ff72dc;--mrg-contorno-sombra:#da0db3}
+#mrgPcFaixaVelas button.mrg-pc-vela::after{content:"";position:absolute;z-index:0;inset:0;box-sizing:border-box;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px var(--mrg-contorno)}
 @supports (mask-composite:exclude){
   #mrgPcFaixaVelas button.mrg-pc-vela::after{padding:1px;box-shadow:none;background:linear-gradient(145deg,var(--mrg-contorno-luz),var(--mrg-contorno) 55%,var(--mrg-contorno-sombra));mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude}
 }
@@ -7027,7 +7027,7 @@ html.mrg-p3-norte-pc-personalizar:not(.mrg-a5-p3) #mrgPagina3 #mrgPcFaixaVelas{p
 #mrgPcFaixaVelas .mrg-pc-vela.mrg-vela-k{background:linear-gradient(145deg,#530044,#c00098)!important}
 #mrgPcFaixaVelas .mrg-pc-mult{margin:0 3px;min-width:0;white-space:nowrap}
 #mrgPcFaixaVelas .mrg-pc-hora{font:800 9px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff}
-#mrgPcFaixaVelas .mrg-pc-selo{position:absolute;right:1px;top:-3px;box-sizing:border-box;display:grid;place-items:center;min-width:10px;height:10px;padding:0 2px;border-radius:999px;background:#fff;color:#101010;font:800 8px/1 Arial,sans-serif;text-shadow:none}
+#mrgPcFaixaVelas .mrg-pc-selo{position:absolute;z-index:2;right:1px;top:-3px;box-sizing:border-box;display:grid;place-items:center;min-width:10px;height:10px;padding:0 2px;border-radius:999px;background:#fff;color:#101010;font:800 8px/1 Arial,sans-serif;text-shadow:none}
 #mrgPcFaixaVelas .mrg-pc-selo.rosa{background:#b90064;color:#ffdf51}
 </style>
 <script id="mrg-pc-faixa-ultimas-velas-js">
