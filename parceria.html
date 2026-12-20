@@ -1,12 +1,28 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MRG · Bonificação da parceria</title><script src="https://unpkg.com/@supabase/supabase-js@2"></script><style>
 *{box-sizing:border-box}body{margin:0;background:#090d13;color:#e8edf3;font:15px Arial,sans-serif}main{max-width:850px;margin:auto;padding:16px}h1{font-size:22px;margin:0 0 6px}h2{font-size:17px}p{line-height:1.45}.card{background:#141b24;border:1px solid #344355;border-radius:12px;padding:14px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:#0c121a;border-radius:8px;padding:10px;overflow-wrap:anywhere}.stat strong{display:block;font-size:20px;margin-top:5px}.muted,small{color:#b8c5d4}.green{color:#71e3a2}.warn{color:#ffd18a}button,a.btn{border:1px solid #52687e;border-radius:8px;background:#23364a;color:#fff;padding:10px 12px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block;margin:3px 2px}button:disabled{opacity:.5;cursor:wait}input,select,textarea{width:100%;background:#0a111a;color:#fff;border:1px solid #52687e;border-radius:6px;padding:9px;font:inherit;margin:5px 0 12px}input[type=checkbox]{width:auto;margin:6px}label{display:block}table{width:100%;border-collapse:collapse;min-width:440px}td,th{text-align:left;padding:8px;border-bottom:1px solid #334253;font-size:13px}th{color:#a9bed3}.scroll{overflow-x:auto}.line{padding:10px 0;border-bottom:1px solid #334253}.line:last-child{border:0}.hidden,[hidden]{display:none!important}.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}#status{white-space:pre-wrap;overflow-wrap:anywhere}.err{color:#ffacac}#repasseForm{max-width:500px}button.danger{background:#51272c}a{color:#9dc8ff}details{margin-top:12px}summary{cursor:pointer}.label{font-size:13px;color:#b8c5d4}
  .senha-mrg{position:relative;margin:5px 0 12px}.senha-mrg input{padding-right:56px;margin:0;min-height:46px}.senha-mrg button{position:absolute;right:3px;top:50%;transform:translateY(-50%);margin:0;padding:8px;background:transparent;border:0;color:#cbd9e6;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:40px}.senha-mrg svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7}.senha-mrg button[aria-pressed='false'] .risco-olho{display:none}.lembrar-mrg{display:flex;align-items:center;gap:6px;margin:8px 0}.lembrar-mrg input{width:auto;margin:0;accent-color:#71e3a2}.nota-login-mrg{display:block;line-height:1.4;margin-bottom:10px}
+
+.part-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;margin:10px 0 12px}
+.part-tabs button,#partListasArea .part-lista-acao{box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 10px;border:1px solid #62758a;border-radius:9px;background:#1b2a3a;color:#eef6ff;font-size:14px;font-weight:700;line-height:1.2;text-align:center}
+.part-tabs button.part-tab-verde,#partListasArea .part-lista-acao.part-copiar{border-color:#48d58d;background:#173e2c;color:#caffdf}
+.part-tabs button[aria-pressed="true"]{border-color:#65e9a0;background:#a8efc3;color:#11291d}
+#partListasArea .part-lista-acao.part-copiar{background:#a8efc3;color:#11291d}
+#partListasArea .part-lista-acao.part-abortar{border-color:#f27879;background:#802e36;color:#fff1f1}
+#partListasArea .part-lista-acao.part-resultado{border-color:#f5ca55;background:#ffe28a;color:#302409}
+#partListasArea .part-lista-acao:disabled{opacity:1;cursor:default}
+.part-tabs button:focus-visible,#partListasArea .part-lista-acao:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#partListaAtual .part-lista-acao,#partListaHistRows .part-lista-acao{margin-top:8px}
+#partListaAtual h2{margin:2px 0 5px}
+#partListaAtual .part-ultimo-resultado{margin-top:14px;padding:10px;border:1px solid #68592f;border-radius:9px}
+#partListaAtual p{margin:5px 0 0}
+#partListaMsg:empty{display:none}
+#partListasArea details{margin-top:14px}
 </style></head><body><main><div class="top"><div><h1>MRG · Bonificação da parceria</h1><div class="muted">Leandro · desde 07/12/2026 · 30%</div></div><a id="voltar" class="btn" href="/admin.html" hidden>← ADM</a></div><p id="status" role="status">Verificando acesso...</p>
 <section class="card" id="login" hidden><h2>Acessar parceria</h2><form id="loginForm" autocomplete="on"><label for="email">E-mail</label><input type="email" id="email" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><div class="senha-mrg"><input type="password" id="senha" name="password" required autocomplete="current-password"><button id="olhoSenha" type="button" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/><path class="risco-olho" d="m3 3 18 18"/></svg></button></div><label class="lembrar-mrg"><input type="checkbox" id="lembrarAcesso"> Salvar login e senha neste dispositivo</label><small class="nota-login-mrg">A senha é guardada pelo gerenciador de senhas do navegador, quando disponível. Use apenas em dispositivo pessoal.</small><button type="submit">Entrar</button></form></section>
 <section id="painel" hidden><div class="top"><span id="modo" class="muted"></span><div><button id="atualizar">Atualizar</button><button id="alternar" hidden>Gerenciar parceria</button><button id="sair">Sair</button></div></div>
-<div class="top" role="group" aria-label="Área da parceria"><button type="button" id="partFinanceiroBtn" aria-pressed="true">Financeiro</button><button type="button" id="partListasBtn" aria-pressed="false">Listas Futuras</button></div>
+<div class="part-tabs" role="group" aria-label="Área da parceria"><button type="button" id="partFinanceiroBtn" aria-pressed="true">Financeiro</button><button type="button" id="partListasBtn" class="part-tab-verde" aria-pressed="false">Listas Futuras</button></div>
 <div id="partListasArea" class="card" hidden><h2>Listas Futuras</h2><p id="partListasPrevia" class="muted" hidden>Visualizar como Leandro · somente conferência</p>
-<div class="top" role="group" aria-label="Gráfico da lista"><button type="button" id="partListaWin" aria-pressed="true">1Win</button><button type="button" id="partListaBoom" aria-pressed="false">Aposta Boom</button></div>
+<div class="part-tabs" role="group" aria-label="Gráfico da lista"><button type="button" id="partListaWin" class="part-tab-verde" aria-pressed="true">1Win</button><button type="button" id="partListaBoom" class="part-tab-verde" aria-pressed="false">Aposta Boom</button></div>
 <div id="partListaAtual" aria-live="polite"></div><p id="partListaMsg" role="status"></p><div id="partListaFallback" hidden></div>
 <details><summary>Histórico das listas</summary><div id="partListaHistRows"></div></details></div>
 <div id="partFinanceiroArea"><div class="card"><h2 id="saldoTitulo">Saldo acumulado</h2><div id="saldo" style="font-size:30px;font-weight:bold" class="green">—</div><p class="muted" id="saldoNota"></p><div class="grid" id="indicadores"></div></div>
@@ -138,22 +154,31 @@ function fecharCopiaPart(){const box=$("partListaFallback");box.hidden=true;box.
 function renderPartListas(d){
   const root=$("partListaAtual"),rows=$("partListaHistRows");root.replaceChildren();rows.replaceChildren();
   const st=d?.status,readOnly=adm||d?.somente_leitura===true;
+  const nomeGrafico=partGrafico==="ELITE4"?"APOSTA BOOM":"1WIN";
   $("partListasPrevia").hidden=!readOnly;
-  const button=(parent,label,action,kind)=>{const b=el("button",label,kind);b.type="button";b.onclick=action;parent.append(b);return b;};
+  const button=(parent,label,action,kind)=>{const b=el("button",label,"part-lista-acao "+kind);b.type="button";b.disabled=readOnly;if(!readOnly)b.onclick=action;parent.append(b);return b;};
   if(st==="ACOMPANHANDO"){
     root.append(el("h2","Acompanhando por "+listaNomePart(d.dono)),el("p","Lista "+partListaNumero(d.numero_dia)+" · "+Number(d.sinais_resolvidos||0)+"/"+Number(d.sinais_total||10)+" horários concluídos","muted"));
-    if(!readOnly&&d.pode_abortar)button(root,"ABORTAR LISTA",()=>{if(confirm("Abortar esta lista?"))acaoPartLista("abortar",d.lista_id);},"danger");
+    if(readOnly?d.dono==="LEANDRO":d.pode_abortar)button(root,"ABORTAR "+nomeGrafico,()=>{if(confirm("Abortar esta lista?"))acaoPartLista("abortar",d.lista_id);},"part-abortar");
   }else{
     const espera={AGUARDANDO_HISTORICO:"Aguardando velas da Aposta Boom.",AGUARDANDO_PROJECAO:"Aguardando projeções atualizadas da Aposta Boom."};
     root.append(el("p",st==="LIVRE"?"Pronto para copiar.":espera[st]||"Lista indisponível.","muted"));
-    if(st==="LIVRE"&&!readOnly)button(root,"COPIAR LISTA",()=>acaoPartLista("copiar_lista"));
+    if(st==="LIVRE")button(root,"COPIAR "+nomeGrafico,()=>acaoPartLista("copiar_lista"),"part-copiar");
   }
   const hist=Array.isArray(d?.historico)?d.historico:[];
+  const podeResultado=h=>readOnly?h.dono==="LEANDRO"&&["RESULTADO_PRONTO","RESULTADO_COPIADO"].includes(h.status):h.pode_copiar===true;
+  const ultimo=hist.find(h=>["RESULTADO_PRONTO","RESULTADO_COPIADO"].includes(h.status));
+  if(ultimo){
+    const info=el("div",undefined,"part-ultimo-resultado");
+    info.append(el("strong","Última lista concluída"),el("p","Lista "+partListaNumero(ultimo.numero_dia)+" · "+partListaDia(ultimo.data_lista)+" · "+listaNomePart(ultimo.dono),"muted"));
+    root.append(info);
+    if(podeResultado(ultimo))button(root,"COPIAR RESULTADO "+nomeGrafico,()=>acaoPartLista("resultado",ultimo.id),"part-resultado");
+  }
   if(!hist.length)rows.append(el("p","Nenhuma lista finalizada.", "muted"));
   for(const h of hist){
     const linha=line(rows,"Lista "+partListaNumero(h.numero_dia)+" · "+partListaDia(h.data_lista),
       listaNomePart(h.dono)+" · "+(h.status==="ABORTADO"?"Cancelada":"Concluída"));
-    if(!readOnly&&h.pode_copiar)button(linha,"COPIAR RESULTADO",()=>acaoPartLista("resultado",h.id));
+    if(podeResultado(h))button(linha,"COPIAR RESULTADO "+nomeGrafico,()=>acaoPartLista("resultado",h.id),"part-resultado");
   }
 }
 async function carregarPartListas(){
