@@ -333,7 +333,8 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
       <div class="tile verde" onclick="abrirConteudo('Termos e Contrato','Área destinada aos termos, contrato, regras de uso e responsabilidade do sistema MRG.')"><div class="ico">📄</div><b>TERMOS</b><small>Termos, contrato e regras de uso.</small></div>
       <div class="tile roxo" onclick="abrirConteudo('Curso','Área destinada ao curso e materiais de aprendizado MRG.')"><div class="ico">🎓</div><b>CURSO</b><small>Conteúdo do básico ao avançado.</small></div>
       <div class="tile azul" onclick="abrirConteudo('Tutoriais','Área destinada aos vídeos, tutoriais e orientações práticas.')"><div class="ico">▶️</div><b>TUTORIAIS</b><small>Vídeos e orientações práticas.</small></div>
-      <div class="tile verde" onclick="abrirConteudo('Suporte','Área destinada aos canais oficiais de suporte MRG.')"><div class="ico">🎧</div><b>SUPORTE</b><small>Canais de atendimento e auxílio.</small></div>
+      <a class="tile verde" href="/comunidade.html" onclick="return mrgAbrirComunidade(event)" style="text-decoration:none;color:inherit"><div class="ico">💬</div><b>COMUNIDADE</b><small>Grupo fechado e contato com o ADM.</small></a>
+<div class="tile verde" onclick="abrirConteudo('Suporte','Área destinada aos canais oficiais de suporte MRG.')"><div class="ico">🎧</div><b>SUPORTE</b><small>Canais de atendimento e auxílio.</small></div>
       <div class="tile roxo" onclick="abrirProjecoesP1()"><div class="ico">📊</div><b>PROJEÇÕES</b><small>Projeções e tendências futuras.</small></div>
       <div class="tile azul" onclick="abrirConteudo('Mercado','Ponto preparado para integrar o Estado de Mercado já existente, sem cálculo local de acesso.')"><div class="ico">◕</div><b>MERCADO</b><small>Estado e cenários do mercado.</small></div>
       <div class="tile amarelo" onclick="abrirConteudo('Banca','Área de conteúdo para gestão de banca e disciplina.')"><div class="ico">🪙</div><b>BANCA</b><small>Gestão e disciplina.</small></div>
@@ -773,6 +774,23 @@ try{const emailSalvo=localStorage.getItem(MRG_P1_EMAIL_MEMORIZADO);
 if(emailSalvo){el("email").value=emailSalvo;el("lembrarEmailP1").checked=true}}catch(e){}
 db.auth.onAuthStateChange((evento)=>{if(evento==="PASSWORD_RECOVERY")mrgMostrarTelaP1("novaSenha")});
 
+</script>
+
+<dialog id="mrgComunidadeDialog" style="width:min(96vw,850px);height:88vh;max-height:94vh;padding:12px;border-radius:14px;background:#0c1824;color:white;border:1px solid #526d86">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;height:42px"><strong>Comunidade MRG</strong><button type="button" onclick="document.getElementById('mrgComunidadeDialog').close()">Fechar</button></div>
+<iframe title="Comunidade MRG" id="mrgComunidadeFrame" style="display:block;border:0;width:100%;height:calc(100% - 42px)"></iframe></dialog>
+<script>
+function mrgAbrirComunidade(ev){
+ const d=document.getElementById('mrgComunidadeDialog'),f=document.getElementById('mrgComunidadeFrame');
+ if(typeof d.showModal!=='function')return true;
+ d.showModal();f.src='/comunidade.html?origem=p1'; ev.preventDefault();return false;
+}
+window.mrgComunidadeEntrar=function(caller){
+ const d=document.getElementById('mrgComunidadeDialog'),f=document.getElementById('mrgComunidadeFrame');
+ if(!d.open||caller!==f.contentWindow||typeof db==='undefined')throw Error('Abra a Comunidade pela P1.');
+ return db;
+};
+document.getElementById('mrgComunidadeDialog').addEventListener('close',()=>{document.getElementById('mrgComunidadeFrame').src='about:blank'});
 </script>
 </body>
 </html>
