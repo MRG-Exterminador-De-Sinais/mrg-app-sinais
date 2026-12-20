@@ -489,6 +489,16 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
     <button id="indicacaoListaFuturaSalvar" class="hist" onclick="salvarIndicacaoListaFuturaAdm()" disabled>SALVAR CÓDIGOS DE INDICAÇÃO</button>
     <div id="indicacaoListaFuturaMsg" class="msg"></div>
   </div>
+<details class="card" id="mrgP3EntradaAdm">
+    <summary class="titulo">LINKS DE CADASTRO DO PAINEL P3</summary>
+    <p class="linha">Alternam entre novos associados que escolhem se cadastrar. Não alteram os links das listas.</p>
+    <label class="linha" for="p3EntradaMaicon">Link Maicon</label>
+    <input id="p3EntradaMaicon" type="url" autocomplete="off" placeholder="https://lkrh.pro/…" disabled>
+    <label class="linha" for="p3EntradaLeandro">Link Leandro</label>
+    <input id="p3EntradaLeandro" type="url" autocomplete="off" placeholder="https://lkwc.cc/…" disabled>
+    <button id="p3EntradaSalvar" class="hist" type="button" disabled>Salvar links da P3</button>
+    <div id="p3EntradaMsg" class="msg" role="status"></div>
+  </details>
 
   </div>
   <div id="listaFuturaPainelElite4" class="escondido">
@@ -2382,6 +2392,30 @@ verificarAdmin();
     ocupado=true;btn.disabled=true; msg.textContent=acao==='ler'?'Carregando…':'Salvando…';
     try{
       const {data,error}=await db.rpc('mrg_p4_entrada_links_adm',
+        {p_acao:acao,p_m:acao==='salvar'?a.value.trim():'',p_l:acao==='salvar'?b.value.trim():''});
+      if(error)throw new Error(error.message);
+      a.value=data?.maicon||'';b.value=data?.leandro||'';
+      pronto=true; a.disabled=false;b.disabled=false;
+      msg.textContent=acao==='salvar'?'Links do painel salvos.':'';
+    }catch(e){msg.textContent=e.message||'Não foi possível carregar os links.';}
+    finally{ocupado=false;btn.disabled=!pronto;}
+  }
+  box.addEventListener('toggle',()=>{if(box.open&&!pronto)acao('ler')});
+  btn.addEventListener('click',()=>acao('salvar'));
+})();
+</script>
+<script id="mrg-p3-entrada-adm">
+(()=>{
+  const byId=(id)=>document.getElementById(id);
+  const box=byId('mrgP3EntradaAdm'), a=byId('p3EntradaMaicon'), b=byId('p3EntradaLeandro');
+  const btn=byId('p3EntradaSalvar'), msg=byId('p3EntradaMsg');
+  if(!box||!a||!b||!btn||!msg)return;
+  let pronto=false, ocupado=false;
+  async function acao(acao){
+    if(ocupado)return;
+    ocupado=true;btn.disabled=true; msg.textContent=acao==='ler'?'Carregando…':'Salvando…';
+    try{
+      const {data,error}=await db.rpc('mrg_p3_entrada_links_adm',
         {p_acao:acao,p_m:acao==='salvar'?a.value.trim():'',p_l:acao==='salvar'?b.value.trim():''});
       if(error)throw new Error(error.message);
       a.value=data?.maicon||'';b.value=data?.leandro||'';
