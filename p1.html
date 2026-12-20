@@ -333,8 +333,8 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
       <div class="tile verde" onclick="abrirConteudo('Termos e Contrato','Área destinada aos termos, contrato, regras de uso e responsabilidade do sistema MRG.')"><div class="ico">📄</div><b>TERMOS</b><small>Termos, contrato e regras de uso.</small></div>
       <div class="tile roxo" onclick="abrirConteudo('Curso','Área destinada ao curso e materiais de aprendizado MRG.')"><div class="ico">🎓</div><b>CURSO</b><small>Conteúdo do básico ao avançado.</small></div>
       <div class="tile azul" onclick="abrirConteudo('Tutoriais','Área destinada aos vídeos, tutoriais e orientações práticas.')"><div class="ico">▶️</div><b>TUTORIAIS</b><small>Vídeos e orientações práticas.</small></div>
-      <a class="tile verde" href="/comunidade.html?v=3" onclick="return mrgAbrirComunidade(event)" style="text-decoration:none;color:inherit"><div class="ico">💬</div><b>COMUNIDADE</b><small>Grupo fechado e contato com o ADM.</small></a>
-<a class="tile verde" href="/comunidade.html?canal=adm&amp;v=3" onclick="return mrgAbrirComunidade(event,'adm')" style="text-decoration:none;color:inherit"><div class="ico">🎧</div><b>SUPORTE</b><small>Mensagem privada para o ADM.</small></a>
+      <a class="tile verde" href="/comunidade.html?v=4" onclick="return mrgAbrirComunidade(event)" style="text-decoration:none;color:inherit"><div class="ico">💬</div><b>COMUNIDADE</b><small>Grupo fechado e contato com o ADM.</small></a>
+<a class="tile verde" href="/comunidade.html?canal=adm&amp;v=4" onclick="return mrgAbrirComunidade(event,'adm')" style="text-decoration:none;color:inherit"><div class="ico">🎧</div><b>SUPORTE</b><small>Mensagem privada para o ADM.</small></a>
       <div class="tile roxo" onclick="abrirProjecoesP1()"><div class="ico">📊</div><b>PROJEÇÕES</b><small>Projeções e tendências futuras.</small></div>
       <div class="tile azul" onclick="abrirConteudo('Mercado','Ponto preparado para integrar o Estado de Mercado já existente, sem cálculo local de acesso.')"><div class="ico">◕</div><b>MERCADO</b><small>Estado e cenários do mercado.</small></div>
       <div class="tile amarelo" onclick="abrirConteudo('Banca','Área de conteúdo para gestão de banca e disciplina.')"><div class="ico">🪙</div><b>BANCA</b><small>Gestão e disciplina.</small></div>
@@ -784,7 +784,7 @@ function mrgAbrirComunidade(ev,canal){
  const d=document.getElementById('mrgComunidadeDialog'),f=document.getElementById('mrgComunidadeFrame');
  if(typeof d.showModal!=='function')return true;
  document.getElementById('mrgComunidadeTitulo').textContent=canal==='adm'?'Suporte MRG':'Comunidade MRG';
- d.showModal();f.src='/comunidade.html?origem=p1&v=3'+(canal==='adm'?'&canal=adm':''); ev.preventDefault();return false;
+ d.showModal();f.src='/comunidade.html?origem=p1&v=4'+(canal==='adm'?'&canal=adm':''); ev.preventDefault();return false;
 }
 window.mrgComunidadeEntrar=function(caller){
  const d=document.getElementById('mrgComunidadeDialog'),f=document.getElementById('mrgComunidadeFrame');

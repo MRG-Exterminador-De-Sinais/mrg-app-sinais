@@ -18,9 +18,10 @@
 <div id="stream" aria-label="Mensagens" role="log"></div>
 <form id="env"><div id="compose"><textarea id="fala" aria-label="Mensagem" placeholder="Escreva uma mensagem…" rows="2" maxlength="1200"></textarea><button id="send">Enviar</button></div>
 <details><summary>Anexar áudio ou vídeo</summary><input id="file" type="file" aria-label="Áudio ou vídeo" accept="audio/*,video/*"><small>Áudio até 1 MiB; vídeo até 5 MiB.</small></details></form></section>
-<details id="piloto" hidden><summary>Controle do piloto (ADM)</summary><form id="gerenciar"><label>E-mail do associado<input type="email" id="gerEmail" required></label><label>Acesso ao piloto<select id="gerAtivo"><option value="1">Liberar só a Comunidade</option><option value="0">Retirar da Comunidade</option></select></label><button>Salvar</button></form></details></div></main>
+<details id="piloto" hidden><summary>Controle do piloto (ADM)</summary><form id="gerenciar"><label>E-mail do associado<input type="email" id="gerEmail" required></label><label>Acesso ao piloto<select id="gerAtivo"><option value="1">Liberar só a Comunidade</option><option value="0">Retirar da Comunidade</option></select></label><button>Salvar</button></form></details>
+<details id="equipe" hidden><summary>Administradores da Comunidade</summary><p class="muted">Esta permissão dá acesso às conversas privadas do suporte. Não dá acesso ao ADM geral do MRG.</p><form id="equipeForm"><label>E-mail do cadastro MRG<input id="equipeEmail" type="email" required></label><label>Permissão<select id="equipeAtivo"><option value="1">Liberar como ADM da Comunidade</option><option value="0">Retirar da equipe</option></select></label><button>Salvar</button></form></details></div></main>
 <script>
 const SUPABASE_URL="https://bflptqejltvwfjhixwpj.supabase.co";
 const SUPABASE_KEY="sb_publishable_b2JbHd6f4drsWQIFgKEyRQ_QEDi4ODO";
 </script>
-<script src="/comunidade-piloto.js?v=3" defer></script></body></html>
+<script src="/comunidade-piloto.js?v=4" defer></script></body></html>
