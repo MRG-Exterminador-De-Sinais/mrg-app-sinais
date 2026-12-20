@@ -6,7 +6,7 @@ try{if(window.parent!==window&&new URLSearchParams(location.search).get('origem'
 const chat=inline||supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'mrg-comunidade-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const bucket='mrg-comunidade-piloto';
 const entradaSuporte=new URLSearchParams(location.search).get('canal')==='adm';
-let adm=false,grupo=false,ativo=false,canal=entradaSuporte?'adm':'geral',pessoa='',version=0,busy=false,enviando=false,last=null,sig='',toastTimer,who='',scope=0;
+let adm=false,grupo=false,ativo=false,canal=entradaSuporte?'adm':'lista',pessoa='',version=0,busy=false,enviando=false,last=null,sig='',toastTimer,who='',scope=0;
 const urls=new Set();
 const say=(s)=>{$('info').textContent=s||''};
 const show=(id,on)=>{$(id).hidden=!on};
@@ -19,14 +19,21 @@ async function rpc(acao,p={}){const {data,error}=await chat.rpc('mrg_comunidade_
 function scopeData(){return {canal,pessoa}}
 function erase(){version++;last=null;sig='';revoke();$('stream').replaceChildren()}
 function reset(){
- ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'geral';pessoa='';scope++;erase();
+ ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
  $('fala').value='';$('file').value='';$('pessoa').replaceChildren(new Option('Escolha uma conversa',''));show('com',false);show('toast',false);
 }
+const prazos={'0':'Manter','1':'24 horas','7':'7 dias','30':'30 dias'};
+let dias=0;
+function setPrazo(d){dias=Number(d)||0;$('prazo').value=String(dias);$('prazoAtual').textContent=prazos[dias];}
 function nav(){
- show('geral',grupo);
- $('priv').textContent=adm?'Caixa de suporte':'Falar com o ADM';
- $('geral').setAttribute('aria-pressed',String(canal==='geral'));$('priv').setAttribute('aria-pressed',String(canal==='adm'));
- show('inbox',adm&&canal==='adm');show('env',canal==='geral'||!adm||!!pessoa);$('titulo').textContent=canal==='geral'?'Grupo geral':adm?'Caixa de atendimento':'Falar com o ADM';
+ const lista=canal==='lista', g=canal==='geral', pv=canal==='adm', fio=g||pv&&(!adm||!!pessoa);
+ show('convLista',lista);show('voltarConversas',!lista);show('fio',fio);
+ $('geral').disabled=!grupo;$('infoGrupo').textContent=grupo?'Conversa coletiva dos associados':'Piloto: o grupo ainda não está liberado para esta conta';
+ $('privNome').textContent=adm?'Caixa de suporte':'Suporte ADM';
+ show('inbox',adm&&pv&&!pessoa);show('env',fio);show('prazoWrap',g);show('limparAdm',adm&&pv&&!!pessoa);
+ const sel=$('pessoa');const nm=sel.options[sel.selectedIndex]?.label;
+ $('titulo').textContent=g?'Grupo geral':adm&&pessoa?(nm||'Conversa privada'):'Falar com o ADM';
+ $('voltarConversas').textContent=adm&&pv&&pessoa?'‹ Caixa de suporte':'‹ Conversas';
 }
 function notify(){
  if($('mute').checked||document.visibilityState!=='visible')return;
@@ -63,11 +70,21 @@ async function inbox(ver){
  const sel=$('pessoa'), all=new Map([...sel.options].filter(x=>x.value===pessoa).map(x=>[x.value,x.label]));
  for(const item of lista)all.set(item.pessoa,item.nome);
  sel.replaceChildren(new Option('Escolha uma conversa',''),...[...all].map(([k,n])=>new Option(n,k)));sel.value=pessoa;
+ if(!pessoa){
+  const area=$('caixaLista');area.replaceChildren();
+  if(!lista.length)area.append(markup('p','Nenhuma conversa nesta caixa.'));
+  for(const item of lista){
+    const b=markup('button',item.nome);b.type='button';b.className='conv-linha';
+    b.onclick=()=>{pessoa=item.pessoa;sel.value=pessoa;erase();nav();tick(true)};
+    area.append(b);
+  }
+ }
 }
 async function tick(force=false){
  if(!ativo||busy||(!force&&document.visibilityState!=='visible'))return;
  busy=true;const ver=version;const you=scope;
  try{
+ if(canal==='lista'){const x=await rpc('status');if(ver===version){grupo=!!x.grupo;setPrazo(x.dias);nav()}return;}
  if(adm&&canal==='adm'){await inbox(ver);if(ver!==version)return;if(!pessoa){$('stream').textContent='Selecione um associado ou abra uma conversa pelo e-mail.';return;}}
  const rows=await rpc('ler',{...scopeData(),assinatura:sig});
  if(ver!==version||you!==scope||!ativo||rows===null)return;
@@ -85,13 +102,16 @@ async function enter(){
  try{
   const {data,error}=await chat.auth.getSession();if(error)throw error;
   if(!data.session){reset();show('login',!inline);if(inline)say('Entre no MRG pela P1 para acessar a Comunidade.');return;}
-  who=data.session.user.id;const r=await rpc('status');adm=!!r.adm;grupo=!!r.grupo;ativo=true;canal=entradaSuporte||!grupo?'adm':'geral';
+  who=data.session.user.id;const r=await rpc('status');adm=!!r.adm;grupo=!!r.grupo;ativo=true;canal=entradaSuporte?'adm':'lista';setPrazo(r.dias);
   try{$('mute').checked=localStorage.getItem(keyMute())!=='0'}catch{}
   show('com',true);show('login',false);show('piloto',adm);say('');nav();await tick(true);
  }catch(e){reset();show('login',!inline&&!deny(e));show('trocar',!inline&&deny(e));say(error(e));}
 }
 $('mute').onchange=()=>{try{localStorage.setItem(keyMute(),$('mute').checked?'1':'0')}catch{}if($('mute').checked)show('toast',false)};
 $('geral').onclick=()=>switchTo('geral');$('priv').onclick=()=>switchTo('adm');
+$('voltarConversas').onclick=()=>switchTo(adm&&canal==='adm'&&pessoa?'adm':'lista');
+$('limparAdm').onclick=async()=>{if(!(adm&&pessoa))return;if(!confirm('Excluir da sua lista e limpar o histórico só para você? O associado conserva a conversa. Se ele mandar nova mensagem, ela volta à sua lista.'))return;try{await rpc('limpar_adm',{pessoa,confirmado:true});switchTo('adm');say('Conversa removida da sua lista.')}catch(e){say(error(e))}};
+$('prazo').onchange=async()=>{const v=$('prazo').value;if(v!=='0'&&!confirm('Ocultar pra você, inclusive no histórico atual, as mensagens do grupo mais antigas que '+prazos[v]+'? Isso não altera a tela dos outros.')){setPrazo(dias);return;}try{const rt=await rpc('prazo_grupo',{dias:Number(v)});setPrazo(rt.dias);erase();tick(true);}catch(e){setPrazo(dias);say(error(e))}};
 $('pessoa').onchange=()=>{pessoa=$('pessoa').value;erase();nav();tick(true)};
 $('login').onsubmit=async e=>{e.preventDefault();const b=$('login').querySelector('button');b.disabled=true;try{const {error}=await chat.auth.signInWithPassword({email:$('email').value.trim(),password:$('senha').value});$('senha').value='';if(error)throw error;await enter()}catch(e){say(error(e));}finally{b.disabled=false}};
 $('sair').onclick=$('trocar').onclick=async()=>{if(inline)return;await chat.auth.signOut({scope:'local'});reset();show('trocar',false);show('login',true);say('Sessão da Comunidade encerrada.')};
