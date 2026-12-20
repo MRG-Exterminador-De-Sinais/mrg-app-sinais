@@ -17,6 +17,18 @@
 #partListaAtual p{margin:5px 0 0}
 #partListaMsg:empty{display:none}
 #partListasArea details{margin-top:14px}
+
+details.mrg-acomp { margin-top:12px; border:1px solid #40576a; border-radius:9px; padding:9px; background:#10202c; color:#ecf4fb; }
+details.mrg-acomp[hidden]{display:none!important}
+.mrg-acomp summary{cursor:pointer;font-weight:700}
+.mrg-acomp .mrg-acomp-grade{display:grid;grid-template-columns:auto minmax(38px,.6fr) minmax(80px,1.6fr) minmax(54px,.75fr);align-items:center;gap:3px 6px;margin-top:8px;font-size:clamp(11px,2.6vw,14px);font-variant-numeric:tabular-nums}
+.mrg-acomp .mrg-acomp-grade > span{padding:4px 1px;min-width:0;overflow-wrap:anywhere}
+.mrg-acomp .mrg-acomp-head{color:#b8c9da;font-size:.9em;font-weight:700}
+.mrg-acomp .mrg-acomp-pendente{color:#bac8d9}
+.mrg-acomp .mrg-acomp-rosa{color:#ff97cc}
+.mrg-acomp .mrg-acomp-roxa{color:#d4b1ff}
+.mrg-acomp .mrg-acomp-sem{color:#ffaaa9}
+.mrg-acomp .mrg-acomp-nota{color:#b8c9da;font-size:12px;margin:7px 0 0}
 </style></head><body><main><div class="top"><div><h1>MRG · Bonificação da parceria</h1><div class="muted">Leandro · desde 07/12/2026 · 30%</div></div><a id="voltar" class="btn" href="/admin.html" hidden>← ADM</a></div><p id="status" role="status">Verificando acesso...</p>
 <section class="card" id="login" hidden><h2>Acessar parceria</h2><form id="loginForm" autocomplete="on"><label for="email">E-mail</label><input type="email" id="email" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><div class="senha-mrg"><input type="password" id="senha" name="password" required autocomplete="current-password"><button id="olhoSenha" type="button" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/><path class="risco-olho" d="m3 3 18 18"/></svg></button></div><label class="lembrar-mrg"><input type="checkbox" id="lembrarAcesso"> Salvar login e senha neste dispositivo</label><small class="nota-login-mrg">A senha é guardada pelo gerenciador de senhas do navegador, quando disponível. Use apenas em dispositivo pessoal.</small><button type="submit">Entrar</button></form></section>
 <section id="painel" hidden><div class="top"><span id="modo" class="muted"></span><div><button id="atualizar">Atualizar</button><button id="alternar" hidden>Gerenciar parceria</button><button id="sair">Sair</button></div></div>
@@ -24,7 +36,7 @@
 <div id="partListasArea" class="card" hidden><h2>Listas Futuras</h2><p id="partListasPrevia" class="muted" hidden>Visualizar como Leandro · somente conferência</p>
 <div class="part-tabs" role="group" aria-label="Gráfico da lista"><button type="button" id="partListaWin" class="part-tab-verde" aria-pressed="true">1Win</button><button type="button" id="partListaBoom" class="part-tab-verde" aria-pressed="false">Aposta Boom</button></div>
 <div id="partListaAtual" aria-live="polite"></div><p id="partListaMsg" role="status"></p><div id="partListaFallback" hidden></div>
-<details><summary>Histórico das listas</summary><div id="partListaHistRows"></div></details></div>
+<details id="partListaAndamento" class="mrg-acomp" hidden open><summary>Acompanhamento da lista</summary><div class="mrg-acomp-grade"></div><p class="mrg-acomp-nota"></p></details><details><summary>Histórico das listas</summary><div id="partListaHistRows"></div></details></div>
 <div id="partFinanceiroArea"><div class="card"><h2 id="saldoTitulo">Saldo acumulado</h2><div id="saldo" style="font-size:30px;font-weight:bold" class="green">—</div><p class="muted" id="saldoNota"></p><div class="grid" id="indicadores"></div></div>
 <div class="card" id="saquesBox"><h2>Solicitar saque</h2><div class="grid" id="saqueIndicadores"></div><form id="saqueForm"><label>Valor solicitado (R$)<input id="saqueValor" inputmode="decimal" placeholder="100,00" required></label><label>Tipo de chave Pix<select id="saqueTipo"><option value="CPF">CPF</option><option value="CNPJ">CNPJ</option><option value="EMAIL">E-mail</option><option value="TELEFONE">Telefone</option><option value="ALEATORIA">Chave aleatória</option></select></label><label>Chave Pix do parceiro<input id="saqueChave" maxlength="150" required autocomplete="off" spellcheck="false"></label><button type="submit" id="saqueEnviar">Solicitar saque</button></form><p id="saqueNota" class="muted"></p><h3>Histórico de solicitações</h3><div id="saquesHistorico"></div></div>
 <div id="gestao" hidden><div class="card" id="saquesGestao"><h2>Solicitações de saque recebidas</h2><div id="saquesAdmin"></div></div><div class="card"><h2>Confirmar recebimentos reais</h2><p class="muted">Os registros vêm do financeiro existente. Confira o comprovante e a primeira adesão real antes de confirmar. Pagamentos simbólicos e mensalidades sem adesão não entram no saldo.</p><div id="revisao"></div></div>
@@ -130,6 +142,30 @@ function montarTextoListaFuturaLimpo(textoOriginal, indicacao){
   return linhas.join("\n").trim();
 }
 
+
+function mrgRenderAcompanhamentoLista(id,dados){
+ const box=document.getElementById(id);if(!box)return;
+ const ativa=dados?.status==="ACOMPANHANDO",rows=Array.isArray(dados?.andamento)?dados.andamento:[];
+ box.hidden=!ativa;if(!ativa){box.dataset.render="";delete box.dataset.lista;return;}
+ const numero=String(dados.numero_dia??"—").padStart(2,"0");
+ const i=String(dados.lista_id??"");
+ if(box.dataset.lista!==i){box.dataset.lista=i;box.open=true;}
+ const key=JSON.stringify([i,dados.sinais_resolvidos,dados.sinais_total,rows]);
+ if(box.dataset.render===key)return;box.dataset.render=key;
+ box.querySelector("summary").textContent="Acompanhamento · Lista #"+numero+" · "+Number(dados.sinais_resolvidos||0)+"/"+Number(dados.sinais_total||10);
+ const grid=box.querySelector(".mrg-acomp-grade"),nota=box.querySelector(".mrg-acomp-nota");grid.replaceChildren();
+ nota.textContent=rows.length?(rows.some(r=>r.rosa_compartilhada)?"* Mesma rosa em mais de um horário; não conta como outra rodada independente.":"Horários de Brasília. Os pendentes serão atualizados conforme a lista avança."):"Aguardando a relação dos horários desta lista.";
+ if(!rows.length)return;
+ const span=(texto,cls)=>{const v=document.createElement("span");v.textContent=texto;if(cls)v.className=cls;grid.append(v);};
+ const hora=(v,seg)=>{const t=new Date(v||"");return Number.isNaN(t.getTime())?"—":t.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",...(seg?{second:"2-digit"}:{}),timeZone:"America/Sao_Paulo",hour12:false});};
+ ["#","Previsto","Resultado","Hora da vela"].forEach(h=>span(h,"mrg-acomp-head"));
+ for(const r of rows){
+   const [rotulo,cls]=({ROSA:["Rosa","mrg-acomp-rosa"],ROXA:["Roxa","mrg-acomp-roxa"],SEM_RESULTADO:["Sem resultado","mrg-acomp-sem"],PENDENTE:["Pendente","mrg-acomp-pendente"]})[r.resultado_status]||["Pendente","mrg-acomp-pendente"];
+   const emAndamento=cls==="mrg-acomp-pendente",m=Number(r.multiplicador),mult=!emAndamento&&r.multiplicador!=null&&Number.isFinite(m)?" · "+m.toLocaleString("pt-BR",{maximumFractionDigits:2,minimumFractionDigits:2})+"x":"";
+   span(String(r.ordem??"—"));span(hora(r.previsto_em,false));span(rotulo+mult+(r.rosa_compartilhada?" *":""),cls);span(emAndamento?"—":hora(r.rodada_data_hora,true));
+ }
+}
+
 let partGrafico="1WIN",partEmListas=false,partLendo=false,partOperando=false,partSeq=0;
 const listaNomePart=r=>({MAICON:"Maicon",LEANDRO:"Leandro",ADM:"ADM anterior"}[r]||"ADM");
 const partListaDia=d=>d?String(d).split("-").reverse().join("/"):"—";
@@ -156,6 +192,7 @@ function renderPartListas(d){
   const st=d?.status,readOnly=adm||d?.somente_leitura===true;
   const nomeGrafico=partGrafico==="ELITE4"?"APOSTA BOOM":"1WIN";
   $("partListasPrevia").hidden=!readOnly;
+  mrgRenderAcompanhamentoLista("partListaAndamento",d);
   const button=(parent,label,action,kind)=>{const b=el("button",label,"part-lista-acao "+kind);b.type="button";b.disabled=readOnly;if(!readOnly)b.onclick=action;parent.append(b);return b;};
   if(st==="ACOMPANHANDO"){
     root.append(el("h2","Acompanhando por "+listaNomePart(d.dono)),el("p","Lista "+partListaNumero(d.numero_dia)+" · "+Number(d.sinais_resolvidos||0)+"/"+Number(d.sinais_total||10)+" horários concluídos","muted"));
@@ -185,7 +222,7 @@ async function carregarPartListas(){
   if(!partEmListas||partLendo||partOperando||document.hidden)return;
   const seq=partSeq,g=partGrafico;partLendo=true;
   try{const d=await partListaRpc("estado",g);if(seq===partSeq&&partEmListas)renderPartListas(d||{});}
-  catch(e){if(seq===partSeq&&partEmListas){$("partListaAtual").replaceChildren(el("p","Não foi possível atualizar as listas.","warn"));$("partListaHistRows").replaceChildren();partListaMensagem(e.message,true);}}
+  catch(e){if(seq===partSeq&&partEmListas){$("partListaAtual").replaceChildren(el("p","Não foi possível atualizar as listas.","warn"));$("partListaHistRows").replaceChildren();mrgRenderAcompanhamentoLista("partListaAndamento",null);partListaMensagem(e.message,true);}}
   finally{partLendo=false;if(seq!==partSeq&&partEmListas)carregarPartListas();}
 }
 async function acaoPartLista(acao,id=null){
@@ -218,7 +255,7 @@ function partTrocarAba(listas){
 }
 function partTrocarGrafico(g){
   if(partOperando)return;partSeq++;partGrafico=g;
-  fecharCopiaPart();partListaMensagem("");
+  fecharCopiaPart();partListaMensagem("");mrgRenderAcompanhamentoLista("partListaAndamento",null);
   $("partListaAtual").replaceChildren(el("p","Atualizando...","muted"));$("partListaHistRows").replaceChildren();
   $("partListaWin").setAttribute("aria-pressed",String(g==="1WIN"));$("partListaBoom").setAttribute("aria-pressed",String(g==="ELITE4"));
   carregarPartListas();
