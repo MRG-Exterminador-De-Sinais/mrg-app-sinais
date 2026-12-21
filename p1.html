@@ -784,7 +784,7 @@ function mrgAbrirComunidade(ev,canal){
  const d=document.getElementById('mrgComunidadeDialog'),f=document.getElementById('mrgComunidadeFrame');
  if(typeof d.showModal!=='function')return true;
  document.getElementById('mrgComunidadeTitulo').textContent=canal==='adm'?'Suporte MRG':'Comunidade MRG';
- d.showModal();f.src='/comunidade.html?origem=p1&v=13'+(canal==='adm'?'&canal=adm':''); ev.preventDefault();return false;
+ d.showModal();f.src='/comunidade.html?origem=p1&v=14'+(canal==='adm'?'&canal=adm':''); ev.preventDefault();return false;
 }
 window.mrgComunidadeEntrar=function(caller){
  const d=document.getElementById('mrgComunidadeDialog'),f=document.getElementById('mrgComunidadeFrame');
