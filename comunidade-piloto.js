@@ -8,6 +8,12 @@ const bucket='mrg-comunidade-piloto';
 const entradaSuporte=new URLSearchParams(location.search).get('canal')==='adm';
 let adm=false,grupo=false,ativo=false,canal=entradaSuporte?'adm':'lista',pessoa='',version=0,busy=false,enviando=false,last=null,sig='',toastTimer,who='',scope=0;
 const urls=new Set(), cards=new Map(), filaRec=new Map();
+let vozAtiva=null,sequenciaVoz=0;
+function assumirVoz(player){
+ if(vozAtiva&&vozAtiva!==player)vozAtiva.pause();
+ vozAtiva=player;
+}
+function limparVozDoChat(){sequenciaVoz++;if(vozAtiva){vozAtiva.pause();vozAtiva=null;}}
 let confirmaOcupado=false, confirmaTimer;
 const rowKey=x=>x.id+':'+(x.recibo||0)+':'+(x.meu_recibo||0)+':'+(x.nome_rev||'0')+':'+(x.revisao||'0');
 function confirmar(x,estado){
@@ -77,7 +83,7 @@ const revoke=()=>{for(const url of urls)URL.revokeObjectURL(url);urls.clear()};
 const keyMute=()=> 'mrg-chat-mute-v1:'+who;
 async function rpc(acao,p={}){const {data,error}=await chat.rpc('mrg_comunidade_piloto',{p_acao:acao,p});if(error)throw error;return data}
 function scopeData(){return {canal,pessoa}}
-function erase(){version++;visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
+function erase(){version++;limparVozDoChat();visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
 function reset(){
  fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
  $('fala').value='';limparMidia();$('pessoa').replaceChildren(new Option('Escolha uma conversa',''));show('com',false);show('toast',false);
@@ -144,6 +150,8 @@ function criarMensagem(x){
    b.type='button';if(x.tipo==='audio'){b.textContent='▶ Ouvir áudio';b.className='vozAbrir';}line.append(b);card.append(line);
    b.onclick=async()=>{
      b.disabled=true;say('');
+     const tentativa=x.tipo==='audio'?++sequenciaVoz:0;
+     if(tentativa&&vozAtiva)vozAtiva.pause();
      try{
        const data=await baixarMidia(x.arquivo);
        if(!line.isConnected||!ativo)return;
@@ -182,14 +190,22 @@ function criarMensagem(x){
            dur.textContent=formatarTempo(agora)+(total?' / '+formatarTempo(total):'');
            play.textContent=v.paused?'▶':'❚❚';play.setAttribute('aria-label',v.paused?'Reproduzir áudio':'Pausar áudio');
          };
-         play.onclick=()=>{if(v.paused){if(finalizado){tocado=0;finalizado=false;try{v.currentTime=origem}catch{}}v.play().catch(()=>say('Toque em reproduzir para ouvir.'));}else v.pause();};
+         play.onclick=()=>{if(v.paused){sequenciaVoz++;assumirVoz(v);if(finalizado){tocado=0;finalizado=false;try{v.currentTime=origem}catch{}}v.play().catch(()=>say('Toque em reproduzir para ouvir.'));}else v.pause();};
          seek.oninput=()=>{tocado=Number(seek.value);finalizado=false;if(desde!==null)desde=performance.now();v.currentTime=origem+tocado;};
+         v.addEventListener('play',()=>assumirVoz(v));
          v.addEventListener('playing',()=>{if(desde===null)desde=performance.now();pintar();});
+         v.addEventListener('ended',()=>{
+           if(vozAtiva===v)vozAtiva=null;
+           URL.revokeObjectURL(url);urls.delete(url);e.url=null;
+           if(line.isConnected){b.disabled=false;line.replaceChildren(b);}
+         },{once:true});
          for(const evt of ['pause','waiting','ended'])v.addEventListener(evt,()=>{congelar();if(evt==='ended')finalizado=true;pintar();});
          for(const evt of ['loadedmetadata','durationchange','play','timeupdate'])v.addEventListener(evt,pintar);
          player.append(play,seek,dur,v);line.replaceChildren(player);
        }else line.replaceChildren(v);
-       v.src=url;if(x.tipo!=='image')v.play().catch(()=>{});
+       v.src=url;
+       if(x.tipo==='audio'&&tentativa===sequenciaVoz){assumirVoz(v);v.play().catch(()=>{});}
+       else if(x.tipo==='video')v.play().catch(()=>{});
      }catch(err){say(error(err));b.disabled=false;}
    };
  }
@@ -342,9 +358,10 @@ function pausaAudio(){
 function limiteCaptura(c){clearTimeout(relogio);relogio=setTimeout(()=>{if(c.state==='recording')c.stop()},Math.max(0,25000-tempoAtivo));}
 $('cancelarGravacao').onclick=pararECancelar;
 $('pausarGravacao').onclick=pausaAudio;
+$('ouvirRascunho').addEventListener('play',()=>{sequenciaVoz++;assumirVoz($('ouvirRascunho'));});
 function limparAudioPreview(){
  if(!audioPreview)return;
- const p=$('ouvirRascunho');p.pause();p.removeAttribute('src');p.load();URL.revokeObjectURL(audioPreview);audioPreview=null;show('audioRascunho',false);
+ const p=$('ouvirRascunho');p.pause();if(vozAtiva===p)vozAtiva=null;p.removeAttribute('src');p.load();URL.revokeObjectURL(audioPreview);audioPreview=null;show('audioRascunho',false);
 }
 function garantirMedidor(){
  const Audio=window.AudioContext||window.webkitAudioContext;
