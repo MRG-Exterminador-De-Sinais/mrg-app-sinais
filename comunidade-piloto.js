@@ -75,7 +75,7 @@ async function rpc(acao,p={}){const {data,error}=await chat.rpc('mrg_comunidade_
 function scopeData(){return {canal,pessoa}}
 function erase(){version++;visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
 function reset(){
- diretoLimpar();fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
+ fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
  $('fala').value='';limparMidia();$('pessoa').replaceChildren(new Option('Escolha uma conversa',''));show('com',false);show('toast',false);
 }
 const prazos={'0':'Manter','1':'24 horas','7':'7 dias','30':'30 dias'};
@@ -219,7 +219,7 @@ async function tick(force=false){
  }catch(e){if(you!==scope)return;if(deny(e)){reset();show('login',false);}say(error(e));}
  finally{busy=false;if(ativo&&ver!==version&&canal!=='direto')tick(true)}
 }
-function switchTo(c){diretoLimpar();fecharMenuMsg();canal=c;pessoa='';$('fala').value='';limparMidia();erase();nav();tick(true)}
+function switchTo(c){fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();canal=c;pessoa='';$('fala').value='';limparMidia();erase();nav();tick(true)}
 async function enter(){
  if(!mobile&&!inline)return;
  try{
@@ -304,10 +304,6 @@ $('foto').onclick=()=>$('cameraFoto').click();
 $('video').onclick=()=>$('cameraVideo').click();
 $('anexar').onclick=()=>$('file').click();
 $('removerMidia').onclick=limparMidia;
-$('emo').onclick=()=>show('emojiLista',$('emojiLista').hidden);
-for(const e of ['😀','😂','👏','👍','❤️','🙏','🔥','🙌','👀','🤔','🎉','✅']){
- const b=markup('button',e);b.type='button';b.onclick=()=>{const f=$('fala'), start=f.selectionStart??f.value.length,end=f.selectionEnd??start;if(f.value.length+e.length-(end-start)<=1200){f.setRangeText(e,start,end,'end');f.focus();atualizarCompositor();}show('emojiLista',false);};$('emojiLista').append(b);
-}
 let micPedindo=false;
 async function iniciarOuPararGravacao(gesto=null){
  if(rec?.state==='recording'){rec.stop();return;}
@@ -349,7 +345,7 @@ function atualizarCompositor(){
 }
 $('fala').addEventListener('input',atualizarCompositor);
 $('maisMidia').onclick=()=>{
- const abrir=$('botoesMidia').hidden;show('botoesMidia',abrir);if(!abrir)show('emojiLista',false);
+ const abrir=$('botoesMidia').hidden;show('botoesMidia',abrir);
  $('maisMidia').setAttribute('aria-expanded',String(abrir));
 };
 let micGesto=null,micSuprimir=0;
@@ -419,7 +415,7 @@ async function rpcDireto(acao,p={}){
  const {data,error}=await chat.rpc('mrg_comunidade_direto',{p_acao:acao,p});if(error)throw error;return data;
 }
 function diretoLimpar(){
- directGeracao++;directAtual=null;directAntigas=[];directRecentes=[];directAssinatura='';
+ fecharTecladosEmoji();directGeracao++;directAtual=null;directAntigas=[];directRecentes=[];directAssinatura='';
  show('directHome',true);show('directFio',false);show('directMais',false);$('directStream').replaceChildren();
  $('directFala').value='';$('directFound').replaceChildren();$('directName').value='';
 }
@@ -536,3 +532,63 @@ $('directMais').onclick=async()=>{
  }catch(err){say(error(err))}finally{$('directMais').disabled=false;}
 };
 $('directStream').addEventListener('scroll',()=>{clearTimeout(directScrollTimer);directScrollTimer=setTimeout(()=>confirmarDireto().catch(()=>{}),250)},{passive:true});
+
+const colecaoEmoji={
+ 'Carinhas':'😀 😃 😄 😁 😆 😅 😂 🤣 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤗 🤔 🫢 🫣 🤫 🤐 😐 😶 😏 🙄 😬 😌 😴 🤤 😮 😳 🥹 🥺 😢 😭 😱 😤 😡 🤯 😎 🥸 🤓 🥳 🤠',
+ 'Gestos':'👋 🤚 ✋ 🖐️ 🖖 👌 🤌 🤏 ✌️ 🤞 🤟 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤝 👏 🙌 👐 🤲 🙏 💪 💅 👀 👁️ 🫶 🤷 🤦 💁 🙋',
+ 'Corações':'❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 🩷 🩵 🩶 💔 ❤️‍🔥 ❤️‍🩹 💕 💞 💓 💗 💖 💘 💝 ❣️ ✨ 💫 ⭐ 🌟 🔥',
+ 'Festa':'🎉 🎊 🥳 🎈 🪩 🎂 🧁 🎁 🎀 🏆 🥇 🎯 🎵 🎶 🎤 🎧 🎬 🥁 🎸 🥂 🍰 🍿',
+ 'Objetos':'💡 🔔 🔕 📣 📢 📷 🎥 🎙️ 📱 💻 ⌚ 📌 📎 ✏️ 📝 📅 ⏰ ⏳ 🔒 🔑 ☕ 🚀 ✈️ 🛠️ 🧰',
+ 'Símbolos':'✅ ❌ ❎ ✔️ ✖️ ➕ ➖ ➡️ ⬅️ ⬆️ ⬇️ 🔄 💯 ⚠️ 🚫 ❓ ❗ 📍 🔝 🆗 🆒 🔵 🟣 🟢 🔴 🟡 ⚪ ♻️ 🎵',
+ 'Natureza':'🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🦁 🐯 🦋 🐝 🌹 🌷 🌻 🌸 🌿 🍀 🌱 🌴 ☀️ 🌙 🌈 ⚡ ☁️ ❄️ 🌊'
+};
+const atalhosEmoji='😊 😂 ❤️ 👍 👏 🙏 🔥 🎉'.split(' ');
+const tecladosEmoji=[];
+function fecharTecladosEmoji(){for(const fechar of tecladosEmoji)fechar(false,false);}
+function criarTecladoEmoji(id,campo){
+ const input=$(campo),botao=$(id+'Botao'),rapido=$(id+'Rapidos'),categorias=$(id+'Categorias'),grade=$(id+'Grade');
+ let aberto=false,interagindo=false,cursor=null,cat='Carinhas';
+ const salvarCursor=()=>{cursor=[input.selectionStart??input.value.length,input.selectionEnd??input.value.length]};
+ function inserir(emoji){
+   if(!aberto)salvarCursor();
+   const [inicio,fim]=cursor||[input.value.length,input.value.length];
+   if(input.value.length+emoji.length-(fim-inicio)>input.maxLength)return;
+   input.setRangeText(emoji,inicio,fim,'end');salvarCursor();
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+   if(!aberto&&document.activeElement!==input)input.focus({preventScroll:true});
+ }
+ function botaoEmoji(emoji){
+   const b=markup('button',emoji);b.type='button';
+   b.onpointerdown=ev=>{if(!aberto)ev.preventDefault()};
+   b.onclick=()=>inserir(emoji);return b;
+ }
+ function desenharCategoria(){
+   grade.replaceChildren(...colecaoEmoji[cat].split(' ').map(botaoEmoji));grade.scrollTop=0;
+   for(const b of categorias.children)b.setAttribute('aria-pressed',String(b.textContent===cat));
+ }
+ function mudar(mostrar,restaurar){
+   if(mostrar){
+     if(input===document.activeElement||!cursor)salvarCursor();
+     aberto=true;interagindo=true;input.blur();
+   }else{aberto=false;if(!restaurar){interagindo=false;cursor=null;}}
+   show(id+'Painel',aberto);show(id+'Rapidos',!aberto&&interagindo);
+   botao.textContent=aberto?'⌨':'☺';
+   botao.setAttribute('aria-label',aberto?'Voltar ao teclado':'Abrir emojis');
+   botao.setAttribute('aria-expanded',String(aberto));
+   if(!mostrar&&restaurar){input.focus({preventScroll:true});if(cursor)input.setSelectionRange(...cursor);}
+ }
+ botao.onpointerdown=ev=>{if(document.activeElement===input)ev.preventDefault()};
+ botao.onclick=()=>mudar(!aberto,aberto);
+ for(const nome of Object.keys(colecaoEmoji)){
+   const b=markup('button',nome);b.type='button';b.onclick=()=>{cat=nome;desenharCategoria()};categorias.append(b);
+ }
+ rapido.append(...atalhosEmoji.map(botaoEmoji));desenharCategoria();
+ for(const evt of ['focus','input','click','keyup','select'])input.addEventListener(evt,()=>{
+   if(evt==='focus'){if(aberto)mudar(false,false);interagindo=true;show(id+'Rapidos',true);}
+   if(!aberto)salvarCursor();
+ });
+ input.addEventListener('keydown',ev=>{if(ev.key==='Escape')mudar(false,false)});
+ $(id+'Painel').addEventListener('keydown',ev=>{if(ev.key==='Escape')mudar(false,true)});
+ tecladosEmoji.push(mudar);
+}
+criarTecladoEmoji('emGrupo','fala');criarTecladoEmoji('emDireto','directFala');
