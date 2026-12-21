@@ -163,7 +163,7 @@ async function ativarNesteCelular(nova){
 function scopeData(){return {canal,pessoa}}
 function erase(){version++;limparVozDoChat();visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
 function reset(){
- retornoSuporte='';fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
+ retornoSuporte='';marcaGrupo=null;fecharZerarGrupo();fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
  $('fala').value='';limparMidia();$('pessoa').replaceChildren(new Option('Escolha uma conversa',''));show('com',false);show('toast',false);
 }
 const prazos={'0':'Manter','1':'24 horas','7':'7 dias','30':'30 dias'};
@@ -175,7 +175,7 @@ function nav(){
  show('convLista',lista);show('voltarConversas',!lista);show('fio',fio);
  $('geral').disabled=!grupo;$('infoGrupo').textContent=grupo?'Conversa coletiva dos associados':'Piloto: o grupo ainda não está liberado para esta conta';
  $('privNome').textContent=adm?'Caixa de suporte':'Suporte ADM';
- show('inbox',adm&&pv&&!pessoa);show('env',fio&&podeEnviar);show('envBloqueado',fio&&!podeEnviar);show('prazoWrap',g);show('limparAdm',adm&&pv&&!!pessoa);
+ show('inbox',adm&&pv&&!pessoa);show('env',fio&&podeEnviar);show('envBloqueado',fio&&!podeEnviar);show('prazoWrap',g);show('zerarGrupo',g&&adm&&grupo);show('limparAdm',adm&&pv&&!!pessoa);
  const sel=$('pessoa');const nm=sel.options[sel.selectedIndex]?.label;
  $('titulo').textContent=g?'Grupo geral':adm&&pessoa?(nm||'Conversa privada'):'Falar com o ADM';
  $('voltarConversas').textContent=adm&&pv&&pessoa?(retornoSuporte==='geral'?'‹ Grupo geral':'‹ Caixa de suporte'):'‹ Conversas';
@@ -211,7 +211,7 @@ function render(rows){
  if(rows.some(x=>x.id>last)||first)stream.scrollTop=atEnd||first||minhaFotoNova?stream.scrollHeight:scroll;
  requestAnimationFrame(revisarVisiveis);
 }
-let retornoSuporte='',alvoGrupo=null;
+let retornoSuporte='',alvoGrupo=null,marcaGrupo=null,zerandoGrupo=false;
 const podeChamarDoGrupo=x=>!!(ativo&&adm&&podeEnviar&&canal==='geral'&&!x.minha&&!x.selo_adm&&x.email_adm);
 function fecharContatoGrupo(){
  alvoGrupo=null;
@@ -381,8 +381,17 @@ async function tick(force=false){
  try{
  if(canal==='lista'){const x=await rpc('status');if(ver===version){grupo=!!x.grupo;setPrazo(x.dias);nav()}return;}
  if(adm&&canal==='adm'){await inbox(ver);if(ver!==version)return;if(!pessoa){$('stream').textContent='Selecione um associado ou abra uma conversa pelo e-mail.';return;}}
- const rows=await rpc('ler',{...scopeData(),assinatura:sig});
- if(ver!==version||you!==scope||!ativo||rows===null)return;
+ const geral=canal==='geral';
+ const resposta=await rpc('ler',{...scopeData(),assinatura:sig,com_marca:geral});
+ if(ver!==version||you!==scope||!ativo)return;
+ if(geral&&resposta&&!Array.isArray(resposta)){
+   const mudou=marcaGrupo!==null&&resposta.marca!==marcaGrupo;
+   marcaGrupo=resposta.marca;
+   if(mudou){fecharContatoGrupo();fecharMenuMsg();erase();return;}
+ }
+ const rows=Array.isArray(resposta)||resposta===null?resposta:resposta.linhas;
+ if(rows===null)return;
+ if(geral&&rows.length===0&&prev.length){prev=[];mais=false;}
  const next=rows.map(rowKey).join(',');
  if(next!==sig||!$('stream').childElementCount){
   if(!force&&last!==null&&rows.some(x=>!x.minha&&x.id>last))notify();
@@ -393,7 +402,7 @@ async function tick(force=false){
  }catch(e){if(you!==scope)return;if(deny(e)){reset();show('login',false);}say(error(e));}
  finally{busy=false;if(ativo&&ver!==version&&canal!=='direto')tick(true)}
 }
-function switchTo(c){retornoSuporte='';fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();canal=c;pessoa='';$('fala').value='';limparMidia();erase();nav();tick(true)}
+function switchTo(c){retornoSuporte='';fecharZerarGrupo();fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();canal=c;pessoa='';$('fala').value='';limparMidia();erase();nav();tick(true)}
 async function enter(nova=false){
  if(orientarIOS||(!mobile&&!inline)||expulsando)return;
  try{
@@ -414,6 +423,31 @@ $('nomeChat').onsubmit=async ev=>{
 $('mute').onchange=()=>{try{localStorage.setItem(keyMute(),$('mute').checked?'1':'0')}catch{}if($('mute').checked)show('toast',false)};
 $('geral').onclick=()=>switchTo('geral');$('direto').onclick=()=>switchTo('direto');$('priv').onclick=()=>switchTo('adm');
 $('voltarConversas').onclick=()=>switchTo(adm&&canal==='adm'&&pessoa?(retornoSuporte||'adm'):'lista');
+function fecharZerarGrupo(){
+ if($('dialogZerarGrupo').open)$('dialogZerarGrupo').close();
+}
+$('zerarGrupo').onclick=()=>{
+ if(!(ativo&&adm&&grupo&&canal==='geral')||zerandoGrupo)return;
+ $('confirmacaoGrupo').value='';$('erroZerarGrupo').textContent='';
+ $('confirmarZerarGrupo').disabled=true;
+ $('dialogZerarGrupo').showModal();
+};
+$('confirmacaoGrupo').oninput=()=>{
+ $('confirmarZerarGrupo').disabled=zerandoGrupo||$('confirmacaoGrupo').value.trim()!=='ZERAR GRUPO';
+};
+$('confirmarZerarGrupo').onclick=async()=>{
+ const confirmacao=$('confirmacaoGrupo').value.trim();
+ if(zerandoGrupo||!(ativo&&adm&&grupo&&canal==='geral')||confirmacao!=='ZERAR GRUPO')return;
+ const you=scope;
+ zerandoGrupo=true;$('confirmarZerarGrupo').disabled=true;
+ try{
+   const r=await rpc('zerar_grupo',{canal:'geral',confirmacao});
+   if(you!==scope)return;
+   marcaGrupo=r.marca;
+   if(canal==='geral'){fecharZerarGrupo();fecharContatoGrupo();fecharMenuMsg();erase();tick(true);say('Grupo geral zerado para todos.');window.mrgPushAtualizar?.();}
+ }catch(e){if(you===scope&&$('dialogZerarGrupo').open)$('erroZerarGrupo').textContent=error(e);}
+ finally{zerandoGrupo=false;$('confirmacaoGrupo').oninput();}
+};
 $('limparAdm').onclick=async()=>{if(!(adm&&pessoa))return;if(!confirm('Excluir da sua lista e limpar o histórico só para você? O associado conserva a conversa. Se ele mandar nova mensagem, ela volta à sua lista.'))return;try{await rpc('limpar_adm',{pessoa,confirmado:true});switchTo('adm');say('Conversa removida da sua lista.')}catch(e){say(error(e))}};
 $('prazo').onchange=async()=>{const v=$('prazo').value;if(v!=='0'&&!confirm('Ocultar pra você, inclusive no histórico atual, as mensagens do grupo mais antigas que '+prazos[v]+'? Isso não altera a tela dos outros.')){setPrazo(dias);return;}try{const rt=await rpc('prazo_grupo',{dias:Number(v)});setPrazo(rt.dias);erase();tick(true);}catch(e){setPrazo(dias);say(error(e))}};
 $('buscarCaixa').oninput=renderCaixa;
