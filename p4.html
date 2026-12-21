@@ -5437,11 +5437,12 @@ function mrgAbrirP4Online(){
   let identificador=null, carregando=false, autorizado=false;
   function msg(t){if(status)status.textContent=t;}
   function irP1(){const host=window.MRG_APP_SHELL;if(typeof host?.abrirPagina==='function'){host.abrirPagina(1);return;}location.assign('/p1.html'+(document.documentElement.classList.contains('modo-split')?'?modo=split':''));}
-  window.mrgP4VoltarP3=function(){const host=window.MRG_APP_SHELL;if(typeof host?.abrirPagina==='function'){host.abrirPagina(3);return;}location.assign('/'+(document.documentElement.classList.contains('modo-split')?'?modo=split':''));};
+  window.mrgP4VoltarP3=function(){const host=window.MRG_APP_SHELL;if(typeof host?.abrirPagina==='function'){host.abrirPagina(3);return;}location.assign('/index.html'+(document.documentElement.classList.contains('modo-split')?'?modo=split':''));};
   function contratoBool(c,k){return c?.[k]===true||c?.[k]===1||String(c?.[k]).toLowerCase()==='true';}
   async function conferir(){
     if(!window.supabase||typeof db==='undefined')throw Error('Autenticação temporariamente indisponível.');
     const [sessao,usuario]=await Promise.all([db.auth.getSession(),db.auth.getUser()]);
+    if(!sessao.error&&!sessao.data?.session)throw Error('SESSAO_P1_AUSENTE');
     const email=usuario.data?.user?.email;
     if(sessao.error||usuario.error||!sessao.data?.session||!email)throw Error('Sessão da P1 não encontrada. Entre pela P1.');
     const token=localStorage.getItem('mrg_session_token_unica')||'';
@@ -5494,6 +5495,7 @@ function mrgAbrirP4Online(){
     }catch(e){
       autorizado=false;
       document.documentElement.classList.remove('mrg-p3-autorizada');
+      if(e?.message==='SESSAO_P1_AUSENTE'){location.replace('/p1.html'+(document.documentElement.classList.contains('modo-split')?'?modo=split':''));return;}
       if(e?.message==='SESSAO_SUBSTITUIDA_POR_OUTRO_DISPOSITIVO'){
         await sessaoTomadaEmOutroDispositivo();return;
       }
@@ -5515,7 +5517,7 @@ function mrgAbrirP4Online(){
       const host=window.MRG_APP_SHELL;
       if(host&&typeof host.abrirPagina==='function'){host.abrirPagina(n);return;}
       if(n===2)location.assign('/p2.html'+(document.documentElement.classList.contains('modo-split')?'?modo=split':''));
-      if(n===3)location.assign('/'+(document.documentElement.classList.contains('modo-split')?'?modo=split':''));
+      if(n===3)location.assign('/index.html'+(document.documentElement.classList.contains('modo-split')?'?modo=split':''));
     }catch(e){console.warn('[P3] Acesso P'+n+':',e);alert('Não foi possível confirmar o acesso. Volte à P1.');}
   };
   // A P3 online não oferece seu próprio login. A função do chassi antigo é redirecionada.

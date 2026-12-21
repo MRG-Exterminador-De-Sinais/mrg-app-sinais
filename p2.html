@@ -405,7 +405,7 @@ function mrgP2Navegar(numero){
    }
  }catch(e){console.warn('[MRG P2] ponte do aplicativo indisponivel, usando rota online:',e)}
  // Site, Android via navegador, Safari/iPhone e modo split: mesma origem e mesma aba.
- const destinos={1:'/p1.html',3:'/',4:'/p4.html'};
+ const destinos={1:'/p1.html',3:'/index.html',4:'/p4.html'};
  const split=(new URLSearchParams(location.search).get('modo')==='split')||document.documentElement.classList.contains('modo-split');
  const rota=destinos[n]+(split?'?modo=split':'');
  location.assign(rota);

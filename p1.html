@@ -630,7 +630,8 @@ async function irPagina(n){
   if(![2,3,4].includes(n))return;
   try{await obterContrato();aplicarPermissoes()}catch(e){alert("Não foi possível validar seu acesso agora.");return}
   if(!valorBool(contrato,["pagina_"+n])){alert("Esta página não está liberada para sua conta.");return}
-  const destinos={2:"/p2.html",3:"/",4:"/p4.html"};
+  const split=new URLSearchParams(location.search).get("modo")==="split"?"?modo=split":"";
+  const destinos={2:"/p2.html"+split,3:"/index.html"+split,4:"/p4.html"+split};
   // Futuro app PC/Android interceptará a navegação; na Web, sempre a versão online.
   if(window.MRG_APP_SHELL && typeof window.MRG_APP_SHELL.abrirPagina==="function"){
     window.MRG_APP_SHELL.abrirPagina(n);return;

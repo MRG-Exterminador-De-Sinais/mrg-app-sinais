@@ -2,6 +2,17 @@
 <html lang="pt-BR" class="mrg-p3-portal">
 <!-- P3 PRO online: substitui index.html antigo; P1 é única entrada/login. Arquivo HTML, não XML. -->
 <head>
+  <script id="mrg-entrada-web-p1">
+  (function(){
+    if(window.top!==window||location.pathname!=='/')return;
+    // Os apps nativos já iniciam na P1, mas nas versões existentes ainda abrem a P3 pela raiz.
+    const ua=navigator.userAgent||'';
+    const app=window.MRG_APP_SHELL;
+    const legado=/\bElectron\//i.test(ua)||(/Android/i.test(ua)&&/(?:;\s*wv[;)]|\bVersion\/4\.0.*\bChrome\/)/i.test(ua));
+    if(app?.isNative||app?.isApp||legado)return;
+    location.replace('/p1.html'+location.search+location.hash);
+  })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta charset="UTF-8">
   <title>MRG Exterminador de Sinais — P3 PRO</title>
@@ -5419,6 +5430,7 @@ function mrgAbrirP4Online(){
   async function conferir(){
     if(!window.supabase||typeof db==='undefined')throw Error('Autenticação temporariamente indisponível.');
     const [sessao,usuario]=await Promise.all([db.auth.getSession(),db.auth.getUser()]);
+    if(!sessao.error&&!sessao.data?.session)throw Error('SESSAO_P1_AUSENTE');
     const email=usuario.data?.user?.email;
     if(sessao.error||usuario.error||!sessao.data?.session||!email)throw Error('Sessão da P1 não encontrada. Entre pela P1.');
     const token=localStorage.getItem('mrg_session_token_unica')||'';
@@ -5470,6 +5482,7 @@ function mrgAbrirP4Online(){
     }catch(e){
       autorizado=false;
       document.documentElement.classList.remove('mrg-p3-autorizada');
+      if(e?.message==='SESSAO_P1_AUSENTE'){location.replace('/p1.html'+(document.documentElement.classList.contains('modo-split')?'?modo=split':''));return;}
       if(e?.message==='SESSAO_SUBSTITUIDA_POR_OUTRO_DISPOSITIVO'){
         await sessaoTomadaEmOutroDispositivo();return;
       }
