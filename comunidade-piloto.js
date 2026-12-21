@@ -81,7 +81,23 @@ const error=(e)=>String(e?.message||e||'Falha de conexão.');
 const deny=(e)=>/Sem acesso ao piloto|Entre no MRG/i.test(error(e));
 const revoke=()=>{for(const url of urls)URL.revokeObjectURL(url);urls.clear()};
 const keyMute=()=> 'mrg-chat-mute-v1:'+who;
-async function rpc(acao,p={}){const {data,error}=await chat.rpc('mrg_comunidade_piloto',{p_acao:acao,p});if(error)throw error;return data}
+const trocaMobile=(e)=>/Comunidade ativa em outro celular|Sessão móvel inválida/i.test(error(e));
+let expulsando=false;
+function voltarParaLoginMobile(e){
+ if(!podeEnviar||expulsando||!trocaMobile(e))return false;
+ expulsando=true;reset();show('login',true);show('trocar',false);say(error(e));
+ chat.auth.signOut({scope:'local'}).catch(()=>{}).finally(()=>{expulsando=false;});
+ return true;
+}
+async function rpc(acao,p={}){
+ const {data,error}=await chat.rpc('mrg_comunidade_piloto',{p_acao:acao,p:{...p,app_movel:podeEnviar}});
+ if(error){voltarParaLoginMobile(error);throw error;}return data;
+}
+async function ativarNesteCelular(nova){
+ if(!podeEnviar)return;
+ const {error}=await chat.rpc('mrg_comunidade_mobile',{p_novo:!!nova});
+ if(error){voltarParaLoginMobile(error);throw error;}
+}
 function scopeData(){return {canal,pessoa}}
 function erase(){version++;limparVozDoChat();visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
 function reset(){
@@ -258,12 +274,12 @@ async function tick(force=false){
  finally{busy=false;if(ativo&&ver!==version&&canal!=='direto')tick(true)}
 }
 function switchTo(c){fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();canal=c;pessoa='';$('fala').value='';limparMidia();erase();nav();tick(true)}
-async function enter(){
- if(!mobile&&!inline)return;
+async function enter(nova=false){
+ if((!mobile&&!inline)||expulsando)return;
  try{
   const {data,error}=await chat.auth.getSession();if(error)throw error;
   if(!data.session){reset();show('login',!inline);if(inline)say('Entre no MRG pela P1 para acessar a Comunidade.');return;}
-  who=data.session.user.id;const r=await rpc('status');adm=!!r.adm;grupo=!!r.grupo;ativo=true;$('apelidoChat').value=r.apelido||'';canal=entradaSuporte?'adm':'lista';setPrazo(r.dias);
+  await ativarNesteCelular(nova);who=data.session.user.id;const r=await rpc('status');adm=!!r.adm;grupo=!!r.grupo;ativo=true;$('apelidoChat').value=r.apelido||'';canal=entradaSuporte?'adm':'lista';setPrazo(r.dias);
   try{$('mute').checked=localStorage.getItem(keyMute())!=='0'}catch{}
   show('com',true);show('login',false);show('piloto',adm);show('equipe',!!r.dono);say('');nav();await tick(true);
  }catch(e){reset();show('login',!inline&&!deny(e));show('trocar',!inline&&deny(e));say(error(e));}
@@ -282,8 +298,15 @@ $('limparAdm').onclick=async()=>{if(!(adm&&pessoa))return;if(!confirm('Excluir d
 $('prazo').onchange=async()=>{const v=$('prazo').value;if(v!=='0'&&!confirm('Ocultar pra você, inclusive no histórico atual, as mensagens do grupo mais antigas que '+prazos[v]+'? Isso não altera a tela dos outros.')){setPrazo(dias);return;}try{const rt=await rpc('prazo_grupo',{dias:Number(v)});setPrazo(rt.dias);erase();tick(true);}catch(e){setPrazo(dias);say(error(e))}};
 $('buscarCaixa').oninput=renderCaixa;
 $('pessoa').onchange=()=>{pessoa=$('pessoa').value;erase();nav();tick(true)};
-$('login').onsubmit=async e=>{e.preventDefault();const b=$('login').querySelector('button');b.disabled=true;try{const {error}=await chat.auth.signInWithPassword({email:$('email').value.trim(),password:$('senha').value});$('senha').value='';if(error)throw error;await enter()}catch(e){say(error(e));}finally{b.disabled=false}};
-$('sair').onclick=$('trocar').onclick=async()=>{if(inline)return;await chat.auth.signOut({scope:'local'});reset();show('trocar',false);show('login',true);say('Sessão da Comunidade encerrada.')};
+$('login').onsubmit=async e=>{e.preventDefault();const b=$('login').querySelector('button');b.disabled=true;try{const {error}=await chat.auth.signInWithPassword({email:$('email').value.trim(),password:$('senha').value});$('senha').value='';if(error)throw error;await enter(true)}catch(e){say(error(e));}finally{b.disabled=false}};
+async function sairDaComunidade(){
+ if(inline)return;
+ if(!confirm('Trocar de conta? Você vai precisar entrar novamente neste aparelho.'))return;
+ try{const {error}=await chat.auth.signOut({scope:'local'});if(error)throw error;
+ reset();show('trocar',false);show('login',true);say('Sessão da Comunidade encerrada.');
+ }catch(e){say(error(e));}
+}
+$('sair').onclick=$('trocar').onclick=sairDaComunidade;
 $('gerenciar').onsubmit=async e=>{e.preventDefault();try{await rpc('piloto',{email:$('gerEmail').value,ativo:$('gerAtivo').value==='1'});say('Acesso à Comunidade atualizado. Nenhum acesso do app de operação foi alterado.');$('gerEmail').value=''}catch(e){say(error(e))}};
 $('equipeForm').onsubmit=async e=>{e.preventDefault();const ativo=$('equipeAtivo').value==='1';if(!confirm(ativo?'Esta conta terá acesso às conversas privadas de todos os associados com a equipe. Confirmar?':'Retirar desta conta o acesso à caixa de suporte?'))return;try{await rpc('equipe_adm',{email:$('equipeEmail').value,ativo,confirmado:true});$('equipeEmail').value='';say('Equipe da Comunidade atualizada.')}catch(e){say(error(e))}};
 $('iniciar').onsubmit=async e=>{e.preventDefault();try{const x=await rpc('localizar',{email:$('dest').value});pessoa=x.pessoa;const sel=$('pessoa');if(![...sel.options].some(o=>o.value===pessoa))sel.append(new Option(x.nome,pessoa));sel.value=pessoa;erase();nav();tick(true);}catch(e){say(error(e))}};
@@ -336,7 +359,7 @@ $('instalarMobile').onclick=()=>{show('instalar',$('instalar').hidden);};
 show('instalar',!podeEnviar);
 const atalho=location.origin+'/comunidade.html'+(entradaSuporte?'?canal=adm':'');
 $('endereco').href=atalho;$('endereco').textContent=atalho;
-if(entradaSuporte){document.querySelector('h1').textContent='Suporte MRG';$('subtitulo').textContent='Conversa privada com o administrador, sem WhatsApp.';}if(inline){show('voltarP1',false);show('sair',false);}
+if(entradaSuporte){document.querySelector('h1').textContent='Suporte MRG';$('subtitulo').textContent='Conversa privada com o administrador, sem WhatsApp.';}if(inline||standalone)show('voltarP1',false);if(inline)show('sair',false);
 
 
 if(mobile||inline)enter();
@@ -520,7 +543,7 @@ $('salvarMsg').onclick=()=>aplicarMensagem('editar_minha');
 let directAtual=null,directRodando=false,directGeracao=0,directAntigas=[],directRecentes=[],directAssinatura='';
 const dtime=(v)=>new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit'}).format(new Date(v));
 async function rpcDireto(acao,p={}){
- const {data,error}=await chat.rpc('mrg_comunidade_direto',{p_acao:acao,p});if(error)throw error;return data;
+ const {data,error}=await chat.rpc('mrg_comunidade_direto',{p_acao:acao,p:{...p,app_movel:podeEnviar}});if(error){voltarParaLoginMobile(error);throw error;}return data;
 }
 function diretoLimpar(){
  fecharTecladosEmoji();directGeracao++;directAtual=null;directAntigas=[];directRecentes=[];directAssinatura='';
