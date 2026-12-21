@@ -357,7 +357,7 @@ async function tick(force=false){
 }
 function switchTo(c){fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();canal=c;pessoa='';$('fala').value='';limparMidia();erase();nav();tick(true)}
 async function enter(nova=false){
- if((!mobile&&!inline)||expulsando)return;
+ if(orientarIOS||(!mobile&&!inline)||expulsando)return;
  try{
   const {data,error}=await chat.auth.getSession();if(error)throw error;
   if(!data.session){reset();show('login',!inline);if(inline)say('Entre no MRG pela P1 para acessar a Comunidade.');return;}
@@ -422,9 +422,11 @@ chat.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){reset();show('login
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(ativo){revisarVisiveis();enviarRecibos();tick(true);}else enter()}});
 setInterval(()=>tick(),5000);
 
-const mobile=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const mobile=ios||!!navigator.userAgentData?.mobile||/Android/i.test(navigator.userAgent);
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const podeEnviar=mobile&&standalone&&!inline;
+const orientarIOS=ios&&!standalone&&!inline;
 let eventoInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();eventoInstalar=e;});
 window.addEventListener('appinstalled',()=>{$('passos').textContent='Agora feche esta aba e abra o ícone Comunidade MRG na tela inicial.';show('instalar',true);});
@@ -437,9 +439,10 @@ $('android').onclick=async()=>{
 $('iphone').onclick=()=>{$('passos').textContent='No iPhone, abra esta página no Safari. Toque em Compartilhar e depois em Adicionar à Tela de Início.'};
 const telaEstreita=matchMedia('(max-width: 700px)').matches||innerWidth<=700;
 show('desktop',true);
-show('instalarMobile',!podeEnviar);
+show('atalhoIOS',orientarIOS);
+show('instalarMobile',!podeEnviar&&!orientarIOS);
 $('instalarMobile').onclick=()=>{show('instalar',$('instalar').hidden);};
-show('instalar',!podeEnviar);
+show('instalar',!podeEnviar&&!orientarIOS);
 const atalho=location.origin+'/comunidade.html'+(entradaSuporte?'?canal=adm':'');
 $('endereco').href=atalho;$('endereco').textContent=atalho;
 if(entradaSuporte){document.querySelector('h1').textContent='Suporte MRG';$('subtitulo').textContent='Conversa privada com o administrador, sem WhatsApp.';}if(inline||standalone)show('voltarP1',false);if(inline)show('sair',false);
