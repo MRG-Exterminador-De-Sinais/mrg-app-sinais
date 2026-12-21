@@ -6841,6 +6841,10 @@ html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalElite.mrg-elite-pc-lateral #mr
 #mrgModalElite.mrg-elite-pc-lateral .mrg-elite-detalhes-top{flex-wrap:wrap;gap:5px}
 #mrgModalElite.mrg-elite-pc-lateral .mrg-elite-detalhes-top>b{display:none}
 #mrgModalElite.mrg-elite-pc-lateral .mrg-elite-faixa,#mrgModalElite.mrg-elite-pc-lateral .mrg-elite-registro{font-size:12px;line-height:1.35}
+#mrgEliteConteudo .mrg-elite-reservar{display:block;width:100%;margin:8px 0;padding:10px 8px;border-radius:7px;border:1px solid #d9a82f;background:linear-gradient(100deg,#715616,#31280f);color:#ffe18a;font-weight:900;cursor:pointer;white-space:normal}
+#mrgEliteConteudo .mrg-elite-reservar:disabled{opacity:.65;cursor:wait}
+#mrgEliteConteudo .mrg-elite-reserva-msg{color:#ffd57a;font-size:12px;margin-top:5px}
+#mrgEliteConteudo .mrg-elite-periodo b{display:block;margin-top:4px}
 </style>
 <script id="mrg-elite-p3-v2-script">
 (function(){
@@ -6899,8 +6903,12 @@ html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalElite.mrg-elite-pc-lateral #mr
         const fechar=document.createElement('button');fechar.type='button';fechar.textContent='FECHAR 1K';fechar.onclick=()=>window.mrgFecharElite();
         const body=document.createElement('div');body.className='mrg-elite-pc-scroll';head.append(label,fechar);p.append(head,body);body.append(...partes);return p;
       }
-      d.replaceChildren(pane('1K · JANELAS ATUAIS',nodes.slice(0,div)),pane('1K · RESULTADOS / HISTÓRICO',nodes.slice(div)));
-      if(div===nodes.length){const body=d.querySelectorAll('.mrg-elite-pc-scroll')[1];body.textContent='Aguardando resultados...';body.dataset.elitePlaceholder='1'}
+      if(d.dataset.eliteModo==='reserva'){
+        d.replaceChildren(pane('1K · ACESSO ELITE',nodes));
+      }else{
+        d.replaceChildren(pane('1K · JANELAS ATUAIS',nodes.slice(0,div)),pane('1K · RESULTADOS / HISTÓRICO',nodes.slice(div)));
+        if(div===nodes.length){const body=d.querySelectorAll('.mrg-elite-pc-scroll')[1];body.textContent='Aguardando resultados...';body.dataset.elitePlaceholder='1'}
+      }
     }
     m.classList.add('mrg-elite-pc-lateral');m.setAttribute('aria-modal','false');
     if(!elitePCPosicionar())return false;
@@ -6910,10 +6918,11 @@ html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalElite.mrg-elite-pc-lateral #mr
   function elitePCPosicionar(){
     if(!elitePC())return false;
     const slot=document.getElementById('p3AviatorSlot'),panes=conteudo()?.querySelectorAll(':scope > .mrg-elite-pc-pane');
-    if(!slot||panes?.length!==2)return false;
+    if(!slot||![1,2].includes(panes?.length))return false;
     const root=document.documentElement,lim=elitePCGeometria(root.clientWidth,root.clientHeight,slot.getBoundingClientRect());
     if(!lim)return false;
-    panes.forEach((p,i)=>{for(const k of ['left','top','width','height'])p.style.setProperty('--elite-'+k,lim[i][k]+'px')});
+    const areas=panes.length===1?[lim.slice().sort((a,b)=>b.width*b.height-a.width*a.height)[0]]:lim;
+    panes.forEach((p,i)=>{for(const k of ['left','top','width','height'])p.style.setProperty('--elite-'+k,areas[i][k]+'px')});
     return true;
   }
   function elitePCReajustar(){if(modal()?.classList.contains('mrg-elite-pc-lateral')&&!elitePCPosicionar())window.mrgFecharElite()}
@@ -6953,7 +6962,7 @@ html.mrg-p3-host-aviator:not(.mrg-a5-p3) #mrgModalElite.mrg-elite-pc-lateral #mr
     const parar=e=>{e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation()};
     ['pointerdown','mousedown','touchstart'].forEach(tipo=>box.addEventListener(tipo,e=>e.stopPropagation(),{passive:true}));
     box.addEventListener('click',e=>e.stopPropagation());
-    resumo.onclick=e=>{parar(e);if(!modal()?.classList.contains('escondido')){window.mrgFecharElite();return}if(elitePC()&&!elitePCAbrir())return;modal()?.classList.remove('escondido');resumo.setAttribute('aria-expanded','true')};
+    resumo.onclick=e=>{parar(e);if(!modal()?.classList.contains('escondido')){window.mrgFecharElite();return}if(elitePC()&&!elitePCAbrir())return;modal()?.classList.remove('escondido');resumo.setAttribute('aria-expanded','true');atualizar(true)};
     box.querySelector('.mrg-elite-reativar').onclick=e=>{parar(e);box.classList.remove('oculto');visivel(true)};return box;
   }
   function freqElite(j,min,start,end){
@@ -7012,8 +7021,58 @@ function selecionarFaixaElite(j,now=Date.now()){
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!valid())reset()});
     return {read,control,reset,enabledPlatform};
   })();
+  const dataReserva=v=>v?new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}):'--';
+  const periodoReserva=(a,b)=>a&&b?'<div class="mrg-elite-faixa mrg-elite-periodo"><small>PERÍODO DE ACESSO 1K</small><b>De '+esc(dataReserva(a))+'</b><b>Até '+esc(dataReserva(b))+'</b><small>Horário de Brasília.</small></div>':'';
+  let reservaEmCurso=false;
+  function renderReserva(box,p){
+    eliteAlerta.reset();
+    box.classList.remove('oculto');
+    const resumo=box.querySelector('.mrg-elite-resumo'),det=conteudo();if(!det)return;
+    const scroll=det.scrollTop,pcAberto=elitePC()&&modal()?.classList.contains('mrg-elite-pc-lateral'),pcScroll=pcAberto?elitePCScroll():[];
+    const estado=p.estado,agendada=estado==='AGENDADO',bloqueada=estado==='BLOQUEADO',aguardar=estado==='AGUARDAR_DIA_SEGUINTE';
+    resumo.querySelector('.mrg-elite-horario').textContent=agendada?'Aguardando sua vez':bloqueada?'Acesso indisponível':p.pode_reservar?'Entrar na fila':aguardar?'Próxima reserva amanhã':'Clique para saber mais';
+    resumo.querySelector('.mrg-elite-status').textContent=agendada?'FILA':p.elegivel?'ELITE':'SAIBA MAIS';
+    resumo.title='1K · Elite — rodízio de 15 dias';
+    det.dataset.eliteModo='reserva';
+    let info='';
+    if(agendada||bloqueada){
+      info=periodoReserva(p.fila_inicio_em,p.fila_fim_em)+'<p class="mrg-elite-aviso">'+(agendada?'A liberação será automática, desde que sua mensalidade Elite esteja em dia.':'O período está reservado, mas o acesso exige Elite em dia desde o início da reserva.')+'</p>';
+    }else if(p.pode_reservar){
+      info='<div class="mrg-elite-faixa"><b>Reserve seu próximo ciclo de 15 dias</b><small>O sistema informa as datas da sua reserva. Mantenha a mensalidade Elite em dia na reserva, na liberação e durante o uso.</small></div><button type="button" class="mrg-elite-reservar">ENTRAR NA FILA · 15 DIAS</button><div class="mrg-elite-reserva-msg" role="status"></div>';
+    }else if(aguardar){
+      info='<div class="mrg-elite-faixa"><b>Seu ciclo foi encerrado</b><small>Você poderá entrar novamente na fila a partir de '+esc(dataReserva(p.nova_reserva_em))+', se estiver com o Elite em dia.</small></div>';
+    }else{
+      info='<div class="mrg-elite-faixa"><small>SAIBA MAIS</small><b>Conheça a assinatura Elite</b><p>A assinatura Elite possui mensalidade diferenciada e permite reservar um ciclo de 15 dias na janela 1K enquanto o pagamento estiver em dia. Depois do término, é possível solicitar uma nova vaga a partir do dia seguinte.</p><p>O acesso à janela depende da disponibilidade da fila e da manutenção do plano Elite. O plano PRO não permite reservas. Para fazer o upgrade, entre em contato com o ADM.</p></div>';
+    }
+    det.innerHTML='<div class="mrg-elite-detalhes-top"><b>1K · ACESSO ELITE</b></div>'+info;
+    const botao=det.querySelector('.mrg-elite-reservar');
+    if(botao){
+      botao.disabled=reservaEmCurso;
+      botao.onclick=async()=>{
+        if(reservaEmCurso||!p.pode_reservar)return;
+        if(!confirm('Confirmar reserva de 15 dias na fila 1K?'))return;
+        reservaEmCurso=true;botao.disabled=true;botao.textContent='RESERVANDO...';
+        const msg=()=>det.querySelector('.mrg-elite-reserva-msg');
+        try{
+          const r=await db.rpc('mrg_elite_rodizio_reservar_v1');
+          if(r.error)throw r.error;
+          const estado=Array.isArray(r.data)?r.data[0]:r.data;
+          if(!estado)throw Error('Reserva não confirmada');
+          eliteCache=[estado,null,[]];render(box,estado,null,[]);
+          atualizar(true);
+        }catch(e){
+          if(msg())msg().textContent=e?.message||'Não foi possível reservar. Tente novamente.';
+          atualizar(true);
+        }finally{reservaEmCurso=false;if(botao.isConnected){botao.disabled=false;botao.textContent='ENTRAR NA FILA · 15 DIAS'}}
+      };
+    }
+    if(pcAberto){if(!elitePCMontar(pcScroll))window.mrgFecharElite()}else det.scrollTop=scroll;
+  }
   function render(box,p,j,h){
-    if(!p?.possui_acesso){removerElite();return}box.classList.toggle('oculto',oculto());const resumo=box.querySelector('.mrg-elite-resumo'),det=conteudo();if(!det)return;
+    if(!p){removerElite();return}
+    if(!p.possui_acesso){renderReserva(box,p);return}
+    box.classList.toggle('oculto',oculto());const resumo=box.querySelector('.mrg-elite-resumo'),det=conteudo();if(!det)return;
+    det.dataset.eliteModo='sinais';
     const selecionada=selecionarFaixaElite(j),freq=freqElite(j,selecionada?.min,selecionada?.start,selecionada?.end),qualificada=!!freq&&freq.p1k>=10;resumo.querySelector('.mrg-elite-horario').textContent=selecionada?(qualificada?faixa([selecionada.start,selecionada.end]):(freq?'Abaixo do critério 1K':'Sem estimativa registrada')):'Aguardando próxima janela';resumo.querySelector('.mrg-elite-status').textContent=selecionada?selecionada.min+' MIN':'ELITE';resumo.title=selecionada?'Faixa '+selecionada.min+' min · frequência histórica, sem garantia':'';
     const scrollAnterior=det.scrollTop,pcAberto=elitePC()&&modal()?.classList.contains('mrg-elite-pc-lateral'),pcScroll=pcAberto?elitePCScroll():[];const lista=Array.isArray(h)?h.slice(0,20):[];
     const rankElite={'SEM_100X':0,'100X':1,'500X':2,'1K':3,'ANTECIPADO':0,'ATRASADO':0};
@@ -7042,22 +7101,39 @@ function selecionarFaixaElite(j,now=Date.now()){
     const resumoFaixa=(x,k)=>{const f=x.faixas_resultados?.[k];if(!f)return k+'m: s/d';const labels={ANTECIPADO:'antecipado',ATRASADO:'atrasado','1K':'1K','500X':'500x+','100X':'100x+','SEM_100X':'abaixo 100x','SEM_DADOS':'s/d'};return k+'m: '+(labels[f.status]||'s/d')+(f.retroativo?' (reconst.)':'')+(maxTextoElite(f)?' · '+maxTextoElite(f):(f.maior!=null?' '+fmtElite(f.maior):''))+(f.estimativa&&[f.estimativa.p100,f.estimativa.p500,f.estimativa.p1k].every(v=>typeof v==='number'&&Number.isFinite(v))?' [freq. 100/500/1K: '+[f.estimativa.p100,f.estimativa.p500,f.estimativa.p1k].map(pctFreq).join('/')+']':'')};
     const maiorHistoricoElite=x=>Object.values(x.faixas_resultados||{}).filter(v=>v&&v.maior!=null&&Number(v.maior)===Number(x.maior_multiplicador)&&horaExataElite(v.horario)).sort((a,b)=>Date.parse(a.horario)-Date.parse(b.horario))[0];
     const regs=lista.length?lista.map(x=>'<div class="mrg-elite-registro"><b>'+datahora(x.inicio_exibido)+' – '+datahora(x.fim_exibido)+'</b><br>'+esc(x.faixas_resultados?.['20']?.status==='ANTECIPADO'?'ANTECIPADO':x.situacao)+' · '+esc(maxTextoElite(maiorHistoricoElite(x))||fmtElite(x.maior_multiplicador))+'<br><small>'+esc(['20','60','120'].map(k=>resumoFaixa(x,k)).join(' · '))+'</small></div>').join(''):'<div class="mrg-elite-registro">Ainda não há registros concluídos.</div>';
-    det.innerHTML='<div class="mrg-elite-detalhes-top"><b>1K · CÁLCULO ELITE</b><label class="mrg-elite-opcao"><input type="checkbox" checked> Mostrar no Norte</label></div>'+faixas+estatisticas+'<div class="mrg-elite-historico-titulo"><span>ÚLTIMOS '+lista.length+' DE 20 REGISTROS</span></div>'+regs+'<p class="mrg-elite-aviso">Leitura estatística proprietária. Eventos altos podem não ocorrer dentro da faixa. Não há garantia de resultado.</p>';det.querySelector('input').onchange=e=>{if(!e.target.checked){window.mrgFecharElite();box.classList.add('oculto');visivel(false)}};
+    det.innerHTML='<div class="mrg-elite-detalhes-top"><b>1K · CÁLCULO ELITE</b><label class="mrg-elite-opcao"><input type="checkbox" checked> Mostrar no Norte</label></div>'+(p.tipo==='FILA'?periodoReserva(p.inicio_em,p.fim_em):'')+faixas+estatisticas+'<div class="mrg-elite-historico-titulo"><span>ÚLTIMOS '+lista.length+' DE 20 REGISTROS</span></div>'+regs+'<p class="mrg-elite-aviso">Leitura estatística proprietária. Eventos altos podem não ocorrer dentro da faixa. Não há garantia de resultado.</p>';det.querySelector('input').onchange=e=>{if(!e.target.checked){window.mrgFecharElite();box.classList.add('oculto');visivel(false)}};
     eliteAlerta.read(p,j);eliteAlerta.control(det);if(pcAberto){if(!elitePCMontar(pcScroll))window.mrgFecharElite()}else det.scrollTop=scrollAnterior;
   }
-  let eliteEmCurso=false,eliteProximaTentativa=0,eliteFalhas=0,eliteCache=null,eliteAgendamento=null;
-  async function atualizar(){
-    const host=norte();if(!host||typeof db==='undefined'||eliteEmCurso||Date.now()<eliteProximaTentativa)return;
+  let eliteEmCurso=false,eliteProximaTentativa=0,eliteFalhas=0,eliteCache=null,eliteAgendamento=null,eliteLimiteTimer=0;
+  const autorizadaElite=()=>document.documentElement.classList.contains('mrg-p3-autorizada');
+  function programarLimiteElite(p){
+    clearTimeout(eliteLimiteTimer);
+    const agora=Date.parse(p?.servidor_em);
+    const momentos=[p?.fim_em,p?.fila_inicio_em,p?.fila_fim_em,p?.nova_reserva_em].map(Date.parse).filter(t=>Number.isFinite(t)&&t>agora);
+    if(!Number.isFinite(agora)||!momentos.length)return;
+    const ms=Math.min(...momentos)-agora;
+    if(ms<61000)eliteLimiteTimer=setTimeout(()=>{if(p.possui_acesso&&Date.parse(p.fim_em)===Math.min(...momentos)){eliteAlerta.reset();if(conteudo())conteudo().replaceChildren();}atualizar(true)},Math.max(50,ms+50));
+  }
+  async function atualizar(forcar=false){
+    const host=norte();if(!autorizadaElite()){if(document.getElementById('mrgEliteNoNorte'))removerElite();return}
+    if(!host||typeof db==='undefined'||eliteEmCurso||(!forcar&&Date.now()<eliteProximaTentativa))return;
     eliteEmCurso=true;
     try{
-      const [a,b,c]=await Promise.all([db.rpc('mrg_elite_meu_painel'),db.rpc('mrg_elite_janela_atual_com_estimativas'),db.rpc('mrg_elite_historico_faixas_publico')]);
-      if(a.error||b.error||c.error){eliteAlerta.reset();throw new Error('ELITE RPC');}
+      const a=await db.rpc('mrg_elite_rodizio_estado_v1');
+      if(a.error)throw a.error;
       const p=Array.isArray(a.data)?a.data[0]:a.data;
+      if(!p||!autorizadaElite()){eliteCache=null;removerElite();return}
+      let j=null,h=[];
+      if(p.possui_acesso){
+        const [b,c]=await Promise.all([db.rpc('mrg_elite_janela_atual_com_estimativas'),db.rpc('mrg_elite_historico_faixas_publico')]);
+        if(b.error||c.error)throw Error('ELITE RPC');
+        j=Array.isArray(b.data)?b.data[0]:b.data;h=c.data;
+      }
+      if(!autorizadaElite()){eliteCache=null;removerElite();return}
       eliteFalhas=0;eliteProximaTentativa=Date.now()+60000;
-      if(!p?.possui_acesso){eliteCache=null;removerElite();return;}
-      eliteCache=[p,Array.isArray(b.data)?b.data[0]:b.data,c.data];
+      eliteCache=[p,j,h];programarLimiteElite(p);
       const atual=norte();if(atual)render(criar(atual),...eliteCache);
-    }catch(_){eliteFalhas++;eliteProximaTentativa=Date.now()+Math.min(60000,5000*Math.pow(2,Math.min(eliteFalhas-1,4)));}
+    }catch(_){eliteCache=null;removerElite();eliteFalhas++;eliteProximaTentativa=Date.now()+Math.min(60000,5000*Math.pow(2,Math.min(eliteFalhas-1,4)));}
     finally{eliteEmCurso=false;}
   }
   const obs=new MutationObserver(()=>{
@@ -7072,6 +7148,8 @@ function selecionarFaixaElite(j,now=Date.now()){
     },250);
   });
   obs.observe(document.documentElement,{childList:true,subtree:true});
+  let eliteAutorizadaAnterior=autorizadaElite();
+  new MutationObserver(()=>{const atual=autorizadaElite();if(atual===eliteAutorizadaAnterior)return;eliteAutorizadaAnterior=atual;if(atual)atualizar(true);else {clearTimeout(eliteLimiteTimer);eliteCache=null;removerElite()}}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
   setTimeout(atualizar,900);setTimeout(atualizar,2800);setInterval(atualizar,60000);
 })();
 </script>
