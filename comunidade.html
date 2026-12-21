@@ -12,7 +12,7 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
 #stream .mine,#directStream .mine{margin-left:auto;border-bottom-left-radius:16px;border-bottom-right-radius:5px}
 #stream .message:not(.mine){margin-right:auto}
 #stream .message:has(.voz){width:min(305px,90%)}.metaMsg{display:flex;justify-content:flex-end;align-items:center;gap:.3em;font-size:11.5px}.nomeMsg{font-weight:650}
-.emailAdm{font-size:11px}#acoesMsg{background:#15293d;color:#fff;border:1px solid #527286;border-radius:15px;padding:0}#acoesMsg::backdrop{background:#0008}#acoesMsg form{margin:0}#apagarMsg,#directEncerrar{background:#893f48;color:#fff}
+.emailAdm{font-size:11px}#contatoGrupo,#acoesMsg{background:#15293d;color:#fff;border:1px solid #527286;border-radius:15px;padding:0}#contatoGrupo::backdrop,#acoesMsg::backdrop{background:#0008}#contatoGrupo form,#acoesMsg form{margin:0}#contatoGrupo{max-width:min(90vw,360px)}#contatoGrupo form{padding:16px}#conversarGrupo{max-width:100%;overflow-wrap:anywhere;margin-bottom:8px}#contatoCancelar{background:#263c50;color:#eef6ff}#stream button.nomeMsg{background:none;color:#a5ebc3;padding:3px 0;max-width:100%;text-align:left;text-decoration:underline;text-underline-offset:3px;border-radius:3px}#apagarMsg,#directEncerrar{background:#893f48;color:#fff}
 
 #compose .emojiBotao,#directCompose .emojiBotao{background:#25465e;color:#fff;font-size:21px}
 #compose .emojiBotao[aria-expanded="true"],#directCompose .emojiBotao[aria-expanded="true"]{background:#76e4a8;color:#102517}
@@ -77,6 +77,7 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
   <p id="directLeitura" class="muted" hidden>Abra pelo ícone da Comunidade no celular para responder.</p>
   <button type="button" id="directEncerrar" hidden>Encerrar conversa</button>
 </div></section>
+<dialog id="contatoGrupo" aria-labelledby="contatoTitulo"><form method="dialog"><strong id="contatoTitulo">Conversa privada</strong><p>Abrir no Suporte MRG, fora do grupo.</p><button id="conversarGrupo" type="button">Conversar</button> <button id="contatoCancelar" type="submit" value="cancel">Voltar</button></form></dialog>
 <dialog id="acoesMsg" aria-labelledby="acoesTitulo"><form method="dialog"><strong id="acoesTitulo">Mensagem do grupo</strong><p id="menuLegenda">Só a mensagem selecionada será alterada.</p><textarea id="editarTexto" aria-label="Mensagem editada" maxlength="1200" rows="3" hidden></textarea><button type="submit" value="cancel">Voltar</button> <button id="editarMsg" type="button" hidden>Editar</button> <button id="salvarMsg" type="button" hidden>Salvar edição</button> <button id="apagarMsg" type="button">Apagar para todos</button></form></dialog>
 <section id="fio" hidden><div class="thread-actions"><h2 id="titulo">Grupo geral</h2><button type="button" id="limparAdm" hidden>Excluir da minha lista</button></div>
 <details id="prazoWrap" hidden><summary>Histórico do grupo · <span id="prazoAtual">Manter</span></summary>
@@ -96,4 +97,4 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
 const SUPABASE_URL="https://bflptqejltvwfjhixwpj.supabase.co";
 const SUPABASE_KEY="sb_publishable_b2JbHd6f4drsWQIFgKEyRQ_QEDi4ODO";
 </script>
-<script src="/comunidade-piloto.js?v=16" defer></script><script src="/mrg-comunidade-push.js?v=1" defer></script></body></html>
+<script src="/comunidade-piloto.js?v=17" defer></script><script src="/mrg-comunidade-push.js?v=1" defer></script></body></html>

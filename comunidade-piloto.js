@@ -163,7 +163,7 @@ async function ativarNesteCelular(nova){
 function scopeData(){return {canal,pessoa}}
 function erase(){version++;limparVozDoChat();visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
 function reset(){
- fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
+ retornoSuporte='';fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
  $('fala').value='';limparMidia();$('pessoa').replaceChildren(new Option('Escolha uma conversa',''));show('com',false);show('toast',false);
 }
 const prazos={'0':'Manter','1':'24 horas','7':'7 dias','30':'30 dias'};
@@ -178,7 +178,7 @@ function nav(){
  show('inbox',adm&&pv&&!pessoa);show('env',fio&&podeEnviar);show('envBloqueado',fio&&!podeEnviar);show('prazoWrap',g);show('limparAdm',adm&&pv&&!!pessoa);
  const sel=$('pessoa');const nm=sel.options[sel.selectedIndex]?.label;
  $('titulo').textContent=g?'Grupo geral':adm&&pessoa?(nm||'Conversa privada'):'Falar com o ADM';
- $('voltarConversas').textContent=adm&&pv&&pessoa?'‹ Caixa de suporte':'‹ Conversas';
+ $('voltarConversas').textContent=adm&&pv&&pessoa?(retornoSuporte==='geral'?'‹ Grupo geral':'‹ Caixa de suporte'):'‹ Conversas';
 }
 function notify(){
  if($('mute').checked||document.visibilityState!=='visible')return;
@@ -211,6 +211,33 @@ function render(rows){
  if(rows.some(x=>x.id>last)||first)stream.scrollTop=atEnd||first||minhaFotoNova?stream.scrollHeight:scroll;
  requestAnimationFrame(revisarVisiveis);
 }
+let retornoSuporte='',alvoGrupo=null;
+const podeChamarDoGrupo=x=>!!(ativo&&adm&&podeEnviar&&canal==='geral'&&!x.minha&&!x.selo_adm&&x.email_adm);
+function fecharContatoGrupo(){
+ alvoGrupo=null;
+ if($('contatoGrupo').open)$('contatoGrupo').close();
+}
+function abrirSuportePessoa(x,voltar=''){
+ fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();
+ canal='adm';retornoSuporte=voltar;pessoa=x.pessoa;
+ $('fala').value='';limparMidia();
+ const sel=$('pessoa');
+ if(![...sel.options].some(o=>o.value===pessoa))sel.append(new Option(x.nome,pessoa));
+ sel.value=pessoa;
+ erase();nav();tick(true);
+}
+$('contatoGrupo').addEventListener('close',()=>{if(!$('contatoGrupo').open)alvoGrupo=null;});
+$('conversarGrupo').onclick=async()=>{
+ const a=alvoGrupo,b=$('conversarGrupo');
+ if(!a||!podeChamarDoGrupo(a.row))return;
+ b.disabled=true;
+ try{
+   const x=await rpc('localizar',{email:a.row.email_adm});
+   if(alvoGrupo!==a||a.ver!==version||!podeChamarDoGrupo(a.row))return;
+   fecharContatoGrupo();abrirSuportePessoa({...x,nome:a.row.nome||x.nome},'geral');
+ }catch(e){if(alvoGrupo===a){fecharContatoGrupo();say(error(e));}}
+ finally{b.disabled=false;}
+};
 function rotulo(e,x){
  e.nome.textContent=(x.nome||'Associado')+(x.selo_adm?' · ADM':'');
  if(e.email)e.email.textContent=x.email_adm||'';
@@ -219,7 +246,18 @@ function formatarTempo(sec){return Number.isFinite(sec)?Math.floor(sec/60)+':'+S
 function criarMensagem(x){
  const card=markup('div');card.className='message'+(x.minha?' mine':'');card.dataset.id=x.id;
  const time=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date(x.criado));
- const nome=markup('small'),email=adm?markup('small'):null,header=markup('small',time);
+ const contato=podeChamarDoGrupo(x);
+ const nome=markup(contato?'button':'small'),email=adm?markup('small'):null,header=markup('small',time);
+ if(contato){
+   nome.type='button';nome.setAttribute('aria-haspopup','dialog');
+   nome.onclick=()=>{
+     const row=cards.get(x.id)?.row||x;
+     if(!podeChamarDoGrupo(row))return;
+     fecharMenuMsg();alvoGrupo={row,ver:version};
+     $('conversarGrupo').textContent='Conversar com '+(row.nome||'o associado');
+     if(!$('contatoGrupo').open)$('contatoGrupo').showModal();
+   };
+ }
  nome.className='nomeMsg';header.className='metaMsg';if(email)email.className='emailAdm';
  const check=markup('span');check.className='recibo';if(x.minha)header.append(check);
  card.append(nome);if(email)card.append(email);const e={card,check,nome,email,hora:time,row:x,url:null,autoFoto:canal==='geral'&&x.tipo==='image'&&!!x.arquivo};rotulo(e,x);
@@ -355,7 +393,7 @@ async function tick(force=false){
  }catch(e){if(you!==scope)return;if(deny(e)){reset();show('login',false);}say(error(e));}
  finally{busy=false;if(ativo&&ver!==version&&canal!=='direto')tick(true)}
 }
-function switchTo(c){fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();canal=c;pessoa='';$('fala').value='';limparMidia();erase();nav();tick(true)}
+function switchTo(c){retornoSuporte='';fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();canal=c;pessoa='';$('fala').value='';limparMidia();erase();nav();tick(true)}
 async function enter(nova=false){
  if(orientarIOS||(!mobile&&!inline)||expulsando)return;
  try{
@@ -375,7 +413,7 @@ $('nomeChat').onsubmit=async ev=>{
 };
 $('mute').onchange=()=>{try{localStorage.setItem(keyMute(),$('mute').checked?'1':'0')}catch{}if($('mute').checked)show('toast',false)};
 $('geral').onclick=()=>switchTo('geral');$('direto').onclick=()=>switchTo('direto');$('priv').onclick=()=>switchTo('adm');
-$('voltarConversas').onclick=()=>switchTo(adm&&canal==='adm'&&pessoa?'adm':'lista');
+$('voltarConversas').onclick=()=>switchTo(adm&&canal==='adm'&&pessoa?(retornoSuporte||'adm'):'lista');
 $('limparAdm').onclick=async()=>{if(!(adm&&pessoa))return;if(!confirm('Excluir da sua lista e limpar o histórico só para você? O associado conserva a conversa. Se ele mandar nova mensagem, ela volta à sua lista.'))return;try{await rpc('limpar_adm',{pessoa,confirmado:true});switchTo('adm');say('Conversa removida da sua lista.')}catch(e){say(error(e))}};
 $('prazo').onchange=async()=>{const v=$('prazo').value;if(v!=='0'&&!confirm('Ocultar pra você, inclusive no histórico atual, as mensagens do grupo mais antigas que '+prazos[v]+'? Isso não altera a tela dos outros.')){setPrazo(dias);return;}try{const rt=await rpc('prazo_grupo',{dias:Number(v)});setPrazo(rt.dias);erase();tick(true);}catch(e){setPrazo(dias);say(error(e))}};
 $('buscarCaixa').oninput=renderCaixa;
