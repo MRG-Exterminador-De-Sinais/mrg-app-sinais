@@ -163,6 +163,7 @@ async function ativarNesteCelular(nova){
 function scopeData(){return {canal,pessoa}}
 function erase(){version++;limparVozDoChat();visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
 function reset(){
+ window.mrgSalasReset?.();
  fecharCartaoEGrupo();fotoGrupoAtual=null;fotosGrupo.clear();pintarFotoGrupo();document.body.classList.remove('mrg-fio');$('menuFio').open=false;if($('dialogFotoPerfil').open)$('dialogFotoPerfil').close();retornoSuporte='';marcaGrupo=null;fecharZerarGrupo();fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
  $('fala').value='';limparMidia();$('pessoa').replaceChildren(new Option('Escolha uma conversa',''));show('com',false);show('toast',false);
 }
@@ -186,6 +187,7 @@ function nav(){
  const volta=adm&&pv&&pessoa?(retornoSuporte==='geral'?'‹ Grupo geral':'‹ Caixa de suporte'):'‹ Conversas';
  $('voltarConversas').textContent=document.body.classList.contains('mrg-fio')?'‹':volta;
  $('voltarConversas').setAttribute('aria-label',volta.replace(/^‹\s*/,''));
+ window.mrgSalasNav?.();
 }
 function notify(){
  if($('mute').checked||document.visibilityState!=='visible')return;
@@ -415,6 +417,8 @@ function renderCaixa(){
 }
 async function tick(force=false){
  if(!ativo||(!force&&document.visibilityState!=='visible'))return;
+ if(canal==='privado-grupo'){await window.mrgSalasTick?.(force);return;}
+ if(canal==='lista')void window.mrgSalasTick?.(force);
  if(canal==='direto'){await diretoAtualizar();return;}
  if(busy)return;
  busy=true;const ver=version;const you=scope;
