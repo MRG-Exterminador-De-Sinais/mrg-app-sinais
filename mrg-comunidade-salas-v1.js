@@ -6,6 +6,53 @@
  const status=$('mrgSalaAviso'), gestao=$('mrgSalaMembros'), anterior=$('mrgSalaMais');
  let salas=[], atual=null, chefe=false, contexto=-1, tocado=0, resposta=0, ocupada=false;
  let pagina=[], antigas=[], exibido='', editando=null;
+
+ const rosters=['mrgSalaR','mrgGeralR'];
+ const rosterSeq={mrgSalaR:0,mrgGeralR:0}, rosterLast={mrgSalaR:0,mrgGeralR:0};
+ function rosterClear(p,close=false){
+  rosterSeq[p]++;rosterLast[p]=0;$(p+'Lista')?.replaceChildren();
+  if($(p+'Estado'))$(p+'Estado').textContent='';
+  if($(p+'Total'))$(p+'Total').textContent='';
+  if(close&&$(p+'Integrantes'))$(p+'Integrantes').open=false;
+ }
+ function rosterValid(p){
+  return ativo&&document.visibilityState==='visible'&&$(p+'Integrantes')?.open&&
+    (p==='mrgSalaR'?canal==='privado-grupo'&&!!atual:$('dialogInfoGrupo').open&&grupo);
+ }
+ async function rosterRefresh(p,force=false){
+  if(!rosterValid(p)||!force&&Date.now()-rosterLast[p]<15000)return;
+  rosterLast[p]=Date.now();const gen=++rosterSeq[p], v=scope, u=who, g=p==='mrgSalaR'?atual?.id:null;
+  const ok=()=>gen===rosterSeq[p]&&v===scope&&u===who&&rosterValid(p)&&(p!=='mrgSalaR'||atual?.id===g);
+  const list=$(p+'Lista'), total=$(p+'Total'), estado=$(p+'Estado');
+  if(force)estado.textContent='Carregando…';
+  try{
+   const {data,error}=await chat.rpc('mrg_comunidade_integrantes_v1',{p_sala:g});
+   if(error)throw error;
+   if(!ok())return;
+   list.replaceChildren();total.textContent='('+Number(data.total||0)+')';estado.textContent='';
+   for(const pessoa of data.integrantes||[]){
+    const row=markup('div');row.setAttribute('role','listitem');
+    row.append(markup('strong',pessoa.nome||'Associado'));
+    if(pessoa.administrador)row.append(markup('small','Administrador'));
+    if(typeof pessoa.login==='string'&&pessoa.login)row.append(markup('small',pessoa.login));
+    list.append(row);
+   }
+   if(!data.total)estado.textContent='Nenhum integrante disponível.';
+  }catch(e){
+   if(!ok())return;list.replaceChildren();total.textContent='';
+   estado.textContent=e?.code==='42501'?'Acesso ao grupo não disponível.':'Não foi possível carregar os integrantes.';
+  }
+ }
+ for(const p of rosters){
+  $(p+'Integrantes')?.addEventListener('toggle',()=>{if($(p+'Integrantes').open)rosterRefresh(p,true);else rosterClear(p);});
+ }
+ $('dialogInfoGrupo').addEventListener('close',()=>rosterClear('mrgGeralR',true));
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible')for(const p of rosters)rosterRefresh(p,true);
+  else for(const p of rosters)rosterClear(p);
+ });
+ setInterval(()=>{for(const p of rosters)rosterRefresh(p);},15000);
+
  const diz=(v)=>{status.textContent=v||''};
  const ops=async(acao,p={})=>{
   const {data,error}=await chat.rpc('mrg_comunidade_salas_v1',{p_acao:acao,p});
@@ -13,6 +60,7 @@
   return data;
  };
  function apagarTela(){
+  rosterClear("mrgSalaR",true);
   atual=null; pagina=[]; antigas=[]; exibido=''; editando=null; resposta++;
   fluxo.replaceChildren(); campo.value=''; titulo.textContent=''; diz('');
   gestao.open=false; gestao.hidden=true;
@@ -124,13 +172,13 @@
   if(!g||g.tipo!=='convite'||!$('mrgSalaEmail').reportValidity())return;
   if(acao==='adicionar'&&!confirm('Adicionar este cadastro ao grupo? Ele poderá ler o histórico.'))return;
   for(const x of b)x.disabled=true;
-  try{await ops(acao,{sala:g.id,email});if(atual===g){$('mrgSalaEmail').value='';diz(acao==='adicionar'?'Associado adicionado ao grupo.':'Acesso ao grupo retirado.');}}
+  try{await ops(acao,{sala:g.id,email});if(atual===g){$('mrgSalaEmail').value='';diz(acao==='adicionar'?'Associado adicionado ao grupo.':'Acesso ao grupo retirado.');rosterRefresh('mrgSalaR',true);}}
   catch(e){if(atual===g)diz(error(e));}finally{for(const x of b)x.disabled=false;}
  };}
  $('mrgSalaMembroForm').onsubmit=e=>{e.preventDefault();membro('adicionar')()};
  $('mrgSalaTirar').onclick=membro('retirar');
  window.mrgSalasNav=atualizaNav;
- window.mrgSalasReset=()=>{salas=[];chefe=false;tocado=0;apagarTela();lista.replaceChildren();sala.hidden=true;};
+ window.mrgSalasReset=()=>{rosterClear('mrgGeralR',true);salas=[];chefe=false;tocado=0;apagarTela();lista.replaceChildren();sala.hidden=true;};
  window.mrgSalasTick=(forcar)=>{
   if(canal==='privado-grupo')return !ocupada&&document.visibilityState==='visible'?le(false):undefined;
   if(canal==='lista')return descobre(false);
