@@ -245,6 +245,14 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
 @media(max-width:430px){.feed{grid-template-columns:repeat(4,minmax(0,1fr))}.mrg-historico-status{font-size:9px;text-align:left}}
 
 </style>
+<link rel="manifest" href="/manifest.json">
+<style>
+/* MRG P1: contador de mensagens, sem tocar nas permissoes da Comunidade. */
+#mrgP1ChatTile{position:relative}
+#mrgP1ChatBadge{position:absolute;top:6px;right:7px;min-width:23px;height:23px;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #062217;border-radius:999px;background:#25dc83;color:#041b10;font:bold 11px Arial,sans-serif;box-shadow:0 0 9px #0c9a5c55}
+#mrgP1ChatBadge[hidden],#mrgP1ChatAviso[hidden]{display:none!important}
+#mrgP1ChatAviso{display:block;text-decoration:none;text-align:center;margin:0 0 9px;padding:8px;border:1px solid #247950;border-radius:10px;color:#bdf9d9;background:#0a2418;font-size:12px;font-weight:800}
+</style>
 </head>
 <body>
 <div class="container">
@@ -329,11 +337,12 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
       <p>Aprendizado e evolução: Aviator e mercado financeiro.</p>
     </section>
 
+    <a id="mrgP1ChatAviso" href="/comunidade.html?v=16" onclick="return mrgAbrirComunidade(event)" hidden aria-live="polite"></a>
     <section class="menu">
       <div class="tile verde" onclick="abrirConteudo('Termos e Contrato','Área destinada aos termos, contrato, regras de uso e responsabilidade do sistema MRG.')"><div class="ico">📄</div><b>TERMOS</b><small>Termos, contrato e regras de uso.</small></div>
       <div class="tile roxo" onclick="abrirConteudo('Curso','Área destinada ao curso e materiais de aprendizado MRG.')"><div class="ico">🎓</div><b>CURSO</b><small>Conteúdo do básico ao avançado.</small></div>
       <div class="tile azul" onclick="abrirConteudo('Tutoriais','Área destinada aos vídeos, tutoriais e orientações práticas.')"><div class="ico">▶️</div><b>TUTORIAIS</b><small>Vídeos e orientações práticas.</small></div>
-      <a class="tile verde" href="/comunidade.html?v=16" onclick="return mrgAbrirComunidade(event)" style="text-decoration:none;color:inherit"><div class="ico">💬</div><b>COMUNIDADE</b><small>Grupo fechado e contato com o ADM.</small></a>
+      <a id="mrgP1ChatTile" class="tile verde" href="/comunidade.html?v=16" onclick="return mrgAbrirComunidade(event)" style="text-decoration:none;color:inherit"><div class="ico">💬</div><b>COMUNIDADE</b><span id="mrgP1ChatBadge" hidden aria-hidden="true"></span><small>Grupo fechado e contato com o ADM.</small></a>
 <a class="tile verde" href="/comunidade.html?canal=adm&amp;v=16" onclick="return mrgAbrirComunidade(event,'adm')" style="text-decoration:none;color:inherit"><div class="ico">🎧</div><b>SUPORTE</b><small>Mensagem privada para o ADM.</small></a>
       <div class="tile roxo" onclick="abrirProjecoesP1()"><div class="ico">📊</div><b>PROJEÇÕES</b><small>Projeções e tendências futuras.</small></div>
       <div class="tile azul" onclick="abrirConteudo('Mercado','Ponto preparado para integrar o Estado de Mercado já existente, sem cálculo local de acesso.')"><div class="ico">◕</div><b>MERCADO</b><small>Estado e cenários do mercado.</small></div>
@@ -797,5 +806,57 @@ window.mrgComunidadeEntrar=function(caller){
 };
 document.getElementById('mrgComunidadeDialog').addEventListener('close',()=>{document.getElementById('mrgComunidadeFrame').src='about:blank'});
 </script>
+
+<script id="mrg-p1-chat-contador-v1">
+(()=>{"use strict";
+ const app=document.getElementById("appBox"),aviso=document.getElementById("mrgP1ChatAviso"),badge=document.getElementById("mrgP1ChatBadge"),tile=document.getElementById("mrgP1ChatTile"),dialog=document.getElementById("mrgComunidadeDialog");
+ if(!app||!aviso||!badge||!tile||!dialog||typeof db==="undefined")return;
+ let versao=0,carregando=false,temContagem=false,ultima=-1;
+ const visivel=()=>!dialog.open&&!app.classList.contains("escondido")&&document.visibilityState==="visible"&&valorBool(contrato,["pagina_1"]);
+ const webInstalado=()=>window.top===window&&!(window.MRG_APP_SHELL?.isNative||/Electron|;\s*wv[;)]/i.test(navigator.userAgent||""))&&(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true);
+ function icone(n){
+  if(!webInstalado()||!window.Notification||Notification.permission!=="granted")return;
+  try{
+   const p=n>0?navigator.setAppBadge?.(Math.min(99,n)):navigator.clearAppBadge?.();
+   if(p?.catch)p.catch(()=>{});
+  }catch(_){}
+ }
+ function mostrar(n){
+  n=Number.isFinite(n)?Math.max(0,Math.floor(n)):0;
+  if(temContagem&&n===ultima)return;
+  ultima=n;temContagem=true;
+  badge.textContent=n>99?"99+":String(n);badge.hidden=!n;
+  aviso.textContent=n===1?"1 mensagem não lida · Abrir Comunidade":(n>99?"99+":n)+" mensagens não lidas · Abrir Comunidade";
+  aviso.hidden=!n;
+  tile.setAttribute("aria-label",n?"Comunidade MRG — "+n+" mensagens não lidas":"Comunidade MRG");
+  icone(n);
+ }
+ function limpar(){versao++;temContagem=false;ultima=-1;badge.hidden=true;aviso.hidden=true;badge.textContent="";aviso.textContent="";tile.setAttribute("aria-label","Comunidade MRG");icone(0);}
+ async function atualizar(){
+  if(!visivel()||carregando)return;
+  const v=versao;carregando=true;
+  try{
+   const {data:s,error:e}=await db.auth.getSession();
+   const uid=s?.session?.user?.id;if(e||!uid){if(v===versao)limpar();return;}
+   const {data:d,error}=await db.rpc("mrg_comunidade_alertas_v3",{p_acao:"resumo",p:{}});
+   if(v!==versao||!visivel())return;
+   if(error){limpar();return;}
+   const atual=await db.auth.getSession();
+   if(v!==versao||!visivel()||atual.data?.session?.user?.id!==uid)return;
+   mostrar(Number(d?.total)||0);
+  }catch(_){if(v===versao)limpar();}
+  finally{carregando=false;}
+ }
+ const agendar=()=>setTimeout(atualizar,0);
+ new MutationObserver(()=>{if(app.classList.contains("escondido"))limpar();else agendar();}).observe(app,{attributes:true,attributeFilter:["class"]});
+ db.auth.onAuthStateChange((evento)=>{if(evento==="SIGNED_OUT"||evento==="SIGNED_IN"){limpar();agendar();}});
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")agendar();});
+ window.addEventListener("pageshow",agendar);window.addEventListener("focus",agendar);
+ dialog.addEventListener("close",agendar);
+ setInterval(atualizar,30000);
+ agendar();
+})();
+</script>
+
 </body>
 </html>
