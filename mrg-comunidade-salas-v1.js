@@ -7,6 +7,65 @@
  let salas=[], atual=null, chefe=false, contexto=-1, tocado=0, resposta=0, ocupada=false;
  let pagina=[], antigas=[], exibido='', editando=null;
 
+ const atApi=async(acao,p={})=>{
+  const {data,error}=await chat.rpc('mrg_comunidade_atendimento_v1',{p_acao:acao,p});
+  if(error){voltarParaLoginMobile(error);throw error;}return data;
+ };
+ const atReady=!!$('mrgAtendimentoAbrir');
+ let atGen=0, atLast=0;
+ function atMode(g){
+  if(!atReady)return;
+  const at=g?.tipo==='atendimento', inicio=at&&g.caixa;
+  $('mrgAtendimentoAviso').hidden=!at;
+  $('mrgAtendimentoVoltar').hidden=!(at&&!inicio&&g.equipe);
+  $('mrgAtendimentoCaixa').hidden=!inicio;
+  $('mrgSalaRIntegrantes').hidden=!!at;
+  fluxo.hidden=!!inicio;
+  if(inicio){anterior.hidden=true;form.hidden=true;$('mrgSalaSomente').hidden=true;}
+ }
+ async function atCaixa(){
+  if(!atual?.caixa||atual.tipo!=='atendimento'||Date.now()-atLast<5000)return;
+  atLast=Date.now();const g=atual,v=scope,box=$('mrgAtendimentoCaixa');
+  try{
+   const filas=await atApi('caixa');if(atual!==g||v!==scope)return;
+   box.replaceChildren();if(!filas.length)box.append(markup('p','Nenhum atendimento iniciado.'));
+   for(const c of filas){
+    const b=markup('button');b.type='button';b.className='conv-linha linhaConversa';
+    const av=markup('span','AT');av.className='conv-avatar';
+    const rs=markup('span');rs.className='conv-resumo';rs.append(markup('strong',c.nome||'Associado'));
+    if(c.login)rs.append(markup('small',c.login));
+    b.append(av,rs,markup('span','›'));
+    b.onclick=()=>atEntrar({tipo:'atendimento',id:c.id,nome:c.nome||'Atendimento e Orientação',equipe:true});
+    box.append(b);
+   }
+   diz('');
+  }catch(e){if(atual===g){box.replaceChildren();diz(error(e));}}
+ }
+ function atEntrar(g){
+  apagarTela();atual=g;titulo.textContent=g.nome;
+  atuaForm();switchTo('privado-grupo',false);gestao.hidden=true;
+  atMode(g);diz('Carregando…');
+  if(g.caixa){atLast=0;atCaixa()}else le(false);
+ }
+ async function atAbrir(){
+  if(!ativo||canal!=='lista')return;
+  const b=$('mrgAtendimentoAbrir'),v=scope,ver=++atGen;b.disabled=true;
+  const ok=()=>ativo&&scope===v&&canal==='lista'&&ver===atGen;
+  try{
+   const st=await atApi('status');if(!ok())return;
+   if(st.equipe){atEntrar({tipo:'atendimento',id:'caixa',nome:'Atendimento e Orientação',caixa:true,equipe:true});return;}
+   if(!st.aberta){
+    if(!podeEnviar){say('Abra pelo ícone da Comunidade no celular para iniciar o atendimento.');return;}
+    if(!confirm('Este atendimento é compartilhado. Maicon e Leandro podem acompanhar todo o histórico. Deseja iniciar?'))return;
+    await atApi('abrir',{confirmado:true});if(!ok())return;
+   }
+   atEntrar({tipo:'atendimento',id:null,nome:'Atendimento e Orientação',equipe:false});
+  }catch(e){if(ok())say(error(e));}finally{b.disabled=false;}
+ }
+ if(atReady){$('mrgAtendimentoAbrir').onclick=atAbrir;
+ $('mrgAtendimentoVoltar').onclick=()=>atEntrar({tipo:'atendimento',id:'caixa',nome:'Atendimento e Orientação',caixa:true,equipe:true});}
+
+
  const rosters=['mrgSalaR','mrgGeralR'];
  const rosterSeq={mrgSalaR:0,mrgGeralR:0}, rosterLast={mrgSalaR:0,mrgGeralR:0};
  function rosterClear(p,close=false){
@@ -17,7 +76,7 @@
  }
  function rosterValid(p){
   return ativo&&document.visibilityState==='visible'&&$(p+'Integrantes')?.open&&
-    (p==='mrgSalaR'?canal==='privado-grupo'&&!!atual:$('dialogInfoGrupo').open&&grupo);
+    (p==='mrgSalaR'?canal==='privado-grupo'&&!!atual&&atual.tipo!=='atendimento':$('dialogInfoGrupo').open&&grupo);
  }
  async function rosterRefresh(p,force=false){
   if(!rosterValid(p)||!force&&Date.now()-rosterLast[p]<15000)return;
@@ -60,7 +119,7 @@
   return data;
  };
  function apagarTela(){
-  rosterClear("mrgSalaR",true);
+  rosterClear("mrgSalaR",true);atGen++;atLast=0;$('mrgAtendimentoCaixa')?.replaceChildren();atMode(null);
   atual=null; pagina=[]; antigas=[]; exibido=''; editando=null; resposta++;
   fluxo.replaceChildren(); campo.value=''; titulo.textContent=''; diz('');
   gestao.open=false; gestao.hidden=true;
@@ -103,10 +162,11 @@
  }
  async function le(mais=false){
   if(!atual||!ativo)return;
+  if(atual.tipo==='atendimento'&&atual.caixa){await atCaixa();return;}
   const g=atual, etapa=scope, num=++resposta, args={sala:g.id};
   if(mais){const id=(antigas[0]||pagina[0])?.id;if(!id)return;args.antes=id;}
   try{
-   const rows=await ops('ler',args);
+   const rows=g.tipo==='atendimento'?await atApi('ler',{associado:g.id,antes:args.antes}):await ops('ler',args);
    if(num!==resposta||etapa!==scope||atual!==g)return;
    if(mais){antigas=rows.concat(antigas);anterior.hidden=rows.length<40;}
    else {
@@ -125,7 +185,7 @@
      const block=markup('article');block.className='mrg-sala-msg'+(m.minha?' minha':'');
      const top=markup('small',m.nome+' · '+new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit'}).format(new Date(m.hora))+(m.editada?' · editada':''));
      block.append(top,markup('p',m.apagada?'Mensagem apagada':m.texto));
-     if(!m.apagada&&(chefe||podeEnviar&&m.minha)){
+     if(g.tipo!=='atendimento'&&!m.apagada&&(chefe||podeEnviar&&m.minha)){
       const actions=markup('details'),label=markup('summary','⋮');label.setAttribute('aria-label','Opções da mensagem');actions.append(label);
       if(podeEnviar&&m.minha){
        const b=markup('button','Editar');b.type='button';b.onclick=()=>{editando=m.id;campo.value=m.texto;atuaForm();campo.focus();actions.open=false;};actions.append(b);
@@ -157,7 +217,8 @@
   if(!g||!msg||ocupada||!podeEnviar)return;
   const b=$('mrgSalaPublicar');ocupada=true;b.disabled=true;
   try{
-   await ops(id===null?'enviar':'editar',{sala:g.id,id,texto:msg});
+   if(g.tipo==='atendimento'){await atApi('enviar',{associado:g.id,texto:msg});}
+   else await ops(id===null?'enviar':'editar',{sala:g.id,id,texto:msg});
    if(atual===g){campo.value='';editando=null;atuaForm();antigas=[];diz('');await le(false);}
   }catch(e){if(atual===g){diz(error(e));if(e?.code==='42501')await le(false);}}
   finally{ocupada=false;b.disabled=false;}
