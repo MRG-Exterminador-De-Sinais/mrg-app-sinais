@@ -29,7 +29,7 @@
     button.disabled=cfg.loading||!cfg.reg;
     status(ligado?(cfg.state.naolidas?num(cfg.state.naolidas)+" não lida(s). ":"")+(cfg.state.pausada?"Avisos pausados no modo operação.":"Alertas não exibem o texto das mensagens."):
       Notification.permission==="denied"?"Notificações bloqueadas nos ajustes do celular.":"Avisar de novas mensagens com o chat fechado. Ativar também desliga o modo operação.");
-    badge(ligado?cfg.state.naolidas:0);
+    badge(ligado?(window.mrgAlertasTotal?.()??cfg.state.naolidas):0);
   }
   async function carregar(){
     if(container.hidden||!ativo||document.visibilityState!=="visible"||cfg.loading||cfg.refresh)return;

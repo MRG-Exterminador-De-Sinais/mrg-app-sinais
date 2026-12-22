@@ -35,11 +35,11 @@
     const av=markup('span','AT');av.className='conv-avatar';
     const rs=markup('span');rs.className='conv-resumo';rs.append(markup('strong',c.nome||'Associado'));
     if(c.login)rs.append(markup('small',c.login));
-    b.append(av,rs,markup('span','›'));
+    b.dataset.alerta='at:'+c.id;b.append(av,rs,markup('span','›'));
     b.onclick=()=>atEntrar({tipo:'atendimento',id:c.id,nome:c.nome||'Atendimento e Orientação',equipe:true});
     box.append(b);
    }
-   diz('');
+   window.mrgAlertasPintar?.();diz('');
   }catch(e){if(atual===g){box.replaceChildren();diz(error(e));}}
  }
  function atEntrar(g){
@@ -140,9 +140,9 @@
    const b=markup('button');b.type='button'; b.className='conv-linha linhaConversa';
    const av=markup('span',g.tipo==='elite'?'★':'GP');av.className='conv-avatar';av.setAttribute('aria-hidden','true');
    const rs=markup('span');rs.className='conv-resumo';rs.append(markup('strong',g.nome),markup('small',g.tipo==='elite'?'Acesso conforme o plano ou mentoria':'Grupo privado por convite'));
-   b.append(av,rs,markup('span','›'));b.onclick=()=>abre(g);lista.append(b);
+   b.dataset.alerta='sala:'+g.id;b.append(av,rs,markup('span','›'));b.onclick=()=>abre(g);lista.append(b);
   }
-  $('mrgCriarSala').hidden=!chefe;
+  $('mrgCriarSala').hidden=!chefe;window.mrgAlertasPintar?.();
  }
  async function descobre(forcar=false){
   if(!ativo||canal!=='lista'||document.visibilityState!=='visible'||!forcar&&Date.now()-tocado<15000)return;
