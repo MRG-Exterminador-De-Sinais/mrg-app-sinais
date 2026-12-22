@@ -12,6 +12,7 @@
   if(error){voltarParaLoginMobile(error);throw error;}return data;
  };
  const atReady=!!$('mrgAtendimentoAbrir');
+ const compartilhado=typeof window.mrgSalasRender==='function';
  let atGen=0, atLast=0;
  function atMode(g){
   if(!atReady)return;
@@ -20,7 +21,7 @@
   $('mrgAtendimentoVoltar').hidden=!(at&&!inicio&&g.equipe);
   $('mrgAtendimentoCaixa').hidden=!inicio;
   $('mrgSalaRIntegrantes').hidden=!!at;
-  fluxo.hidden=!!inicio;
+  fluxo.hidden=compartilhado||!!inicio;
   if(inicio){anterior.hidden=true;form.hidden=true;$('mrgSalaSomente').hidden=true;}
  }
  async function atCaixa(){
@@ -155,12 +156,13 @@
   switchTo('privado-grupo',false);gestao.hidden=!(chefe&&g.tipo==='convite');diz('Carregando…');le(false);
  }
  function atuaForm(){
+  if(compartilhado){form.hidden=true;$('mrgSalaSomente').hidden=true;anterior.hidden=true;fluxo.hidden=true;return;}
   form.hidden=!podeEnviar;
   $('mrgSalaSomente').hidden=podeEnviar;
   $('mrgSalaCancela').hidden=editando===null;
   $('mrgSalaPublicar').textContent=editando===null?'Enviar':'Salvar';
  }
- async function le(mais=false){
+ async function leAntigo(mais=false){
   if(!atual||!ativo)return;
   if(atual.tipo==='atendimento'&&atual.caixa){await atCaixa();return;}
   const g=atual, etapa=scope, num=++resposta, args={sala:g.id};
@@ -210,8 +212,27 @@
    }
   }
  }
+ let leituraOcupada=false;
+ async function le(){
+  if(!compartilhado)return leAntigo();
+  if(!atual||!ativo||leituraOcupada)return;
+  if(atual.tipo==='atendimento'&&atual.caixa){await atCaixa();return;}
+  const g=atual,v=version, s=scope;
+  leituraOcupada=true;
+  try{
+   const data=await rpc('ler',scopeData());
+   if(atual!==g||v!==version||s!==scope||!ativo)return;
+   window.mrgSalasRender(data);
+   if(status.textContent==='Carregando…'||status.textContent==='Não foi possível atualizar a conversa. Tentando novamente.')diz('');
+  }catch(e){
+   if(atual!==g||v!==version||s!==scope)return;
+   window.mrgSalasClear();
+   if(e?.code==='42501'){apagarTela();switchTo('lista',false);say(error(e));tocado=0;descobre(true);}
+   else diz('Não foi possível atualizar a conversa. Tentando novamente.');
+  }finally{leituraOcupada=false;}
+ }
  $('mrgSalaCancela').onclick=()=>{editando=null;campo.value='';atuaForm();};
- anterior.onclick=()=>le(true);
+ anterior.onclick=()=>compartilhado?undefined:leAntigo(true);
  form.onsubmit=async(e)=>{
   e.preventDefault();const g=atual, msg=campo.value.trim(), id=editando;
   if(!g||!msg||ocupada||!podeEnviar)return;
@@ -238,6 +259,10 @@
  };}
  $('mrgSalaMembroForm').onsubmit=e=>{e.preventDefault();membro('adicionar')()};
  $('mrgSalaTirar').onclick=membro('retirar');
+ window.mrgSalasContext=()=>atual&&!(atual.tipo==='atendimento'&&atual.caixa)?atual.tipo==='atendimento'?{sala_tipo:'atendimento',associado:atual.id}:{sala_tipo:'sala',sala:atual.id}:{};
+ window.mrgSalasUsaFio=()=>compartilhado&&!!atual&&!(atual.tipo==='atendimento'&&atual.caixa);
+ window.mrgSalasEditavel=()=>compartilhado&&!!atual&&atual.tipo!=='atendimento';
+ window.mrgSalasGerente=()=>chefe;
  window.mrgSalasNav=atualizaNav;
  window.mrgSalasReset=()=>{rosterClear('mrgGeralR',true);salas=[];chefe=false;tocado=0;apagarTela();lista.replaceChildren();sala.hidden=true;};
  window.mrgSalasTick=(forcar)=>{
