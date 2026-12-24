@@ -168,7 +168,7 @@ function scopeData(){return {canal,pessoa,...(canal==='privado-grupo'?window.mrg
 function erase(){window.mrgMencoesReset?.();mrgJumpPrev=null;version++;limparVozDoChat();visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
 function reset(){
  window.mrgAlertasLogout?.();window.mrgSalasReset?.();
- fecharCartaoEGrupo();fotoGrupoAtual=null;fotosGrupo.clear();pintarFotoGrupo();document.body.classList.remove('mrg-fio');$('menuFio').open=false;if($('dialogFotoPerfil').open)$('dialogFotoPerfil').close();retornoSuporte='';marcaGrupo=null;fecharZerarGrupo();fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
+ fecharCartaoEGrupo();fotoGrupoAtual=null;fotosGrupo.clear();pintarFotoGrupo();document.body.classList.remove('mrg-fio');$('menuFio').open=false;$('menuLista').open=false;$('menuDiretas').open=false;if($('dialogFotoPerfil').open)$('dialogFotoPerfil').close();retornoSuporte='';marcaGrupo=null;fecharZerarGrupo();fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
  $('fala').value='';limparMidia();$('pessoa').replaceChildren(new Option('Escolha uma conversa',''));show('com',false);show('toast',false);
 }
 const prazos={'0':'Manter','1':'24 horas','7':'7 dias','30':'30 dias'};
@@ -177,7 +177,7 @@ function setPrazo(d){dias=Number(d)||0;$('prazo').value=String(dias);$('prazoAtu
 function nav(){
  const lista=canal==='lista', g=canal==='geral', pv=canal==='adm', dir=canal==='direto', sala=canal==='privado-grupo'&&!!window.mrgSalasUsaFio?.(), fio=g||pv&&(!adm||!!pessoa)||sala;
  show('privDireto',dir);show('ajustesChat',lista);$('direto').disabled=!grupo;
- show('convLista',lista);show('voltarConversas',!lista);show('fio',fio);
+ show('convLista',lista);show('voltarConversas',!lista);show('fio',fio);if(!lista)$('menuLista').open=false;if(!dir)$('menuDiretas').open=false;
  show('titulo',fio&&!sala);show('menuFio',fio&&!sala);
  document.body.classList.toggle('mrg-fio',fio&&podeEnviar);
  if(!fio)$('menuFio').open=false;
@@ -244,8 +244,8 @@ function redimensionarConversa(){
  else document.documentElement.style.removeProperty('--mrg-chat-altura');
 }
 window.visualViewport?.addEventListener('resize',redimensionarConversa);redimensionarConversa();
-document.addEventListener('click',e=>{const menu=$('menuFio');if(menu.open&&!menu.contains(e.target))menu.open=false;});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('menuFio').open){$('menuFio').open=false;$('menuFio').querySelector('summary').focus();}});
+document.addEventListener('click',e=>{for(const id of ['menuFio','menuLista','menuDiretas']){const menu=$(id);if(menu.open&&!menu.contains(e.target))menu.open=false;}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['menuFio','menuLista','menuDiretas']){const menu=$(id);if(menu.open){menu.open=false;menu.querySelector('summary').focus();}}});
 let retornoSuporte='',alvoGrupo=null,marcaGrupo=null,zerandoGrupo=false;
 const podeChamarDoGrupo=x=>!!(ativo&&adm&&podeEnviar&&canal==='geral'&&!x.minha&&!x.selo_adm&&x.email_adm);
 function fecharContatoGrupo(){
@@ -507,7 +507,7 @@ $('nomeChat').onsubmit=async ev=>{
 let geracaoFotoPerfil=0,perfilOcupado=false;
 async function mostrarFotoPerfil(){
  if(!ativo)return;
- $('menuFio').open=false;
+ for(const id of ['menuFio','menuLista','menuDiretas'])$(id).open=false;
  const gen=++geracaoFotoPerfil;
  const dlg=$('dialogFotoPerfil');
  desenharAvatar($('avatarPreview'),'',$('apelidoChat').value||'MRG');
@@ -572,7 +572,8 @@ async function salvarFotoPerfil(file){
  }catch(e){if(gen===geracaoFotoPerfil&&dlg.open)$('fotoPerfilStatus').textContent=error(e);}
  finally{perfilOcupado=false;if(dlg.open&&gen===geracaoFotoPerfil){$('escolherFotoPerfil').disabled=false;$('removerFotoPerfil').disabled=false;}}
 }
-$('fotoNoMenu').onclick=$('fotoNosAjustes').onclick=mostrarFotoPerfil;
+$('fotoNoMenu').onclick=$('fotoNosAjustes').onclick=$('fotoMenuLista').onclick=$('fotoMenuDiretas').onclick=mostrarFotoPerfil;
+$('ajustesMenuLista').onclick=()=>{$('menuLista').open=false;const a=$('ajustesChat');a.open=true;a.scrollIntoView({block:'nearest'});};
 $('escolherFotoPerfil').onclick=()=>$('arquivoFotoPerfil').click();
 $('arquivoFotoPerfil').onchange=()=>{const f=$('arquivoFotoPerfil').files[0];$('arquivoFotoPerfil').value='';if(f)salvarFotoPerfil(f);};
 $('removerFotoPerfil').onclick=()=>salvarFotoPerfil(null);
@@ -782,8 +783,7 @@ const veioDaP1=(()=>{
 })();
 const podeEnviar=mobile&&standalone&&!inline;
 const orientarIOS=ios&&!standalone&&!inline;
-const etapaInstalacaoIOS=ios&&!inline&&veioDaP1&&new URLSearchParams(location.search).get('instalar')==='1';
-const ofertaAtalhoIOS=ios&&standalone&&!inline&&veioDaP1&&!etapaInstalacaoIOS;
+const ofertaAtalhoIOS=ios&&standalone&&!inline&&veioDaP1;
 let eventoInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();eventoInstalar=e;});
 window.addEventListener('appinstalled',()=>{$('passos').textContent='Agora feche esta aba e abra o ícone Comunidade MRG na tela inicial.';show('instalar',true);});
@@ -796,13 +796,20 @@ $('android').onclick=async()=>{
 $('iphone').onclick=()=>{$('passos').textContent='No iPhone, abra esta página no Safari. Toque em Compartilhar e depois em Adicionar à Tela de Início.'};
 const telaEstreita=matchMedia('(max-width: 700px)').matches||innerWidth<=700;
 show('desktop',true);
-show('atalhoIOS',orientarIOS||etapaInstalacaoIOS);
+show('atalhoIOS',orientarIOS);
 show('instalarIOSP1',ofertaAtalhoIOS);
-show('abrirComunidadeSafari',etapaInstalacaoIOS&&standalone);
-$('copiarComunidadeIOS').onclick=async()=>{
- try{await navigator.clipboard.writeText(location.origin+'/comunidade.html');say('Link copiado. Cole na barra de endereço do Safari.');}
- catch{$('linkComunidadeIOS').focus();say('Toque e segure o endereço para copiar.');}
+async function copiarInstalacaoIOS(){
+ const campo=$('linkComunidadeIOS'),status=$('statusInstalarIOS');
+ campo.value=location.origin+'/comunidade.html';
+ try{await navigator.clipboard.writeText(campo.value);status.textContent='Endereço copiado. Abra o Safari agora.';}
+ catch{campo.focus();campo.select();status.textContent='Toque e segure o endereço para copiar.';}
+}
+$('instalarIOSP1').onclick=()=>{
+ const dlg=$('dialogInstalarIOS');
+ if(!dlg.open)dlg.showModal();
+ copiarInstalacaoIOS();
 };
+$('copiarComunidadeIOS').onclick=copiarInstalacaoIOS;
 show('instalarMobile',!podeEnviar&&!orientarIOS);
 $('instalarMobile').onclick=()=>{show('instalar',$('instalar').hidden);};
 show('instalar',!podeEnviar&&!orientarIOS);
