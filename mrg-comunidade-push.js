@@ -28,14 +28,24 @@
           (item.result==="shown"?" · navegador aceitou exibir.":" · falha ao exibir.");
       }
     }catch{}
-    if(state.naolidas!==0||!active()||!same(stamp,owner))return;
-    try{
-      const notices=await reg.getNotifications({tag:"mrg-comunidade-mensagens"});
-      if(!same(stamp,owner)||!active())return;
-      for(const n of notices){
-        if(n.tag==="mrg-comunidade-mensagens"&&Number.isFinite(n.data?.at)&&n.data.at<started)n.close();
-      }
-    }catch{}
+  }
+  let confirmed=null;
+  async function syncAndroid(reg,state,stamp,owner){
+    if(!state.ativo||permission()!=="granted"||cfg.loading)return;
+    if(!cfg.sub&&!state.pausada){
+      const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(state.publicKey)});
+      if(!same(stamp,owner)||cfg.loading)return;
+      cfg.sub=sub;
+    }
+    if(!cfg.sub||!cfg.sub.endpoint.startsWith("https://fcm.googleapis.com/"))return;
+    const v=cfg.sub.toJSON();
+    const payload={endpoint:v.endpoint,chave:v.keys?.p256dh,codigo:v.keys?.auth};
+    const signature=JSON.stringify(payload);
+    if(confirmed===signature)return;
+    const result=await rpc("sincronizar_android",payload);
+    if(!same(stamp,owner)||cfg.loading)return;
+    if(!result?.ativo){cfg.sub=null;return;}
+    confirmed=signature;
   }
   const status=t=>{note.textContent=t;settingsNote.textContent=t;};
   const same=(stamp,owner)=>stamp===cfg.stamp&&owner===cfg.owner&&!container.hidden&&ativo;
@@ -62,7 +72,7 @@
     else if(ligado)status(cfg.state.pausada?"Avisos pausados no modo operação.":"Avisos ativos neste celular, inclusive com o chat fechado. O som depende dos ajustes do aparelho.");
     else if(cfg.state?.ativo)status("A inscrição deste celular precisa ser refeita. Toque em Ativar.");
     else status("Receba avisos de novas mensagens com o chat fechado. Toque em Ativar e depois Permitir.");
-    badge(ligado?(window.mrgAlertasTotal?.()??cfg.state.naolidas):0);
+    if(cfg.state?.ativo===false)badge(0);
   }
   function bytes(base){const raw=atob(base.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-base.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
   function matchesKey(sub, pub){
@@ -75,7 +85,7 @@
   async function register(){
     if(cfg.reg?.active)return cfg.reg;
     // Use the returned Community registration, not the root MRG service worker.
-    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=8",{scope:"/comunidade.html"});
+    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=9",{scope:"/comunidade.html"});
     if(!reg.active)await new Promise((resolve,reject)=>{
       const worker=reg.installing||reg.waiting;
       if(!worker){reject(Error("Não foi possível inicializar o serviço. Feche e reabra a Comunidade."));return;}
@@ -88,7 +98,7 @@
   }
   async function carregar(){
     if(container.hidden||!ativo||document.visibilityState!=="visible"||cfg.loading||cfg.refresh)return;
-    if(cfg.owner!==who){cfg.stamp++;cfg.owner=who;cfg.state=null;cfg.sub=null;cfg.erro="";}
+    if(cfg.owner!==who){confirmed=null;cfg.stamp++;cfg.owner=who;cfg.state=null;cfg.sub=null;cfg.erro="";}
     const stamp=cfg.stamp,owner=cfg.owner;
     cfg.refresh=true;render();
     try{
@@ -100,7 +110,14 @@
         const reg=await register();if(!same(stamp,owner)||cfg.loading)return;
         const sub=await reg.pushManager.getSubscription();if(!same(stamp,owner)||cfg.loading)return;
         cfg.sub=matchesKey(sub,state.publicKey)?sub:null;
+        if(!sub||cfg.sub){
+          try{await syncAndroid(reg,state,stamp,owner);}
+          catch{if(same(stamp,owner)&&!cfg.loading)cfg.erro="Não consegui sincronizar os avisos deste Android.";return;}
+          if(!same(stamp,owner)||cfg.loading)return;
+          if(cfg.erro==="Não consegui sincronizar os avisos deste Android.")cfg.erro="";
+        }
         diagnostic.textContent='';
+        if(active()&&Number.isFinite(state.naolidas))badge(state.naolidas);
         if(active())void lastPush(reg,state,started,stamp,owner);
       }
       if(active()&&silencio&&silencio.checked!==!!state.pausada){silencio.checked=!!state.pausada;try{localStorage.setItem(keyMute(),silencio.checked?'1':'0');}catch{}}
