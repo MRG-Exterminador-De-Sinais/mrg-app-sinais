@@ -21,7 +21,7 @@
   async function lastPush(reg,state,started,stamp,owner){
     const version=()=>reg.active?.scriptURL?.split("?v=")[1]||"—";
     const display=msg=>{
-      if(same(stamp,owner)&&active())diagnostic.textContent="Comunidade v13 · serviço "+version()+" · "+msg;
+      if(same(stamp,owner)&&active())diagnostic.textContent="Comunidade v14 · serviço "+version()+" · "+msg;
     };
     display("Verificando último aviso…");
     try{
@@ -29,11 +29,29 @@
       const item=await (await cache.match("/comunidade.html?ultimo-aviso"))?.json();
       if(Number.isFinite(item?.at)&&Date.now()-item.at<86400000){
         display(new Date(item.at).toLocaleTimeString("pt-BR")+
-          (item.result==="shown"?" · navegador aceitou exibir.":" · falha ao exibir."));
+          (item.result==="shown"?" · navegador aceitou exibir.":item.result==="received"?" · recebido, exibição sem confirmação.":" · falha ao exibir."));
       }else{
         display("Sem registro local de aviso nas últimas 24 h.");
       }
     }catch{display("Não foi possível consultar o registro local.");}
+  }
+  const pilot=document.getElementById("piloto");
+  if(pilot){
+    const test=document.createElement("button"), result=document.createElement("p");
+    test.type="button";test.textContent="Testar aviso neste Android";
+    result.setAttribute("role","status");
+    pilot.append(test,result);
+    test.onclick=()=>{
+      if(!active()||cfg.state.pausada||!cfg.reg?.active||container.hidden||!ativo){
+        result.textContent="Teste indisponível com avisos pausados ou inativos.";return;
+      }
+      const channel=new MessageChannel();
+      test.disabled=true;result.textContent="Testando…";
+      const done=msg=>{clearTimeout(timer);channel.port1.close();test.disabled=false;result.textContent=msg;};
+      const timer=setTimeout(()=>done("O serviço local não respondeu."),8000);
+      channel.port1.onmessage=e=>done(({listed:"O navegador listou o aviso local.",absent:"O aviso foi aceito e não aparece na lista.",accepted:"O navegador aceitou o aviso local.",failed:"Falha ao exibir o aviso local."})[e.data]||"Resposta desconhecida.");
+      try{cfg.reg.active.postMessage("mrg-local-test",[channel.port2]);}catch{done("Falha ao chamar o serviço local.");}
+    };
   }
   let confirmed=null;
   async function syncAndroid(reg,state,stamp,owner){
@@ -91,7 +109,7 @@
   async function register(){
     if(cfg.reg?.active)return cfg.reg;
     // Use the returned Community registration, not the root MRG service worker.
-    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=9",{scope:"/comunidade.html"});
+    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=10",{scope:"/comunidade.html"});
     if(!reg.active)await new Promise((resolve,reject)=>{
       const worker=reg.installing||reg.waiting;
       if(!worker){reject(Error("Não foi possível inicializar o serviço. Feche e reabra a Comunidade."));return;}
