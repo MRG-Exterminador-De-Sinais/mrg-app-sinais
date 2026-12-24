@@ -6,7 +6,7 @@ self.addEventListener("push",event=>{
   try{total=Math.min(99,Math.max(1,Number(event.data?.json()?.unread)||1));}catch{}
   event.waitUntil((async()=>{
     await self.registration.showNotification("Comunidade MRG",{body:total===1?"Você recebeu uma nova mensagem.":"Você tem "+total+" mensagens não lidas.",
-      icon:"/comunidade-soldado-192.png",tag:"mrg-comunidade-mensagens",data:{route:"/comunidade.html"}});
+      icon:"/comunidade-soldado-192.png",tag:"mrg-comunidade-mensagens",renotify:true,vibrate:[100,60,100],data:{route:"/comunidade.html"}});
     if(typeof self.navigator.setAppBadge==="function"){
       try{await self.navigator.setAppBadge(total);}catch{}
     }

@@ -1,87 +1,136 @@
 "use strict";
 (()=>{
-  // Loaded after comunidade-piloto.js as a classic defer script.
-  if(typeof podeEnviar==="undefined"||!podeEnviar||!navigator.serviceWorker||!window.Notification||!window.PushManager)return;
-  const cfg = {stamp:0,reg:null,state:null,loading:false,refresh:false};
-  const uiEl = document.getElementById("ajustesChat");
-  const container = document.getElementById("com");
-  const silencio=document.getElementById("mute");
-  if(!uiEl || !container)return;
-  const wrap=document.createElement("div");wrap.hidden=true;
-  const button=document.createElement("button");button.type="button";
-  const note=document.createElement("small");note.style.display="block";note.setAttribute("role","status");
-  wrap.append(button,note);uiEl.append(wrap);
-  const status=t=>note.textContent=t;
-  const num=n=>new Intl.NumberFormat("pt-BR").format(n);
+  // Community only. Never requests OS permission without a user gesture.
+  if(typeof podeEnviar==="undefined"||!podeEnviar)return;
+  const container=document.getElementById("com"), list=document.getElementById("convLista"),
+        settings=document.getElementById("ajustesChat"), silencio=document.getElementById("mute");
+  if(!container||!list||!settings)return;
+  const supported=!!(navigator.serviceWorker&&window.Notification&&window.PushManager);
+  const cfg={stamp:0,state:null,reg:null,sub:null,loading:false,refresh:false,erro:"",owner:null};
+  const wrap=document.createElement("section");wrap.id="mrgPushAtivacao";wrap.hidden=true;
+  wrap.style.cssText="margin:6px 0 10px;padding:9px 10px;border:1px solid #497a64;border-radius:10px;background:#142b27";
+  const button=document.createElement("button");button.type="button";button.style.cssText="width:100%;text-align:center";
+  const note=document.createElement("small");note.style.cssText="display:block;margin-top:5px";note.setAttribute("role","status");
+  wrap.append(button,note);list.insertBefore(wrap,list.children[1]||null);
+  const controls=document.createElement("p"), settingsBtn=document.createElement("button"), settingsNote=document.createElement("small");
+  settingsBtn.type="button";settingsNote.style.display="block";settingsNote.setAttribute("role","status");
+  controls.append(settingsBtn,settingsNote);settings.append(controls);
+  const status=t=>{note.textContent=t;settingsNote.textContent=t;};
+  const same=(stamp,owner)=>stamp===cfg.stamp&&owner===cfg.owner&&!container.hidden&&ativo;
+  const permission=()=>supported?Notification.permission:"unsupported";
+  const active=()=>!!(cfg.state?.ativo&&cfg.sub&&permission()==="granted");
   async function rpc(a,p={}){
     const {data,error}=await chat.rpc("mrg_comunidade_push",{p_acao:a,p});
-    if(error)throw Error("Não foi possível verificar as notificações.");return data;
+    if(error)throw Error(a==="estado"?"Não consegui verificar os avisos do chat.":"Não consegui salvar a configuração. Tente novamente.");
+    return data;
   }
   async function badge(n){
-    try{if(n&&typeof navigator.setAppBadge==="function")await navigator.setAppBadge(Math.min(99,n));
-    else if(!n&&typeof navigator.clearAppBadge==="function")await navigator.clearAppBadge();}catch{}
+    try{if(n&&typeof navigator.setAppBadge==="function")await navigator.setAppBadge(Math.min(99,n));else if(!n&&typeof navigator.clearAppBadge==="function")await navigator.clearAppBadge();}catch{}
   }
   function render(){
-    wrap.hidden=!cfg.state?.disponivel;
-    if(wrap.hidden)return;
-    const ligado=cfg.state.ativo&&Notification.permission==="granted";
-    button.textContent=ligado?"Desativar notificações":"Ativar notificações";
-    button.disabled=cfg.loading||!cfg.reg;
-    status(ligado?(cfg.state.naolidas?num(cfg.state.naolidas)+" não lida(s). ":"")+(cfg.state.pausada?"Avisos pausados no modo operação.":"Alertas não exibem o texto das mensagens."):
-      Notification.permission==="denied"?"Notificações bloqueadas nos ajustes do celular.":"Avisar de novas mensagens com o chat fechado. Ativar também desliga o modo operação.");
+    if(container.hidden||!ativo)return;
+    const ligado=active(), perm=permission();
+    wrap.hidden=ligado&&!cfg.erro;controls.hidden=false;
+    const label=ligado?"Desativar notificações":perm==="denied"?"Ver instruções de notificação":cfg.state===null?"Tentar ativar notificações":"🔔 Ativar notificações";
+    for(const b of [button,settingsBtn]){b.textContent=cfg.loading?"Conectando…":label;b.disabled=cfg.loading||(!supported&&perm!=="denied");}
+    if(!supported)status("O navegador não oferece avisos em segundo plano. Abra o ícone instalado da Comunidade em um Chrome ou Safari atualizado.");
+    else if(perm==="denied")status("Permissão bloqueada. Nos ajustes do celular, abra Notificações da Comunidade MRG (ou do Chrome) e permita avisos; depois reabra o chat.");
+    else if(cfg.erro)status(cfg.erro);
+    else if(cfg.state&&!cfg.state.disponivel)status("Os avisos ainda não estão disponíveis para esta conta.");
+    else if(ligado)status(cfg.state.pausada?"Avisos pausados no modo operação.":"Avisos ativos neste celular, inclusive com o chat fechado. O som depende dos ajustes do aparelho.");
+    else if(cfg.state?.ativo)status("A inscrição deste celular precisa ser refeita. Toque em Ativar.");
+    else status("Receba avisos de novas mensagens com o chat fechado. Toque em Ativar e depois Permitir.");
     badge(ligado?(window.mrgAlertasTotal?.()??cfg.state.naolidas):0);
+  }
+  function bytes(base){const raw=atob(base.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-base.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+  function matchesKey(sub, pub){
+    if(!sub||!pub)return false;
+    const actual=sub.options?.applicationServerKey;
+    if(!actual)return true; // some WebKit versions do not expose the key
+    const a=new Uint8Array(actual), b=bytes(pub);
+    return a.length===b.length&&a.every((v,i)=>v===b[i]);
+  }
+  async function register(){
+    if(cfg.reg?.active)return cfg.reg;
+    // Use the returned Community registration, not the root MRG service worker.
+    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=3",{scope:"/comunidade.html"});
+    if(!reg.active)await new Promise((resolve,reject)=>{
+      const worker=reg.installing||reg.waiting;
+      if(!worker){reject(Error("Não foi possível inicializar o serviço. Feche e reabra a Comunidade."));return;}
+      let timer;const done=(err)=>{clearTimeout(timer);worker.removeEventListener("statechange",changed);err?reject(err):resolve();};
+      const changed=()=>{if(worker.state==="activated"||reg.active)done();else if(worker.state==="redundant")done(Error("Não foi possível inicializar os avisos."));};
+      timer=setTimeout(()=>done(Error("O serviço de avisos não iniciou. Feche e reabra a Comunidade.")),8000);
+      worker.addEventListener("statechange",changed);changed();
+    });
+    cfg.reg=reg;return reg;
   }
   async function carregar(){
     if(container.hidden||!ativo||document.visibilityState!=="visible"||cfg.loading||cfg.refresh)return;
-    cfg.refresh=true;
-    const stamp=cfg.stamp;
+    if(cfg.owner!==who){cfg.stamp++;cfg.owner=who;cfg.state=null;cfg.sub=null;cfg.erro="";}
+    const stamp=cfg.stamp,owner=cfg.owner;
+    cfg.refresh=true;render();
     try{
-      const state=await rpc("estado");if(stamp!==cfg.stamp||container.hidden)return;
+      if(!supported)return;
+      const state=await rpc("estado");if(!same(stamp,owner)||cfg.loading)return;
       cfg.state=state;
-      if(state.ativo&&silencio&&silencio.checked!==!!state.pausada){silencio.checked=!!state.pausada;try{localStorage.setItem(keyMute(),silencio.checked?'1':'0');}catch{}}
-      if(state.disponivel&&!cfg.reg){
-        await navigator.serviceWorker.register("/mrg-comunidade-sw.js",{scope:"/comunidade.html"});
-        const reg=await navigator.serviceWorker.ready;
-        if(stamp!==cfg.stamp)return;cfg.reg=reg;
+      if(state.disponivel){
+        const reg=await register();if(!same(stamp,owner)||cfg.loading)return;
+        const sub=await reg.pushManager.getSubscription();if(!same(stamp,owner)||cfg.loading)return;
+        cfg.sub=matchesKey(sub,state.publicKey)?sub:null;
       }
-      render();
-    }catch{if(stamp===cfg.stamp&&!cfg.state)wrap.hidden=true;}
-    finally{cfg.refresh=false;if(stamp!==cfg.stamp&&!container.hidden)queueMicrotask(carregar);}
+      if(active()&&silencio&&silencio.checked!==!!state.pausada){silencio.checked=!!state.pausada;try{localStorage.setItem(keyMute(),silencio.checked?'1':'0');}catch{}}
+    }catch(e){if(same(stamp,owner))cfg.erro=e?.message||"Falha ao preparar os avisos. Toque para tentar novamente.";}
+    finally{cfg.refresh=false;if(same(stamp,owner))render();else if(!container.hidden)queueMicrotask(carregar);}
   }
-  function bytes(base){const raw=atob(base.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-base.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
-  button.onclick=async()=>{
-    if(cfg.loading||!cfg.reg||!cfg.state?.disponivel)return;
-    const stamp=cfg.stamp, reg=cfg.reg;
-    cfg.loading=true;button.disabled=true;
+  async function clicar(){
+    if(cfg.loading||!supported||!ativo||container.hidden)return;
+    if(permission()==="denied"){render();return;}
+    if(cfg.owner!==who){cfg.stamp++;cfg.owner=who;cfg.state=null;cfg.sub=null;}
+    const stamp=cfg.stamp,owner=cfg.owner,disable=active();
+    cfg.loading=true;cfg.erro="";render();
     try{
-      if(cfg.state.ativo && Notification.permission==="granted"){
-        await rpc("desativar");const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();
-      }else{
-        // Must be called directly from the user's tap on iPhone.
-        const perm=await Notification.requestPermission();
-        if(stamp!==cfg.stamp||container.hidden)return;
-        if(perm!=="granted"){status("Permissão não concedida neste celular.");return;}
-        const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(cfg.state.publicKey)});
-        if(stamp!==cfg.stamp||container.hidden){await sub.unsubscribe();return;}
-        const v=sub.toJSON();
-        try{await rpc("ativar",{endpoint:v.endpoint,chave:v.keys?.p256dh,codigo:v.keys?.auth});}
-        catch(e){await sub.unsubscribe();throw e;}
-        if(silencio){silencio.checked=false;try{localStorage.setItem(keyMute(),'0');}catch{}}
+      // Preserve the notification prompt's user activation (particularly on iOS).
+      const perm=disable?"granted":permission()==="granted"?"granted":await Notification.requestPermission();
+      if(!same(stamp,owner))return;
+      if(perm!=="granted"){cfg.erro="Permissão não concedida. Você pode tentar novamente quando quiser.";return;}
+      const state=await rpc("estado");if(!same(stamp,owner))return;cfg.state=state;
+      if(!state.disponivel){cfg.erro="Os avisos ainda não estão disponíveis para esta conta.";return;}
+      const reg=await register();if(!same(stamp,owner))return;
+      if(disable){
+        await rpc("desativar");if(!same(stamp,owner))return;
+        const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();
+        cfg.sub=null;cfg.state={...state,ativo:false,pausada:false};return;
       }
-    }catch(e){if(stamp===cfg.stamp)status(e?.message||"Não foi possível configurar as notificações.");}
-    finally{cfg.loading=false;if(stamp===cfg.stamp&&!container.hidden){button.disabled=false;carregar();}}
-  };
+      let sub=await reg.pushManager.getSubscription();if(!same(stamp,owner))return;
+      if(sub&&!matchesKey(sub,state.publicKey)){await sub.unsubscribe();sub=null;}
+      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(state.publicKey)});
+      if(!same(stamp,owner))return;
+      const v=sub.toJSON();
+      if(!v.endpoint||!v.keys?.p256dh||!v.keys?.auth)throw Error("O navegador não forneceu a inscrição completa. Tente novamente.");
+      await rpc("ativar",{endpoint:v.endpoint,chave:v.keys.p256dh,codigo:v.keys.auth});
+      if(!same(stamp,owner))return;
+      cfg.state={...state,ativo:true,pausada:false};cfg.sub=sub;
+      if(silencio){silencio.checked=false;try{localStorage.setItem(keyMute(),'0');}catch{}}
+    }catch(e){
+      // Keep the browser subscription for a deliberate retry if the registration RPC failed.
+      if(same(stamp,owner))cfg.erro=e?.message||"Não consegui ativar os avisos. Tente novamente.";
+    }finally{
+      cfg.loading=false;if(same(stamp,owner)){render();carregar();}else if(!container.hidden)carregar();
+    }
+  }
+  button.onclick=settingsBtn.onclick=clicar;
   new MutationObserver(()=>{
-    if(container.hidden){cfg.stamp++;cfg.state=null;wrap.hidden=true;badge(0);}
+    if(container.hidden){cfg.stamp++;cfg.owner=null;cfg.state=null;cfg.sub=null;cfg.erro="";wrap.hidden=true;controls.hidden=true;badge(0);}
     else carregar();
   }).observe(container,{attributes:true,attributeFilter:["hidden"]});
   document.addEventListener("visibilitychange",carregar);
+  window.addEventListener("focus",carregar);
   silencio?.addEventListener("change",async()=>{
     if(!cfg.state?.ativo)return;
-    try{await rpc("modo",{pausar:silencio.checked});carregar();}
-    catch{status("Não consegui atualizar os avisos do modo operação. Tente novamente.");}
+    const stamp=cfg.stamp,owner=cfg.owner;
+    try{await rpc("modo",{pausar:silencio.checked});if(same(stamp,owner)){cfg.erro="";carregar();}}
+    catch{if(same(stamp,owner)){cfg.erro="Não consegui atualizar o modo operação. Tente novamente.";render();}}
   });
-  // Caller invokes this after marking a message read.
   let pendingRefresh;
   window.mrgPushAtualizar=()=>{clearTimeout(pendingRefresh);pendingRefresh=setTimeout(()=>{if(cfg.state?.ativo)carregar();},550);};
   carregar();
