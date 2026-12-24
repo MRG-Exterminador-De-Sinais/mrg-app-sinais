@@ -57,7 +57,7 @@
   async function register(){
     if(cfg.reg?.active)return cfg.reg;
     // Use the returned Community registration, not the root MRG service worker.
-    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=4",{scope:"/comunidade.html"});
+    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=5",{scope:"/comunidade.html"});
     if(!reg.active)await new Promise((resolve,reject)=>{
       const worker=reg.installing||reg.waiting;
       if(!worker){reject(Error("Não foi possível inicializar o serviço. Feche e reabra a Comunidade."));return;}
