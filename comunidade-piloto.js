@@ -6,7 +6,7 @@ try{if(window.parent!==window&&new URLSearchParams(location.search).get('origem'
 const chat=inline||supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'mrg-comunidade-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const bucket='mrg-comunidade-piloto';
 const entradaSuporte=new URLSearchParams(location.search).get('canal')==='adm';
-let adm=false,grupo=false,ativo=false,canal=entradaSuporte?'adm':'lista',pessoa='',version=0,busy=false,enviando=false,last=null,sig='',toastTimer,who='',scope=0;
+let modLivre=false,adm=false,grupo=false,ativo=false,canal=entradaSuporte?'adm':'lista',pessoa='',version=0,busy=false,enviando=false,last=null,sig='',toastTimer,who='',scope=0;
 const urls=new Set(), cards=new Map(), filaRec=new Map();
 let mrgJumpPrev=null;
 let vozAtiva=null,sequenciaVoz=0;
@@ -183,12 +183,12 @@ function nav(){
  if(!fio)$('menuFio').open=false;
  show('fotoGrupoBarra',g&&grupo);show('grupoNoMenu',g&&grupo);
  $('fotoGrupoLista').disabled=!grupo;
- $('geral').disabled=!grupo;$('infoGrupo').textContent=grupo?'Conversa coletiva dos associados':'Piloto: o grupo ainda não está liberado para esta conta';
+ $('geral').disabled=!grupo;$('infoGrupo').textContent=grupo?'Todos os associados ativos · Histórico completo':'Piloto: o grupo ainda não está liberado para esta conta';
  $('privNome').textContent=adm?'Caixa de suporte':'Suporte ADM';
  show('inbox',adm&&pv&&!pessoa);show('env',fio&&podeEnviar);show('envBloqueado',fio&&!podeEnviar);show('prazoWrap',g);show('zerarGrupo',g&&adm&&grupo);show('limparAdm',adm&&pv&&!!pessoa);
  const sel=$('pessoa');const nm=sel.options[sel.selectedIndex]?.label;
- $('titulo').textContent=g?'Grupo geral':adm&&pessoa?(nm||'Conversa privada'):'Falar com o ADM';
- const volta=adm&&pv&&pessoa?(retornoSuporte==='geral'?'‹ Grupo geral':'‹ Caixa de suporte'):'‹ Conversas';
+ $('titulo').textContent=g?'Grupo Livre':adm&&pessoa?(nm||'Conversa privada'):'Falar com o ADM';
+ const volta=adm&&pv&&pessoa?(retornoSuporte==='geral'?'‹ Grupo Livre':'‹ Caixa de suporte'):'‹ Conversas';
  $('voltarConversas').textContent=document.body.classList.contains('mrg-fio')?'‹':volta;
  $('voltarConversas').setAttribute('aria-label',volta.replace(/^‹\s*/,''));
  window.mrgSalasNav?.();window.mrgAlertasPintar?.();
@@ -392,7 +392,7 @@ function criarMensagem(x){
    if(e.autoFoto)e.carregarFoto=carregar;
  }
  card.append(header);
- if(!x.apagada&&((canal==='privado-grupo'&&window.mrgSalasEditavel?.()&&(x.minha&&podeEnviar||window.mrgSalasGerente?.()))||(canal!=='privado-grupo'&&(x.minha&&podeEnviar||adm&&canal==='geral'))))ativarMenuMensagem(card,()=>cards.get(x.id)?.row||x,false);
+ if(!x.apagada&&((canal==='privado-grupo'&&window.mrgSalasEditavel?.()&&(x.minha&&podeEnviar||window.mrgSalasGerente?.()))||(canal!=='privado-grupo'&&(x.minha&&podeEnviar||(adm||modLivre)&&canal==='geral'))))ativarMenuMensagem(card,()=>cards.get(x.id)?.row||x,false);
  return e;
 }
 async function inbox(ver){
@@ -461,7 +461,7 @@ async function tick(force=false){
  if(busy)return;
  busy=true;const ver=version;const you=scope;
  try{
- if(canal==='lista'){const x=await rpc('status');if(ver===version){grupo=!!x.grupo;setPrazo(x.dias);nav();sincronizarFotoGrupo(x.grupo_foto_id)}return;}
+ if(canal==='lista'){const x=await rpc('status');if(ver===version){grupo=!!x.grupo;modLivre=!!x.mod_livre;setPrazo(x.dias);nav();sincronizarFotoGrupo(x.grupo_foto_id)}return;}
  if(adm&&canal==='adm'){await inbox(ver);if(ver!==version)return;if(!pessoa){$('stream').textContent='Selecione um associado ou abra uma conversa pelo e-mail.';return;}}
  const geral=canal==='geral';
  const resposta=await rpc('ler',{...scopeData(),assinatura:sig,com_marca:geral,com_fotos:geral,com_grupo_foto:geral});
@@ -492,7 +492,7 @@ async function enter(nova=false){
  try{
   const {data,error}=await chat.auth.getSession();if(error)throw error;
   if(!data.session){reset();show('cadastroPorta',!inline);show('login',!inline);if(inline)say('Entre no MRG pela P1 para acessar a Comunidade.');return;}
-  await ativarNesteCelular(nova);who=data.session.user.id;const r=await rpc('status');adm=!!r.adm;grupo=!!r.grupo;ativo=true;$('apelidoChat').value=r.apelido||'';canal=entradaSuporte?'adm':'lista';setPrazo(r.dias);
+  await ativarNesteCelular(nova);who=data.session.user.id;const r=await rpc('status');adm=!!r.adm;grupo=!!r.grupo;modLivre=!!r.mod_livre;ativo=true;$('apelidoChat').value=r.apelido||'';canal=entradaSuporte?'adm':'lista';setPrazo(r.dias);
   try{$('mute').checked=localStorage.getItem(keyMute())!=='0'}catch{}
   show('com',true);show('login',false);show('cadastroPorta',false);show('piloto',adm);show('equipe',!!r.dono);say('');nav();sincronizarFotoGrupo(r.grupo_foto_id);await tick(true);
  }catch(e){reset();show('login',!inline&&!deny(e));show('trocar',!inline&&deny(e));say(error(e));}
@@ -722,7 +722,7 @@ $('confirmarZerarGrupo').onclick=async()=>{
    const r=await rpc('zerar_grupo',{canal:'geral',confirmacao});
    if(you!==scope)return;
    marcaGrupo=r.marca;
-   if(canal==='geral'){fecharZerarGrupo();fecharContatoGrupo();fecharMenuMsg();erase();tick(true);say('Grupo geral zerado para todos.');window.mrgPushAtualizar?.();}
+   if(canal==='geral'){fecharZerarGrupo();fecharContatoGrupo();fecharMenuMsg();erase();tick(true);say('Grupo Livre zerado para todos.');window.mrgPushAtualizar?.();}
  }catch(e){if(you===scope&&$('dialogZerarGrupo').open)$('erroZerarGrupo').textContent=error(e);}
  finally{zerandoGrupo=false;$('confirmacaoGrupo').oninput();}
 };
@@ -739,7 +739,7 @@ async function sairDaComunidade(){
  }catch(e){say(error(e));}
 }
 $('sair').onclick=$('trocar').onclick=sairDaComunidade;
-$('gerenciar').onsubmit=async e=>{e.preventDefault();try{await rpc('piloto',{email:$('gerEmail').value,ativo:$('gerAtivo').value==='1'});say('Acesso à Comunidade atualizado. Nenhum acesso do app de operação foi alterado.');$('gerEmail').value=''}catch(e){say(error(e))}};
+$('gerenciar').onsubmit=async e=>{e.preventDefault();try{await rpc('piloto',{email:$('gerEmail').value,ativo:$('gerAtivo').value==='1'});say('Acesso ao piloto atualizado. Nenhum acesso do app de operação foi alterado.');$('gerEmail').value=''}catch(e){say(error(e))}};
 $('equipeForm').onsubmit=async e=>{e.preventDefault();const ativo=$('equipeAtivo').value==='1';if(!confirm(ativo?'Esta conta terá acesso às conversas privadas de todos os associados com a equipe. Confirmar?':'Retirar desta conta o acesso à caixa de suporte?'))return;try{await rpc('equipe_adm',{email:$('equipeEmail').value,ativo,confirmado:true});$('equipeEmail').value='';say('Equipe da Comunidade atualizada.')}catch(e){say(error(e))}};
 $('iniciar').onsubmit=async e=>{e.preventDefault();try{const x=await rpc('localizar',{email:$('dest').value});pessoa=x.pessoa;const sel=$('pessoa');if(![...sel.options].some(o=>o.value===pessoa))sel.append(new Option(x.nome,pessoa));sel.value=pessoa;erase();nav();tick(true);}catch(e){say(error(e))}};
 $('env').onsubmit=async e=>{

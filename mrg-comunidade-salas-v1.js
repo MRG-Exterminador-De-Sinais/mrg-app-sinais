@@ -119,7 +119,66 @@
   if(error){voltarParaLoginMobile(error);throw error;}
   return data;
  };
+ const painel=$('equipe'),equipeForm=$('equipeGruposForm'),equipeLista=$('equipeGruposLista'),equipeEstado=$('equipeGruposEstado');
+ let pedido=0;
+ function limparEquipe(){
+  pedido++;equipeLista.replaceChildren();equipeForm.reset();equipeEstado.textContent='';
+  equipeForm.querySelector('button').disabled=false;
+ }
+ async function gerir(acao,p={}){
+  if(!ativo||painel.hidden||!painel.open)return;
+  const gen=++pedido,ss=scope;
+  const valido=()=>gen===pedido&&ss===scope&&ativo&&!painel.hidden&&painel.open;
+  const botoes=[equipeForm.querySelector('button'),...equipeLista.querySelectorAll('button')];
+  botoes.forEach(b=>b.disabled=true);equipeEstado.textContent='Aguarde…';
+  try{
+   const rows=await ops(acao,p);
+   if(!valido())return;
+   equipeLista.replaceChildren();equipeForm.reset();
+   for(const r of rows){
+    const row=markup('p');row.style.overflowWrap='anywhere';
+    row.append(markup('strong',r.nome+(r.titular?' · Titular':'')+(r.ativo?'':' · Inativo')),markup('br'),markup('small',r.email));
+    if(!r.titular){
+     const b=markup('button','Retirar função');b.type='button';
+     b.onclick=()=>{if(valido()&&confirm('Retirar a administração dos grupos de '+r.email+'? O acesso pelo plano continua válido.'))gerir('retirar_grupos',{perfil:r.perfil});};
+     row.append(markup('br'),b);
+    }
+    equipeLista.append(row);
+   }
+   equipeEstado.textContent=rows.length+' na equipe dos grupos';
+  }catch(e){if(valido()){equipeLista.replaceChildren();equipeEstado.textContent=e?.message||'Não foi possível atualizar a equipe.';}}
+  finally{if(valido())botoes.forEach(b=>b.disabled=false);}
+ }
+ painel.addEventListener('toggle',()=>{limparEquipe();if(painel.open)gerir('equipe_grupos');});
+ equipeForm.onsubmit=e=>{
+  e.preventDefault();const email=$('equipeGruposEmail').value.trim();
+  if(equipeForm.reportValidity()&&confirm('Dar a '+email+' acesso ao histórico e à moderação do Livre, PRO e ELITE?'))return gerir('nomear_grupos',{email});
+ };
+ const busca=$('mrgBuscaSalas'),descricao=$('mrgSalaDescricao'),editarGrupo=$('mrgGrupoEditar');
+ const normaliza=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
+ function filtrar(){
+  const termo=normaliza(busca.value);
+  for(const b of lista.children)b.hidden=!normaliza(b.querySelector('.conv-resumo').textContent).includes(termo);
+ }
+ busca.oninput=filtrar;
+ function detalhes(g){
+  titulo.textContent=g.nome;
+  descricao.textContent=g.descricao||'';descricao.hidden=!g.descricao;
+  $('mrgGrupoTitulo').value=g.nome;$('mrgGrupoDescricao').value=g.descricao||'';
+ }
+ editarGrupo.onsubmit=async e=>{
+  e.preventDefault();
+  const g=atual,b=editarGrupo.querySelector('button');
+  if(!chefe||g?.tipo!=='convite'||b.disabled)return;
+  b.disabled=true;
+  try{
+   const r=await ops('detalhes',{sala:g.id,nome:$('mrgGrupoTitulo').value.trim(),descricao:$('mrgGrupoDescricao').value.trim()});
+   if(g!==atual)return;
+   Object.assign(g,{nome:r.nome,descricao:r.descricao});detalhes(g);mostraLista();tocado=0;diz('Dados do grupo salvos.');
+  }catch(err){if(g===atual)diz(error(err));}finally{b.disabled=false;}
+ };
  function apagarTela(){
+  descricao.hidden=true;descricao.textContent='';editarGrupo.reset();
   rosterClear("mrgSalaR",true);atGen++;atLast=0;$('mrgAtendimentoCaixa')?.replaceChildren();atMode(null);
   atual=null; pagina=[]; antigas=[]; exibido=''; editando=null; resposta++;
   fluxo.replaceChildren(); campo.value=''; titulo.textContent=''; diz('');
@@ -127,7 +186,7 @@
  }
  function atualizaNav(){
   if(contexto!==scope||!ativo){
-   contexto=scope; salas=[]; chefe=false; tocado=0;
+   limparEquipe();painel.open=false;busca.value='';busca.hidden=true;contexto=scope; salas=[]; chefe=false; tocado=0;
    apagarTela(); lista.replaceChildren(); $('mrgCriarSala').hidden=true;
   }
   host.hidden=canal!=='lista'||!ativo;
@@ -138,10 +197,11 @@
   lista.replaceChildren();
   for(const g of salas){
    const b=markup('button');b.type='button'; b.className='conv-linha linhaConversa';
-   const av=markup('span',g.tipo==='elite'?'★':'GP');av.className='conv-avatar';av.setAttribute('aria-hidden','true');
-   const rs=markup('span');rs.className='conv-resumo';rs.append(markup('strong',g.nome),markup('small',g.tipo==='elite'?'Acesso conforme o plano ou mentoria':'Grupo privado por convite'));
+   const av=markup('span',g.tipo==='elite'?'★':g.tipo==='pro'?'P':g.tipo==='livre'?'L':'GP');av.className='conv-avatar';av.setAttribute('aria-hidden','true');
+   const rs=markup('span');rs.className='conv-resumo';rs.append(markup('strong',g.nome),markup('small',g.descricao||(g.tipo==='livre'?'Todos os associados ativos':g.tipo==='pro'?'Acesso PRO vigente':g.tipo==='elite'?'Acesso conforme o plano ou mentoria':'Grupo privado por convite')));
    b.dataset.alerta='sala:'+g.id;b.append(av,rs,markup('span','›'));b.onclick=()=>abre(g);lista.append(b);
   }
+  busca.hidden=salas.length<2;if(busca.hidden)busca.value='';filtrar();
   $('mrgCriarSala').hidden=!chefe;window.mrgAlertasPintar?.();
  }
  async function descobre(forcar=false){
@@ -152,7 +212,7 @@
   }catch(e){if(etapa===scope){salas=[];chefe=false;mostraLista();}}
  }
  function abre(g){
-  apagarTela();atual=g;titulo.textContent=g.nome;atuaForm();
+  apagarTela();atual=g;detalhes(g);atuaForm();
   switchTo('privado-grupo',false);gestao.hidden=!(chefe&&g.tipo==='convite');diz('Carregando…');le(false);
  }
  function atuaForm(){
@@ -262,9 +322,9 @@
  window.mrgSalasContext=()=>atual&&!(atual.tipo==='atendimento'&&atual.caixa)?atual.tipo==='atendimento'?{sala_tipo:'atendimento',associado:atual.id}:{sala_tipo:'sala',sala:atual.id}:{};
  window.mrgSalasUsaFio=()=>compartilhado&&!!atual&&!(atual.tipo==='atendimento'&&atual.caixa);
  window.mrgSalasEditavel=()=>compartilhado&&!!atual&&atual.tipo!=='atendimento';
- window.mrgSalasGerente=()=>chefe;
+ window.mrgSalasGerente=()=>chefe||!!atual?.moderador;
  window.mrgSalasNav=atualizaNav;
- window.mrgSalasReset=()=>{rosterClear('mrgGeralR',true);salas=[];chefe=false;tocado=0;apagarTela();lista.replaceChildren();sala.hidden=true;};
+ window.mrgSalasReset=()=>{limparEquipe();painel.open=false;busca.value='';busca.hidden=true;rosterClear('mrgGeralR',true);salas=[];chefe=false;tocado=0;apagarTela();lista.replaceChildren();sala.hidden=true;};
  window.mrgSalasTick=(forcar)=>{
   if(canal==='privado-grupo')return !ocupada&&document.visibilityState==='visible'?le(false):undefined;
   if(canal==='lista')return descobre(false);

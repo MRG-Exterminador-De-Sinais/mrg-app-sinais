@@ -72,7 +72,7 @@
   async function register(){
     if(cfg.reg?.active)return cfg.reg;
     // Use the returned Community registration, not the root MRG service worker.
-    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=13",{scope:"/comunidade.html"});
+    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=12",{scope:"/comunidade.html"});
     if(!reg.active)await new Promise((resolve,reject)=>{
       const worker=reg.installing||reg.waiting;
       if(!worker){reject(Error("Não foi possível inicializar o serviço. Feche e reabra a Comunidade."));return;}
@@ -94,7 +94,6 @@
     cfg.refresh=true;render();
     try{
       if(!supported)return;
-      const before=Date.now();
       const state=await rpc("estado");if(!same(stamp,owner)||cfg.loading)return;
       cfg.state=state;
       if(state.disponivel){
@@ -108,9 +107,6 @@
           if(cfg.erro==="Não consegui sincronizar os avisos deste Android.")cfg.erro="";
         }
         if(active()&&Number.isFinite(state.naolidas))badge(state.naolidas);
-        if(active()&&state.naolidas===0&&document.visibilityState==="visible"){
-          try{reg.active?.postMessage({type:"mrg-chat-read",before});}catch{}
-        }
       }
       if(active()&&silencio&&silencio.checked!==!!state.pausada){silencio.checked=!!state.pausada;try{localStorage.setItem(keyMute(),silencio.checked?'1':'0');}catch{}}
     }catch(e){if(same(stamp,owner))cfg.erro=e?.message||"Falha ao preparar os avisos. Toque para tentar novamente.";}
