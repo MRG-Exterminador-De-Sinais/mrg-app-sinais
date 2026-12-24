@@ -34,9 +34,9 @@
     if(container.hidden||!ativo)return;
     const ligado=active(), perm=permission();
     // Não mostrar pedido de ativação enquanto a inscrição anterior está sendo conferida.
-    wrap.hidden=(ligado&&!cfg.erro)||(cfg.refresh&&!cfg.state&&!cfg.erro)||(escolha()==="off"&&!cfg.erro);controls.hidden=false;
-    const label=ligado?"Desativar notificações":perm==="denied"?"Ver instruções de notificação":cfg.state===null?"Tentar ativar notificações":"🔔 Ativar notificações";
-    for(const b of [button,settingsBtn]){b.textContent=cfg.loading?"Conectando…":label;b.disabled=cfg.loading||cfg.refresh||(!supported&&perm!=="denied");}
+    wrap.hidden=(ligado&&!cfg.erro)||(cfg.refresh&&!cfg.state&&!cfg.erro);controls.hidden=false;
+    const label=ligado?"✓ Notificações ativadas":perm==="denied"?"Ver instruções de notificação":cfg.state===null?"Tentar ativar notificações":"🔔 Ativar notificações";
+    for(const b of [button,settingsBtn]){b.textContent=cfg.loading?"Conectando…":label;b.disabled=ligado||cfg.loading||cfg.refresh||(!supported&&perm!=="denied");}
     if(!supported)status("O navegador não oferece avisos em segundo plano. Abra o ícone instalado da Comunidade em um Chrome ou Safari atualizado.");
     else if(perm==="denied")status("Permissão bloqueada. Nos ajustes do celular, abra Notificações da Comunidade MRG (ou do Chrome) e permita avisos; depois reabra o chat.");
     else if(cfg.erro)status(cfg.erro);
@@ -106,25 +106,20 @@
     finally{cfg.refresh=false;if(same(stamp,owner))render();else if(!container.hidden)queueMicrotask(carregar);}
   }
   async function clicar(){
-    if(cfg.loading||!supported||!ativo||container.hidden)return;
+    if(cfg.loading||cfg.refresh||active()||!supported||!ativo||container.hidden)return;
     if(permission()==="denied"){render();return;}
     if(cfg.owner!==who){cfg.stamp++;cfg.owner=who;cfg.state=null;cfg.sub=null;cfg.repairAt=0;}
-    const stamp=cfg.stamp,owner=cfg.owner,disable=active();
+    const stamp=cfg.stamp,owner=cfg.owner;
     cfg.loading=true;cfg.erro="";render();
     try{
       // Preserve the notification prompt's user activation (particularly on iOS).
-      const perm=disable?"granted":permission()==="granted"?"granted":await Notification.requestPermission();
+      const perm=permission()==="granted"?"granted":await Notification.requestPermission();
       if(!same(stamp,owner))return;
       if(perm!=="granted"){lembrar("off");cfg.erro="Permissão não concedida. Você pode tentar novamente nos ajustes.";return;}
-      if(!disable)lembrar("on");
+      lembrar("on");
       const state=await rpc("estado");if(!same(stamp,owner))return;cfg.state=state;
       if(!state.disponivel){cfg.erro="Os avisos ainda não estão disponíveis para esta conta.";return;}
       const reg=await register();if(!same(stamp,owner))return;
-      if(disable){
-        await rpc("desativar");if(!same(stamp,owner))return;
-        const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();
-        lembrar("off");cfg.sub=null;cfg.state={...state,ativo:false,pausada:false};return;
-      }
       let sub=await reg.pushManager.getSubscription();if(!same(stamp,owner))return;
       if(sub&&!matchesKey(sub,state.publicKey)){await sub.unsubscribe();sub=null;}
       if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(state.publicKey)});
