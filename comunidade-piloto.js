@@ -782,6 +782,7 @@ const veioDaP1=(()=>{
 })();
 const podeEnviar=mobile&&standalone&&!inline;
 const orientarIOS=ios&&!standalone&&!inline;
+const ofertaAtalhoIOS=ios&&standalone&&!inline&&veioDaP1;
 let eventoInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();eventoInstalar=e;});
 window.addEventListener('appinstalled',()=>{$('passos').textContent='Agora feche esta aba e abra o ícone Comunidade MRG na tela inicial.';show('instalar',true);});
@@ -795,6 +796,16 @@ $('iphone').onclick=()=>{$('passos').textContent='No iPhone, abra esta página n
 const telaEstreita=matchMedia('(max-width: 700px)').matches||innerWidth<=700;
 show('desktop',true);
 show('atalhoIOS',orientarIOS);
+show('instalarIOSP1',ofertaAtalhoIOS);
+show('abrirComunidadeSafari',ios&&!inline&&veioDaP1);
+$('instalarIOSP1').onclick=()=>{
+ const abrir=$('atalhoIOS').hidden;show('atalhoIOS',abrir);
+ $('instalarIOSP1').setAttribute('aria-expanded',String(abrir));
+};
+$('copiarComunidadeIOS').onclick=async()=>{
+ try{await navigator.clipboard.writeText(location.origin+'/comunidade.html');say('Link copiado. Cole na barra de endereço do Safari.');}
+ catch{$('linkComunidadeIOS').focus();say('Toque e segure o link para copiar.');}
+};
 show('instalarMobile',!podeEnviar&&!orientarIOS);
 $('instalarMobile').onclick=()=>{show('instalar',$('instalar').hidden);};
 show('instalar',!podeEnviar&&!orientarIOS);
