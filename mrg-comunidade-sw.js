@@ -7,7 +7,8 @@ async function notifyAndroid(total){
   const tag=prefix+"-"+(self.crypto?.randomUUID?.()||Date.now()+"-"+Math.random());
   await self.registration.showNotification("Comunidade MRG",{
     body:total===1?"Você recebeu uma nova mensagem.":"Você tem "+total+" mensagens não lidas.",
-    icon:"/comunidade-soldado-192.png",tag,silent:false,renotify:true,vibrate:[100,60,100],
+    icon:"/comunidade-soldado-192.png",badge:"/comunidade-soldado-192.png",
+    tag,renotify:true,requireInteraction:false,
     data:{route:"/comunidade.html"}
   });
   try{
