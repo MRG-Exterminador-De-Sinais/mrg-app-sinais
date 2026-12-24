@@ -19,15 +19,21 @@
   const diagnostic=document.createElement("small");
   diagnostic.style.display="block";controls.append(diagnostic);
   async function lastPush(reg,state,started,stamp,owner){
+    const version=()=>reg.active?.scriptURL?.split("?v=")[1]||"—";
+    const display=msg=>{
+      if(same(stamp,owner)&&active())diagnostic.textContent="Comunidade v13 · serviço "+version()+" · "+msg;
+    };
+    display("Verificando último aviso…");
     try{
       const cache=await caches.open("mrg-comunidade-push-local-v1");
       const item=await (await cache.match("/comunidade.html?ultimo-aviso"))?.json();
-      if(!same(stamp,owner)||!active())return;
       if(Number.isFinite(item?.at)&&Date.now()-item.at<86400000){
-        diagnostic.textContent="Último aviso neste Android às "+new Date(item.at).toLocaleTimeString("pt-BR")+
-          (item.result==="shown"?" · navegador aceitou exibir.":" · falha ao exibir.");
+        display(new Date(item.at).toLocaleTimeString("pt-BR")+
+          (item.result==="shown"?" · navegador aceitou exibir.":" · falha ao exibir."));
+      }else{
+        display("Sem registro local de aviso nas últimas 24 h.");
       }
-    }catch{}
+    }catch{display("Não foi possível consultar o registro local.");}
   }
   let confirmed=null;
   async function syncAndroid(reg,state,stamp,owner){
@@ -69,7 +75,7 @@
     else if(perm==="denied")status("Permissão bloqueada. Nos ajustes do celular, abra Notificações da Comunidade MRG (ou do Chrome) e permita avisos; depois reabra o chat.");
     else if(cfg.erro)status(cfg.erro);
     else if(cfg.state&&!cfg.state.disponivel)status("Os avisos ainda não estão disponíveis para esta conta.");
-    else if(ligado)status(cfg.state.pausada?"Avisos pausados no modo operação.":"Avisos ativos neste celular, inclusive com o chat fechado. O som depende dos ajustes do aparelho.");
+    else if(ligado)status(cfg.state.pausada?"Avisos pausados no modo operação.":"Avisos autorizados neste Android.");
     else if(cfg.state?.ativo)status("A inscrição deste celular precisa ser refeita. Toque em Ativar.");
     else status("Receba avisos de novas mensagens com o chat fechado. Toque em Ativar e depois Permitir.");
     if(cfg.state?.ativo===false)badge(0);
@@ -93,6 +99,10 @@
       const changed=()=>{if(worker.state==="activated"||reg.active)done();else if(worker.state==="redundant")done(Error("Não foi possível inicializar os avisos."));};
       timer=setTimeout(()=>done(Error("O serviço de avisos não iniciou. Feche e reabra a Comunidade.")),8000);
       worker.addEventListener("statechange",changed);changed();
+    });
+    reg.addEventListener("updatefound",()=>{
+      const worker=reg.installing;
+      worker?.addEventListener("statechange",()=>{if(worker.state==="activated")carregar();});
     });
     cfg.reg=reg;return reg;
   }
