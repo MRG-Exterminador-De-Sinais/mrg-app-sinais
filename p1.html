@@ -792,9 +792,7 @@ db.auth.onAuthStateChange((evento)=>{if(evento==="PASSWORD_RECOVERY")mrgMostrarT
 <iframe title="Comunidade MRG" id="mrgComunidadeFrame" allow="microphone 'self'; camera 'self'" style="display:block;border:0;width:100%;height:calc(100% - 42px)"></iframe></dialog>
 <script>
 function mrgAbrirComunidade(ev,canal){
- const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- // No navegador da P1, abrir a página real permite usar o menu Compartilhar.
- if(ios)return true;
+ // Em iPhone e Android, abre dentro da P1 e reaproveita a sessão existente.
  const d=document.getElementById('mrgComunidadeDialog'),f=document.getElementById('mrgComunidadeFrame');
  if(typeof d.showModal!=='function')return true;
  document.getElementById('mrgComunidadeTitulo').textContent=canal==='adm'?'Suporte MRG':'Comunidade MRG';

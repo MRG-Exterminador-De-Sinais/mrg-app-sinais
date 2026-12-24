@@ -488,7 +488,7 @@ async function tick(force=false){
 }
 function switchTo(c,carregar=true){fecharCartaoEGrupo();$('menuFio').open=false;say('');retornoSuporte='';fecharZerarGrupo();fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();canal=c;pessoa='';$('fala').value='';limparMidia();erase();nav();if(carregar)tick(true)}
 async function enter(nova=false){
- if(orientarIOS||(!mobile&&!inline)||expulsando)return;
+ if((!mobile&&!inline)||expulsando)return;
  try{
   const {data,error}=await chat.auth.getSession();if(error)throw error;
   if(!data.session){reset();show('cadastroPorta',!inline);show('login',!inline);if(inline)say('Entre no MRG pela P1 para acessar a Comunidade.');return;}
@@ -781,9 +781,9 @@ const veioDaP1=(()=>{
  if(new URLSearchParams(location.search).get('origem')==='p1')return true;
  try{const anterior=new URL(document.referrer);return anterior.origin===location.origin&&(anterior.pathname==='/p1.html'||(anterior.pathname==='/comunidade.html'&&anterior.searchParams.get('origem')==='p1'));}catch{return false;}
 })();
-const podeEnviar=mobile&&standalone&&!inline;
+const podeEnviar=mobile&&standalone&&!inline&&(!ios||!veioDaP1);
 const orientarIOS=ios&&!standalone&&!inline;
-const ofertaAtalhoIOS=ios&&standalone&&!inline&&veioDaP1;
+const ofertaAtalhoIOS=ios&&!podeEnviar;
 let eventoInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();eventoInstalar=e;});
 window.addEventListener('appinstalled',()=>{$('passos').textContent='Agora feche esta aba e abra o ícone Comunidade MRG na tela inicial.';show('instalar',true);});
@@ -796,7 +796,7 @@ $('android').onclick=async()=>{
 $('iphone').onclick=()=>{$('passos').textContent='No iPhone, abra esta página no Safari. Toque em Compartilhar e depois em Adicionar à Tela de Início.'};
 const telaEstreita=matchMedia('(max-width: 700px)').matches||innerWidth<=700;
 show('desktop',true);
-show('atalhoIOS',orientarIOS);
+show('atalhoIOS',false);
 show('instalarIOSP1',ofertaAtalhoIOS);
 async function copiarInstalacaoIOS(){
  const campo=$('linkComunidadeIOS'),status=$('statusInstalarIOS');
@@ -804,13 +804,15 @@ async function copiarInstalacaoIOS(){
  try{await navigator.clipboard.writeText(campo.value);status.textContent='Endereço copiado. Abra o Safari agora.';}
  catch{campo.focus();campo.select();status.textContent='Toque e segure o endereço para copiar.';}
 }
+$('instalarIOSP1').textContent=orientarIOS?'📲 Adicionar ao iPhone':'📲 Baixar via Safari';
 $('instalarIOSP1').onclick=()=>{
+ if(orientarIOS){show('atalhoIOS',$('atalhoIOS').hidden);return;}
  const dlg=$('dialogInstalarIOS');
  if(!dlg.open)dlg.showModal();
  copiarInstalacaoIOS();
 };
 $('copiarComunidadeIOS').onclick=copiarInstalacaoIOS;
-show('instalarMobile',!podeEnviar&&!orientarIOS);
+show('instalarMobile',!podeEnviar&&!ofertaAtalhoIOS);
 $('instalarMobile').onclick=()=>{show('instalar',$('instalar').hidden);};
 show('instalar',!podeEnviar&&!orientarIOS);
 const atalho=location.origin+'/comunidade.html'+(entradaSuporte?'?canal=adm':'');
@@ -818,7 +820,7 @@ $('endereco').href=atalho;$('endereco').textContent=atalho;
 if(entradaSuporte){document.querySelector('h1').textContent='Suporte MRG';$('subtitulo').textContent='Conversa privada com o administrador, sem WhatsApp.';}show('voltarP1',!inline&&(!standalone||veioDaP1));if(inline)show('sair',false);
 
 
-if(!inline)chat.auth.getSession().then(({data})=>{if(!data?.session&&!ativo)show('cadastroPorta',true);}).catch(()=>{});
+if(!inline&&!mobile)chat.auth.getSession().then(({data})=>{if(!data?.session&&!ativo)show('cadastroPorta',true);}).catch(()=>{});
 if(mobile||inline)enter();
 for(const [id,pista] of [['file',''],['cameraFoto','image'],['cameraVideo','video']])$(id).onchange=()=>{const f=$(id).files[0];$(id).value='';prepararAnexo(f,pista);};
 $('foto').onclick=()=>{menuCamera(false);$('cameraFoto').click();};
