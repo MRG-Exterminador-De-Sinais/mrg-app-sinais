@@ -16,43 +16,6 @@
   const controls=document.createElement("p"), settingsBtn=document.createElement("button"), settingsNote=document.createElement("small");
   settingsBtn.type="button";settingsNote.style.display="block";settingsNote.setAttribute("role","status");
   controls.append(settingsBtn,settingsNote);settings.append(controls);
-  const diagnostic=document.createElement("small");
-  diagnostic.style.display="block";controls.append(diagnostic);
-  async function lastPush(reg,state,started,stamp,owner){
-    const version=()=>reg.active?.scriptURL?.split("?v=")[1]||"—";
-    const display=msg=>{
-      if(same(stamp,owner)&&active())diagnostic.textContent="Comunidade v14 · serviço "+version()+" · "+msg;
-    };
-    display("Verificando último aviso…");
-    try{
-      const cache=await caches.open("mrg-comunidade-push-local-v1");
-      const item=await (await cache.match("/comunidade.html?ultimo-aviso"))?.json();
-      if(Number.isFinite(item?.at)&&Date.now()-item.at<86400000){
-        display(new Date(item.at).toLocaleTimeString("pt-BR")+
-          (item.result==="shown"?" · navegador aceitou exibir.":item.result==="received"?" · recebido, exibição sem confirmação.":" · falha ao exibir."));
-      }else{
-        display("Sem registro local de aviso nas últimas 24 h.");
-      }
-    }catch{display("Não foi possível consultar o registro local.");}
-  }
-  const pilot=document.getElementById("piloto");
-  if(pilot){
-    const test=document.createElement("button"), result=document.createElement("p");
-    test.type="button";test.textContent="Testar aviso neste Android";
-    result.setAttribute("role","status");
-    pilot.append(test,result);
-    test.onclick=()=>{
-      if(!active()||cfg.state.pausada||!cfg.reg?.active||container.hidden||!ativo){
-        result.textContent="Teste indisponível com avisos pausados ou inativos.";return;
-      }
-      const channel=new MessageChannel();
-      test.disabled=true;result.textContent="Testando…";
-      const done=msg=>{clearTimeout(timer);channel.port1.close();test.disabled=false;result.textContent=msg;};
-      const timer=setTimeout(()=>done("O serviço local não respondeu."),8000);
-      channel.port1.onmessage=e=>done(({listed:"O navegador listou o aviso local.",absent:"O aviso foi aceito e não aparece na lista.",accepted:"O navegador aceitou o aviso local.",failed:"Falha ao exibir o aviso local."})[e.data]||"Resposta desconhecida.");
-      try{cfg.reg.active.postMessage("mrg-local-test",[channel.port2]);}catch{done("Falha ao chamar o serviço local.");}
-    };
-  }
   let confirmed=null;
   async function syncAndroid(reg,state,stamp,owner){
     if(!state.ativo||permission()!=="granted"||cfg.loading)return;
@@ -109,7 +72,7 @@
   async function register(){
     if(cfg.reg?.active)return cfg.reg;
     // Use the returned Community registration, not the root MRG service worker.
-    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=10",{scope:"/comunidade.html"});
+    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=11",{scope:"/comunidade.html"});
     if(!reg.active)await new Promise((resolve,reject)=>{
       const worker=reg.installing||reg.waiting;
       if(!worker){reject(Error("Não foi possível inicializar o serviço. Feche e reabra a Comunidade."));return;}
@@ -131,7 +94,6 @@
     cfg.refresh=true;render();
     try{
       if(!supported)return;
-      const started=Date.now();
       const state=await rpc("estado");if(!same(stamp,owner)||cfg.loading)return;
       cfg.state=state;
       if(state.disponivel){
@@ -144,9 +106,7 @@
           if(!same(stamp,owner)||cfg.loading)return;
           if(cfg.erro==="Não consegui sincronizar os avisos deste Android.")cfg.erro="";
         }
-        diagnostic.textContent='';
         if(active()&&Number.isFinite(state.naolidas))badge(state.naolidas);
-        if(active())void lastPush(reg,state,started,stamp,owner);
       }
       if(active()&&silencio&&silencio.checked!==!!state.pausada){silencio.checked=!!state.pausada;try{localStorage.setItem(keyMute(),silencio.checked?'1':'0');}catch{}}
     }catch(e){if(same(stamp,owner))cfg.erro=e?.message||"Falha ao preparar os avisos. Toque para tentar novamente.";}
@@ -190,7 +150,7 @@
   }
   button.onclick=settingsBtn.onclick=clicar;
   new MutationObserver(()=>{
-    if(container.hidden){diagnostic.textContent="";cfg.stamp++;cfg.owner=null;cfg.state=null;cfg.sub=null;cfg.erro="";wrap.hidden=true;controls.hidden=true;badge(0);}
+    if(container.hidden){cfg.stamp++;cfg.owner=null;cfg.state=null;cfg.sub=null;cfg.erro="";wrap.hidden=true;controls.hidden=true;badge(0);}
     else carregar();
   }).observe(container,{attributes:true,attributeFilter:["hidden"]});
   document.addEventListener("visibilitychange",carregar);
