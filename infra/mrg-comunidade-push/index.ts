@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
         await webpush.sendNotification(
           {endpoint:job.endpoint,keys:{p256dh:job.chave,auth:job.codigo}},
           JSON.stringify({unread:Math.min(99,Math.max(1,Number(job.contagem)||1))}),
-          {vapidDetails,TTL:120,urgency:new URL(job.endpoint).hostname.endsWith("push.apple.com")?"high":"normal",...(new URL(job.endpoint).hostname.endsWith("push.apple.com")?{}:{topic:"MRGComunidade"}),timeout:7000});
+          {vapidDetails,TTL:new URL(job.endpoint).hostname==="fcm.googleapis.com"?600:120,urgency:(new URL(job.endpoint).hostname==="fcm.googleapis.com"||new URL(job.endpoint).hostname.endsWith("push.apple.com"))?"high":"normal",...(new URL(job.endpoint).hostname.endsWith("push.apple.com")?{}:{topic:"MRGComunidade"}),timeout:7000});
         status = "sucesso";
       } catch(e) {
         const code = Number((e as {statusCode?:number})?.statusCode);
