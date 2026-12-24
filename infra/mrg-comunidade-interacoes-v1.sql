@@ -278,7 +278,7 @@ begin
   else
     texto:=btrim(p->>'texto');
     if texto is null or char_length(texto) not between 1 and 2000 then raise exception 'Mensagem inválida'; end if;
-    update mrg_comunidade_priv.salas_msg_v1 set texto=texto,editada=now() where id=mid and sala=d and autor=u and apagada is null and texto<>'';
+    update mrg_comunidade_priv.salas_msg_v1 set texto=btrim(p->>'texto'),editada=now() where id=mid and sala=d and autor=u and apagada is null and salas_msg_v1.texto<>'';
   end if;
   if not found then raise exception 'Mensagem não disponível'; end if;
   return jsonb_build_object('ok',true);
