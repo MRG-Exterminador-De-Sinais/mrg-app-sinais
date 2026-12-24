@@ -8,7 +8,7 @@ form{background:var(--card);border:1px solid #29485f;border-radius:17px;padding:
  .mrg-acesso{display:flex;justify-content:space-between;gap:8px;margin-bottom:14px}.mrg-acesso a{color:#b7d1e6;text-decoration:none;font-size:13px;padding:10px;border:1px solid #38576d;border-radius:9px}.primary:disabled{opacity:.55;cursor:wait}.mrg-destino{display:block;text-align:center;text-decoration:none;padding:13px;min-height:44px;margin-top:9px;border-radius:10px;font-weight:700}.mrg-voltar{border:1px solid #52728a;color:#cce4f5}#destinos[hidden]{display:none} </style></head><body><main>
 <nav class="mrg-acesso"><a href="/p1.html">‹ Página P1</a><a href="/comunidade.html">Comunidade ›</a></nav><p class="draft">Cadastro gratuito · Comunidade MRG</p>
 <div class="hero"><img class="logo" alt="Comunidade MRG" src="/comunidade-soldado-180.png"><div><p class="brand">MRG EXTERMINADOR DE SINAIS</p><h1>Crie seu cadastro</h1></div></div>
-<p class="intro">Preencha seus dados com atenção. Seu cadastro vale para a Comunidade e o aplicativo MRG.</p>
+<p class="intro">Preencha seus dados com atenção. Seu cadastro vale para a Comunidade e o aplicativo MRG. Se já possui conta, não precisa criar outra.</p><a class="mrg-destino mrg-voltar" style="margin:0 0 14px" href="/comunidade.html">Já tenho cadastro · Entrar</a>
 <div class="access"><span class="mark">✓</span><div><strong>Comunidade MRG + P1</strong><small>P2, P3 e P4 somente por liberação do ADM.</small></div></div>
 <form id="form" novalidate>
 <h2 class="section-title">01 · Identificação</h2>
@@ -22,7 +22,7 @@ form{background:var(--card);border:1px solid #29485f;border-radius:17px;padding:
 <div class="field" id="fSenha2"><label for="senha2">Confirme sua senha</label><div class="pass"><input id="senha2" type="password" autocomplete="new-password" placeholder="Digite a mesma senha" maxlength="128"><button type="button" class="eye" data-eye="senha2" aria-label="Mostrar confirmação da senha" aria-pressed="false"></button></div><p class="state" aria-live="polite"></p></div>
 <div class="confirmnote">Os dados de contato são destinados à administração MRG. Conferir os campos evita digitação incorreta; não confirma a titularidade do e-mail ou WhatsApp.</div>
 <button class="primary" type="submit">Criar cadastro MRG</button>
-<a class="secondary" href="/comunidade.html">Já tem cadastro? Entrar na Comunidade</a>
+<a class="secondary" href="/comunidade.html">Já tenho cadastro · Entrar na Comunidade</a><a class="secondary" href="/p1.html">Esqueci a senha · Recuperar pela P1</a>
 <p id="status" class="status" role="status" hidden></p><div id="destinos" hidden><a class="primary mrg-destino" href="/comunidade.html">Abrir Comunidade MRG</a><a class="mrg-destino mrg-voltar" href="/p1.html">Abrir Página P1</a><p class="hint">No celular, adicione a Comunidade à tela inicial e depois entre com sua conta MRG.</p></div>
 </form><p class="foot">O acesso às outras páginas depende da liberação administrativa.</p>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
@@ -55,7 +55,7 @@ $('form').onsubmit=async e=>{
  let sessaoNova=false;
  try{
    const {data:aberto,error:regra}=await db.rpc('validar_novo_cadastro',{p_email:email,p_user_agent:navigator.userAgent||'',p_ip:null});if(regra)throw regra;
-   if(aberto!==true){statusCadastro('Cadastro indisponível agora ou limite de tentativas atingido. Fale com o ADM.');return;}
+   if(aberto!==true){statusCadastro('Cadastro indisponível agora ou limite de tentativas atingido. Se já tiver conta, use Já tenho cadastro; caso contrário, fale com o ADM.');return;}
    const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:new URL('/p1.html',location.origin).href,data:{nome,telefone,origem_cadastro:'mrg_pre_cadastro_v1'}}});if(error)throw error;
    $('senha').value='';$('senha2').value='';
    cadastroFinalizado=true;
@@ -69,7 +69,7 @@ $('form').onsubmit=async e=>{
      statusCadastro('Se o cadastro for novo, confira eventuais instruções de confirmação do MRG. Se já tiver conta, basta entrar com seu login ou recuperar a senha.',true);
    }
    $('destinos').hidden=false;
- }catch(e){const msg=String(e?.message||'').toLowerCase();statusCadastro(msg.includes('already registered')?'O e-mail já tem cadastro. Entre com sua conta MRG ou recupere a senha.':msg.includes('closed')||msg.includes('fechado')?'Novos cadastros estão fechados. Consulte o ADM.':'Não foi possível criar o cadastro. Confira os dados ou procure o ADM.');}
+ }catch(e){const msg=String(e?.message||'').toLowerCase();statusCadastro((e?.code==='user_already_exists'||e?.code==='email_exists'||msg.includes('already registered'))?'O e-mail já tem cadastro. Use Já tenho cadastro ou recupere a senha pela P1.':msg.includes('closed')||msg.includes('fechado')?'Novos cadastros estão fechados. Consulte o ADM.':'Não foi possível concluir o cadastro. Se você já tem conta MRG, clique em Já tenho cadastro ou recupere a senha pela P1. Se for a primeira vez, confira seus dados ou fale com o ADM.');}
  finally{if(sessaoNova)try{await db.auth.signOut({scope:'local'});}catch{}cadastroEnviando=false;btn.disabled=cadastroFinalizado;btn.textContent=cadastroFinalizado?'Cadastro registrado':'Criar cadastro MRG';}
 };
 </script></body></html>
