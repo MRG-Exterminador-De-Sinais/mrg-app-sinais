@@ -1019,17 +1019,22 @@ function botaoDireto(texto,fn){
 }
 function pintarDireto(rows){
  const el=$('directStream'),fundo=el.scrollHeight-el.scrollTop-el.clientHeight<80,scroll=el.scrollTop;
- const frag=document.createDocumentFragment(), lista=directAntigas.concat(rows);
- if(!lista.length)frag.append(markup('p','Nenhuma mensagem nesta conversa.'));
+ const lista=directAntigas.concat(rows),existing=new Map(Array.from(el.children,e=>[e.dataset.dmsg,e]));let cursor=el.firstElementChild;
+ if(!lista.length){el.replaceChildren(markup('p','Nenhuma mensagem nesta conversa.'));return}
  for(const m of lista){
-   const card=markup('div');card.className='message'+(m.minha?' mine':'');card.dataset.dmsg=m.id;
+   const old=existing.get(String(m.id)),tag=JSON.stringify([m.revisao,m.apagada,m.arquivo,m.tipo,m.texto]);
+   if(old&&old===cursor&&old._tag===tag){
+    const c=old.querySelector('.recibo');if(c){c.textContent=m.recibo>1?'✓✓':'✓';c.dataset.estado=m.recibo;c.title=m.recibo===3?(m.arquivo?(m.tipo==='audio'?'Reproduzida':'Visualizada'):'Lida'):m.recibo===2?'Entregue':'Enviada';c.setAttribute('aria-label',c.title)}
+    window.mrgTools?.decorate(old,m,true);cursor=old.nextElementSibling;continue
+   }
+   const card=markup('div');card._tag=tag;card.className='message'+(m.minha?' mine':'');card.dataset.dmsg=m.id;
    const texto=markup('p',m.apagada?'Mensagem apagada':m.texto);if(m.apagada)texto.className='muted';
    const meta=markup('small',(m.editada&&!m.apagada?'Editada · ':'')+dtime(m.hora));meta.className='metaMsg';
    if(m.minha){const c=markup('span',m.recibo>1?'✓✓':'✓');c.className='recibo';c.dataset.estado=m.recibo;c.title=m.recibo===3?(m.arquivo?(m.tipo==='audio'?'Reproduzida':'Visualizada'):'Lida'):m.recibo===2?'Entregue':'Enviada';c.setAttribute('aria-label',c.title);meta.append(c)}
-   card.append(texto,meta);window.mrgTools?.decorate(card,m,true);frag.append(card);
+   card.append(texto,meta);window.mrgTools?.decorate(card,m,true);el.insertBefore(card,cursor);if(old===cursor&&old){cursor=old.nextElementSibling;old.remove()}
    if(m.minha&&podeEnviar&&!m.apagada)ativarMenuMensagem(card,()=>m,true);
  }
- el.replaceChildren(frag);el.scrollTop=fundo?el.scrollHeight:scroll;
+ while(cursor){const next=cursor.nextElementSibling;cursor.remove();cursor=next}el.scrollTop=fundo?el.scrollHeight:scroll;
 }
 async function confirmarDireto(){
  if(!directAtual||document.visibilityState!=='visible')return;
@@ -1250,4 +1255,3 @@ function duracaoAmostrasMp4(buffer){
  return Number.isSafeInteger(soma)&&soma>0?soma/scale:0;
  }catch{return 0;}
 }
-

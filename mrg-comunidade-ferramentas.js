@@ -38,7 +38,7 @@ window.mrgTools=(()=>{
  const token=key(),z=JSON.stringify(m.extras||{});if(card.dataset.extra===z)return;card.dataset.extra=z;
  card.querySelectorAll('.extras7').forEach(n=>n.remove());
  const box=markup('div');box.className='extras7';
- if(d&&m.arquivo)media(card,m,g);
+ if(d&&m.arquivo&&!card.dataset.hasMedia){card.dataset.hasMedia='1';media(card,m,g)}
  if(m.extras?.resposta){const q=button('↪ '+m.extras.trecho,()=>{const target=$(d?'directStream':'stream').querySelector('['+(d?'data-dmsg':'data-id')+'="'+m.extras.resposta+'"]');if(target)target.scrollIntoView({block:'center'});else say('Carregue as mensagens anteriores.')});q.className='extras7 quoted7';card.prepend(q)}
  async function act(p){if(key()!==token)return;dialog.close();const r=await chat.rpc('mrg_comunidade_acao_v1',{p:{canal:c,grupo:g,mensagem:m.id,...p}});if(r.error)throw r.error;if(key()===token){if(p.acao==='encaminhar')say('Texto encaminhado.');d?diretoAtualizar():tick(true)}}
  for(const [emoji,n] of Object.entries(m.extras?.reacoes||{}))box.append(podeEnviar?button(emoji+' '+n,()=>act({acao:'reagir',emoji})):markup('span',emoji+' '+n));
