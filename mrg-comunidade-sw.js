@@ -6,9 +6,21 @@ self.addEventListener("push",event=>{
   try{total=Math.min(99,Math.max(1,Number(event.data?.json()?.unread)||1));}catch{}
   event.waitUntil((async()=>{
     if(/Android/i.test(self.navigator.userAgent||"")){
-      // Android: exactly the presentation used in v3.
+      const at=Date.now();
+      async function receipt(result){
+        try{
+          const cache=await caches.open("mrg-comunidade-push-local-v1");
+          await cache.put("/comunidade.html?ultimo-aviso",new Response(JSON.stringify({at,result})));
+        }catch{}
+      }
+      try{
       await self.registration.showNotification("Comunidade MRG",{body:total===1?"Você recebeu uma nova mensagem.":"Você tem "+total+" mensagens não lidas.",
-        icon:"/comunidade-soldado-192.png",tag:"mrg-comunidade-mensagens",renotify:true,vibrate:[100,60,100],data:{route:"/comunidade.html"}});
+        icon:"/comunidade-chat-192.png",tag:"mrg-comunidade-mensagens",renotify:true,vibrate:[100,60,100],data:{route:"/comunidade.html",at}});
+      }catch(error){
+        await receipt("failed");
+        throw error;
+      }
+      await receipt("shown");
     }else{
       // Preserve iPhone's confirmed presentation.
       await self.registration.showNotification("Comunidade MRG",{body:total===1?"Você recebeu uma nova mensagem.":"Você tem "+total+" mensagens não lidas.",
