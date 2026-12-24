@@ -6,7 +6,8 @@
         settings=document.getElementById("ajustesChat"), silencio=document.getElementById("mute");
   if(!container||!list||!settings)return;
   const supported=!!(navigator.serviceWorker&&window.Notification&&window.PushManager);
-  const cfg={stamp:0,state:null,reg:null,sub:null,loading:false,refresh:false,erro:"",owner:null,repairAt:0};
+  const android=/Android/i.test(navigator.userAgent||'');
+  const cfg={stamp:0,state:null,reg:null,sub:null,loading:false,refresh:false,erro:"",owner:null,repairAt:0,verified:null,match:null};
   const wrap=document.createElement("section");wrap.id="mrgPushAtivacao";wrap.hidden=true;
   wrap.style.cssText="margin:6px 0 10px;padding:9px 10px;border:1px solid #497a64;border-radius:10px;background:#142b27";
   const button=document.createElement("button");button.type="button";button.style.cssText="width:100%;text-align:center";
@@ -15,13 +16,15 @@
   const controls=document.createElement("p"), settingsBtn=document.createElement("button"), settingsNote=document.createElement("small");
   settingsBtn.type="button";settingsNote.style.display="block";settingsNote.setAttribute("role","status");
   controls.append(settingsBtn,settingsNote);settings.append(controls);
+  const testeLocal=document.createElement('button'),reconectar=document.createElement('button'),diag=document.createElement('small');
+  if(android){testeLocal.type=reconectar.type='button';testeLocal.textContent='Testar aviso no Android';reconectar.textContent='Reconectar avisos deste aparelho';diag.style.display='block';diag.setAttribute('role','status');controls.append(testeLocal,reconectar,diag);}
   const status=t=>{note.textContent=t;settingsNote.textContent=t;};
   const same=(stamp,owner)=>stamp===cfg.stamp&&owner===cfg.owner&&!container.hidden&&ativo;
   const permission=()=>supported?Notification.permission:"unsupported";
   const choiceKey=()=>`mrg-comunidade-push-escolha-v1:${cfg.owner}`;
   function escolha(){try{return localStorage.getItem(choiceKey());}catch{return null;}}
   function lembrar(v){if(cfg.owner)try{localStorage.setItem(choiceKey(),v);}catch{}}
-  const active=()=>!!(cfg.state?.ativo&&cfg.sub&&permission()==="granted");
+  const active=()=>!!(cfg.state?.ativo&&cfg.sub&&permission()==="granted"&&(!android||cfg.match!==false));
   async function rpc(a,p={}){
     const {data,error}=await chat.rpc("mrg_comunidade_push",{p_acao:a,p});
     if(error)throw Error(a==="estado"?"Não consegui verificar os avisos do chat.":"Não consegui salvar a configuração. Tente novamente.");
@@ -37,6 +40,7 @@
     wrap.hidden=(ligado&&!cfg.erro)||(cfg.refresh&&!cfg.state&&!cfg.erro);controls.hidden=false;
     const label=ligado?"✓ Notificações ativadas":perm==="denied"?"Ver instruções de notificação":cfg.state===null?"Tentar ativar notificações":"🔔 Ativar notificações";
     for(const b of [button,settingsBtn]){b.textContent=cfg.loading?"Conectando…":label;b.disabled=ligado||cfg.loading||cfg.refresh||(!supported&&perm!=="denied");}
+    if(android){testeLocal.hidden=reconectar.hidden=!(supported&&perm==="granted"&&cfg.state?.disponivel);testeLocal.disabled=reconectar.disabled=cfg.loading||cfg.refresh;}
     if(!supported)status("O navegador não oferece avisos em segundo plano. Abra o ícone instalado da Comunidade em um Chrome ou Safari atualizado.");
     else if(perm==="denied")status("Permissão bloqueada. Nos ajustes do celular, abra Notificações da Comunidade MRG (ou do Chrome) e permita avisos; depois reabra o chat.");
     else if(cfg.erro)status(cfg.erro);
@@ -70,7 +74,7 @@
   }
   async function carregar(){
     if(container.hidden||!ativo||document.visibilityState!=="visible"||cfg.loading||cfg.refresh)return;
-    if(cfg.owner!==who){cfg.stamp++;cfg.owner=who;cfg.state=null;cfg.sub=null;cfg.erro="";cfg.repairAt=0;}
+    if(cfg.owner!==who){cfg.stamp++;cfg.owner=who;cfg.state=null;cfg.sub=null;cfg.erro="";cfg.repairAt=0;cfg.verified=null;cfg.match=null;}
     const stamp=cfg.stamp,owner=cfg.owner;
     cfg.refresh=true;render();
     try{
@@ -82,9 +86,20 @@
         let sub=await reg.pushManager.getSubscription();if(!same(stamp,owner)||cfg.loading)return;
         cfg.sub=matchesKey(sub,state.publicKey)?sub:null;
         if(state.ativo&&permission()==="granted")lembrar("on");
+        // Confere se o Google ainda tem a inscrição que pertence a esta instalação.
+        // Não consulta ou modifica a inscrição de outro aparelho.
+        if(android&&state.ativo&&cfg.sub){
+          const v=cfg.sub.toJSON(), assinatura=JSON.stringify(v);
+          if(cfg.verified!==assinatura){
+            const confirmada=await rpc("estado",{endpoint:v.endpoint,chave:v.keys?.p256dh,codigo:v.keys?.auth});
+            if(!same(stamp,owner)||cfg.loading)return;
+            cfg.match=confirmada.inscricao_confere===true;
+            if(cfg.match)cfg.verified=assinatura;
+          }
+        }
         // Restaura a inscrição apenas se já houve consentimento neste aparelho.
         // Nunca chama requestPermission em segundo plano.
-        if(permission()==="granted"&&escolha()==="on"&&(!state.ativo||!cfg.sub)&&Date.now()-cfg.repairAt>60000){
+        if(permission()==="granted"&&escolha()==="on"&&(!state.ativo||!cfg.sub||(android&&cfg.match===false))&&Date.now()-cfg.repairAt>60000){
           cfg.repairAt=Date.now();
           try{
             if(sub&&!cfg.sub){await sub.unsubscribe();sub=null;}
@@ -97,7 +112,7 @@
             if(!same(stamp,owner)||cfg.loading)return;
             if(pausada)await rpc("modo",{pausar:true});
             if(!same(stamp,owner)||cfg.loading)return;
-            cfg.state={...state,ativo:true,pausada};cfg.sub=sub;
+            cfg.state={...state,ativo:true,pausada};cfg.sub=sub;if(android){cfg.verified=JSON.stringify(v);cfg.match=true;}
           }catch{if(same(stamp,owner))cfg.erro="Não consegui restaurar os avisos automaticamente. Toque em Ativar para reconectar este aparelho.";}
         }
       }
@@ -128,7 +143,7 @@
       if(!v.endpoint||!v.keys?.p256dh||!v.keys?.auth)throw Error("O navegador não forneceu a inscrição completa. Tente novamente.");
       await rpc("ativar",{endpoint:v.endpoint,chave:v.keys.p256dh,codigo:v.keys.auth});
       if(!same(stamp,owner))return;
-      lembrar("on");cfg.state={...state,ativo:true,pausada:false};cfg.sub=sub;
+      lembrar("on");cfg.state={...state,ativo:true,pausada:false};cfg.sub=sub;if(android){cfg.verified=JSON.stringify(v);cfg.match=true;}
       if(silencio){silencio.checked=false;try{localStorage.setItem(keyMute(),'0');}catch{}}
     }catch(e){
       // Keep the browser subscription for a deliberate retry if the registration RPC failed.
@@ -137,9 +152,41 @@
       cfg.loading=false;if(same(stamp,owner)){render();carregar();}else if(!container.hidden)carregar();
     }
   }
+  if(android){
+    testeLocal.onclick=async()=>{
+      if(cfg.loading||cfg.refresh||permission()!=="granted")return;
+      try{const reg=await register();await reg.showNotification("Comunidade MRG",{body:"Teste local de notificação Android.",icon:"/comunidade-chat-192.png",tag:"mrg-comunidade-teste-local",renotify:true});
+        diag.textContent="Teste solicitado. Se não aparecer no topo da tela, confira as notificações do Android para a Comunidade MRG ou Chrome.";
+      }catch{diag.textContent="O Android não apresentou o teste. Confira as permissões de notificação do aparelho.";}
+    };
+    reconectar.onclick=async()=>{
+      if(cfg.loading||cfg.refresh||permission()!=="granted"||!ativo)return;
+      const stamp=cfg.stamp,owner=cfg.owner;
+      cfg.loading=true;cfg.erro="";diag.textContent="Reconectando este aparelho…";render();
+      try{
+        const state=await rpc("estado");if(!same(stamp,owner)||!state.disponivel)return;
+        const reg=await register();if(!same(stamp,owner))return;
+        const anterior=await reg.pushManager.getSubscription();
+        if(anterior)await anterior.unsubscribe();
+        if(!same(stamp,owner))return;
+        cfg.sub=null;cfg.match=false;cfg.verified=null;
+        const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(state.publicKey)});
+        if(!same(stamp,owner))return;
+        const v=sub.toJSON();if(!v.endpoint||!v.keys?.p256dh||!v.keys?.auth)throw Error("Inscrição incompleta");
+        const pausada=state.ativo?!!state.pausada:!!silencio?.checked;
+        await rpc("ativar",{endpoint:v.endpoint,chave:v.keys.p256dh,codigo:v.keys.auth});
+        if(!same(stamp,owner))return;
+        if(pausada)await rpc("modo",{pausar:true});
+        if(!same(stamp,owner))return;
+        cfg.state={...state,ativo:true,pausada};cfg.sub=sub;cfg.match=true;cfg.verified=JSON.stringify(v);lembrar("on");
+        diag.textContent="Reconectado. Feche a Comunidade e teste uma nova mensagem.";
+      }catch{if(same(stamp,owner)){cfg.erro="Não consegui reconectar. Toque novamente em Ativar.";diag.textContent=cfg.erro;}}
+      finally{cfg.loading=false;if(same(stamp,owner)){render();carregar();}}
+    };
+  }
   button.onclick=settingsBtn.onclick=clicar;
   new MutationObserver(()=>{
-    if(container.hidden){cfg.stamp++;cfg.owner=null;cfg.state=null;cfg.sub=null;cfg.erro="";wrap.hidden=true;controls.hidden=true;badge(0);}
+    if(container.hidden){cfg.stamp++;cfg.owner=null;cfg.state=null;cfg.sub=null;cfg.erro="";cfg.verified=null;cfg.match=null;wrap.hidden=true;controls.hidden=true;badge(0);}
     else carregar();
   }).observe(container,{attributes:true,attributeFilter:["hidden"]});
   document.addEventListener("visibilitychange",carregar);
