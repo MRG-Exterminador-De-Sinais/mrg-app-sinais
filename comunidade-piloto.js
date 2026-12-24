@@ -774,6 +774,12 @@ setInterval(()=>tick(),5000);
 const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const mobile=ios||!!navigator.userAgentData?.mobile||/Android/i.test(navigator.userAgent);
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+// A P1 instalada e a Comunidade instalada podem ambas aparecer em standalone no iOS.
+// A origem explícita identifica a entrada pela P1; o referrer cobre links antigos.
+const veioDaP1=(()=>{
+ if(new URLSearchParams(location.search).get('origem')==='p1')return true;
+ try{const anterior=new URL(document.referrer);return anterior.origin===location.origin&&anterior.pathname==='/p1.html';}catch{return false;}
+})();
 const podeEnviar=mobile&&standalone&&!inline;
 const orientarIOS=ios&&!standalone&&!inline;
 let eventoInstalar=null;
@@ -794,7 +800,7 @@ $('instalarMobile').onclick=()=>{show('instalar',$('instalar').hidden);};
 show('instalar',!podeEnviar&&!orientarIOS);
 const atalho=location.origin+'/comunidade.html'+(entradaSuporte?'?canal=adm':'');
 $('endereco').href=atalho;$('endereco').textContent=atalho;
-if(entradaSuporte){document.querySelector('h1').textContent='Suporte MRG';$('subtitulo').textContent='Conversa privada com o administrador, sem WhatsApp.';}if(inline||standalone)show('voltarP1',false);if(inline)show('sair',false);
+if(entradaSuporte){document.querySelector('h1').textContent='Suporte MRG';$('subtitulo').textContent='Conversa privada com o administrador, sem WhatsApp.';}show('voltarP1',!inline&&(!standalone||veioDaP1));if(inline)show('sair',false);
 
 
 if(mobile||inline)enter();
