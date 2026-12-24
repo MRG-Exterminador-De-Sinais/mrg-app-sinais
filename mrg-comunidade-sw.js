@@ -20,7 +20,9 @@ self.addEventListener("push",event=>{
         await receipt("failed");
         throw error;
       }
+      try{await self.navigator.setAppBadge?.(total);}catch{}
       await receipt("shown");
+      return;
     }else{
       // Preserve iPhone's confirmed presentation.
       await self.registration.showNotification("Comunidade MRG",{body:total===1?"Você recebeu uma nova mensagem.":"Você tem "+total+" mensagens não lidas.",
