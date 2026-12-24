@@ -168,7 +168,7 @@ function scopeData(){return {canal,pessoa,...(canal==='privado-grupo'?window.mrg
 function erase(){window.mrgMencoesReset?.();mrgJumpPrev=null;version++;limparVozDoChat();visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
 function reset(){
  window.mrgAlertasLogout?.();window.mrgSalasReset?.();
- fecharCartaoEGrupo();fotoGrupoAtual=null;fotosGrupo.clear();pintarFotoGrupo();document.body.classList.remove('mrg-fio');$('menuFio').open=false;$('menuLista').open=false;$('menuDiretas').open=false;if($('dialogFotoPerfil').open)$('dialogFotoPerfil').close();retornoSuporte='';marcaGrupo=null;fecharZerarGrupo();fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
+ fecharCartaoEGrupo();fotoGrupoAtual=null;fotosGrupo.clear();pintarFotoGrupo();document.body.classList.remove('mrg-fio');$('menuFio').open=false;$('menuLista').open=false;$('menuDiretas').open=false;if($('dialogFotoPerfil').open)$('dialogFotoPerfil').close();retornoSuporte='';marcaGrupo=null;fecharZerarGrupo();fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();directFotos.clear();directFotosDono='';fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
  $('fala').value='';limparMidia();$('pessoa').replaceChildren(new Option('Escolha uma conversa',''));show('com',false);show('toast',false);
 }
 const prazos={'0':'Manter','1':'24 horas','7':'7 dias','30':'30 dias'};
@@ -998,6 +998,7 @@ $('apagarMsg').onclick=()=>aplicarMensagem('apagar_uma');
 $('salvarMsg').onclick=()=>aplicarMensagem('editar_minha');
 
 let directAtual=null,directRodando=false,directGeracao=0,directAntigas=[],directRecentes=[],directAssinatura='';
+const directFotos=new Map();let directFotosDono='';
 const dtime=(v)=>new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit'}).format(new Date(v));
 async function rpcDireto(acao,p={}){
  const {data,error}=await chat.rpc('mrg_comunidade_direto',{p_acao:acao,p:{...p,app_movel:podeEnviar}});if(error){voltarParaLoginMobile(error);throw error;}return data;
@@ -1007,9 +1008,9 @@ function diretoLimpar(){
  show('directHome',true);show('directFio',false);show('directMais',false);$('directStream').replaceChildren();
  $('directFala').value='';$('directFound').replaceChildren();$('directName').value='';
 }
-function linhaDireta(nome,resumo){
+function linhaDireta(nome,resumo,foto){
  const b=markup('button');b.type='button';b.className='conv-linha directItem';
- const av=markup('span',nome.trim().split(/\s+/).slice(0,2).map(x=>x.charAt(0)).join('').toUpperCase());av.className='conv-avatar';av.setAttribute('aria-hidden','true');
+ const av=markup('span',nome.trim().split(/\s+/).slice(0,2).map(x=>x.charAt(0)).join('').toUpperCase());av.className='conv-avatar avatar-foto';av.setAttribute('aria-hidden','true');desenharAvatar(av,foto,nome);
  const t=markup('span');t.className='conv-resumo';t.append(markup('strong',nome),markup('small',resumo));
  b.append(av,t);return b;
 }
@@ -1058,13 +1059,15 @@ async function diretoAtualizar(){
     }
     window.mrgAlertasVistoDireto?.(directAtual.id,rows.at(-1)?.id);await confirmarDireto();return;
   }
-  const res=await rpcDireto('listar');
+  if(directFotosDono!==who){directFotosDono=who;directFotos.clear();}
+  const res=await rpcDireto('listar',{fotos_conhecidas:[...directFotos.keys()].slice(-120)});
   if(gen!==directGeracao||canal!=='direto'||!ativo)return;
   $('directOpt').checked=res.ativo;show('directSearch',res.ativo&&podeEnviar);
   const el=$('directList');el.replaceChildren();
   if(!res.conversas.length)el.append(markup('p','Nenhuma conversa direta por enquanto.'));
   for(const c of res.conversas){
-   const b=linhaDireta(c.nome,c.estado==='aceito'?(c.previa||'Conversa aceita'):c.meu_pedido?'Aguardando aceite':'Pedido recebido');
+   if(c.foto_id&&c.foto){directFotos.set(c.foto_id,c.foto);while(directFotos.size>120)directFotos.delete(directFotos.keys().next().value);}
+   const b=linhaDireta(c.nome,c.estado==='aceito'?(c.previa||'Conversa aceita'):c.meu_pedido?'Aguardando aceite':'Pedido recebido',directFotos.get(c.foto_id));
    b.dataset.alerta='direto:'+c.id;
    if(c.estado==='aceito')b.onclick=()=>abrirDireta(c);
    else b.disabled=true;
@@ -1080,9 +1083,29 @@ async function diretoAtualizar(){
 }
 function abrirDireta(c){
  diretoLimpar();directAtual=c;$('directTitulo').textContent=c.nome;
+ desenharAvatar($('fotoDiretoPerfil'),directFotos.get(c.foto_id),c.nome);$('fotoDiretoPerfil').setAttribute('aria-label','Ver perfil de '+c.nome);
  show('directHome',false);show('directFio',true);show('directEnv',podeEnviar);show('directEncerrar',podeEnviar);show('directLeitura',!podeEnviar);
  diretoAtualizar();
 }
+$('fotoDiretoPerfil').onclick=async()=>{
+ if(!ativo||canal!=='direto'||!directAtual)return;
+ const c=directAtual,dlg=$('dialogCartaoPerfil'),gen=++cartaoVersao;
+ cartaoDest=null;fotoInteiraPerfil='';show('abrirFotoInteira',false);show('cartaoPrivado',false);show('cartaoConversar',false);
+ $('cartaoNome').textContent=c.nome;$('cartaoNomeReal').textContent='';$('cartaoEmail').textContent='';$('cartaoStatus').textContent='Carregando…';
+ desenharAvatar($('cartaoFoto'),directFotos.get(c.foto_id),c.nome);
+ if(!dlg.open)dlg.showModal();
+ try{
+   const x=await rpcDireto('perfil',{id:c.id,com_foto_ampliada:true});
+   if(gen!==cartaoVersao||!dlg.open||canal!=='direto'||directAtual?.id!==c.id)return;
+   $('cartaoNome').textContent=x.nome;$('cartaoStatus').textContent='';
+   fotoInteiraPerfil=typeof x.foto_ampliada==='string'&&x.foto_ampliada.startsWith('/9j/')?x.foto_ampliada:'';
+   desenharAvatar($('cartaoFoto'),fotoInteiraPerfil||x.foto,x.nome);desenharAvatar($('fotoDiretoPerfil'),x.foto,x.nome);
+   show('abrirFotoInteira',!!fotoInteiraPerfil);$('cartaoNomeReal').textContent=adm?x.nome_cadastro||'':'';$('cartaoEmail').textContent=adm?x.email_adm||'':'';
+   show('cartaoPrivado',adm&&(!!x.nome_cadastro||!!x.email_adm));
+   for(const id of ['cartaoNomeReal','cartaoRotuloNome'])show(id,adm&&!!x.nome_cadastro);
+   for(const id of ['cartaoEmail','cartaoRotuloEmail'])show(id,adm&&!!x.email_adm);
+ }catch(e){if(gen===cartaoVersao&&dlg.open)$('cartaoStatus').textContent=error(e);}
+};
 $('directVoltar').onclick=()=>{diretoLimpar();diretoAtualizar()};
 $('directEncerrar').onclick=async()=>{
  if(!directAtual||!confirm('Encerrar esta conversa? Não será possível mandar novas mensagens entre estas contas por aqui.'))return;
