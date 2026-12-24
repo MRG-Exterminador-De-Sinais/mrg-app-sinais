@@ -195,11 +195,11 @@
  }
  function mostraLista(){
   lista.replaceChildren();
-  for(const g of salas){
+  window.mrgTools?.sort(salas,'sala');for(const g of salas){
    const b=markup('button');b.type='button'; b.className='conv-linha linhaConversa';
    const av=markup('span',g.tipo==='elite'?'★':g.tipo==='pro'?'P':g.tipo==='livre'?'L':'GP');av.className='conv-avatar';av.setAttribute('aria-hidden','true');
    const rs=markup('span');rs.className='conv-resumo';rs.append(markup('strong',g.nome),markup('small',g.descricao||(g.tipo==='livre'?'Todos os associados ativos':g.tipo==='pro'?'Acesso PRO vigente':g.tipo==='elite'?'Acesso conforme o plano ou mentoria':'Grupo privado por convite')));
-   b.dataset.alerta='sala:'+g.id;b.append(av,rs,markup('span','›'));b.onclick=()=>abre(g);lista.append(b);
+   b.dataset.alerta='sala:'+g.id;b.append(av,rs,markup('span','›'));b.onclick=()=>abre(g);window.mrgTools?.label(b,g.nome);lista.append(b);
   }
   busca.hidden=salas.length<2;if(busca.hidden)busca.value='';filtrar();
   $('mrgCriarSala').hidden=!chefe;window.mrgAlertasPintar?.();
@@ -332,3 +332,4 @@
  atualizaNav();
  if(ativo)descobre(true);
 })();
+

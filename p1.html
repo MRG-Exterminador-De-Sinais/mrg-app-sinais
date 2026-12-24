@@ -357,6 +357,12 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
       <div id="feed" class="feed"><div style="grid-column:1/-1;text-align:center;color:#888">Carregando histórico...</div></div>
     </section>
 
+    <section class="card" id="mrgHistoricoBoomCardP1" style="margin-top:12px">
+      <div class="history-head"><b>◷ HISTÓRICO AO VIVO — ÚLTIMAS 50 VELAS</b><span>APOSTA BOOM AVIATOR</span></div>
+      <div id="mrgHistoricoEstadoBoomP1" class="mrg-historico-status" aria-live="polite">Atualização automática quando houver nova rodada</div>
+      <div id="feedBoomP1" class="feed"><div style="grid-column:1/-1;text-align:center;color:#888">Carregando histórico...</div></div>
+    </section>
+
     <section class="nav">
       <button id="btnP2" onclick="irPagina(2)">▥ PÁGINA 2 — ANALISTA<span>ANÁLISES EM TEMPO REAL</span></button>
       <button id="btnP3" onclick="irPagina(3)">♛ PÁGINA 3 — PRO<span>RECURSOS PRO</span></button>
@@ -857,5 +863,70 @@ document.getElementById('mrgComunidadeDialog').addEventListener('close',()=>{doc
 })();
 </script>
 
+<script id="mrg-p1-historico-boom-v1">
+(() => {
+  "use strict";
+  const app=el("appBox"),card=el("mrgHistoricoBoomCardP1"),feed=el("feedBoomP1"),status=el("mrgHistoricoEstadoBoomP1");
+  if(!app||!card||!feed||!status||typeof db==="undefined")return;
+  let chave="",ultimaCarga=0,versao=0,carregando=false,naTela=true,aberto=false;
+  const visivel=()=>document.visibilityState==="visible"&&!app.classList.contains("escondido")&&Boolean(contrato)&&valorBool(contrato,["pagina_1"]);
+  const mensagem=(s)=>{if(status.textContent!==s)status.textContent=s};
+  const limpar=()=>{versao++;chave="";ultimaCarga=0;feed.textContent="Carregando histórico...";mensagem("Atualização automática quando houver nova rodada")};
+  function renderizar(velas){
+    const fragment=document.createDocumentFragment();
+    for(const v of velas.slice(0,50)){
+      const item=document.createElement("div");item.className="vela "+classeVela(v);
+      const mult=document.createElement("div");mult.className="mult";
+      const num=Number(v.multiplicador);mult.textContent=(Number.isFinite(num)?num.toFixed(2):"--")+"x";
+      const hora=document.createElement("div");hora.className="hora";
+      let h=String(v.hora||"").slice(-8);
+      if(!h&&v.data_hora)h=new Date(v.data_hora).toLocaleTimeString("pt-BR",{timeZone:"America/Sao_Paulo"});
+      hora.textContent=h;item.append(mult,hora);fragment.append(item);
+    }
+    feed.replaceChildren(fragment);
+    if(!velas.length)feed.textContent="Sem velas disponíveis.";
+    mensagem(velas.length+" velas · atualização automática ativa · mais recente à esquerda");
+  }
+  async function atualizar(forcar=false){
+    if(!visivel()||carregando||(!forcar&&!naTela))return;
+    carregando=true;const v=versao;
+    try{
+      const {data,error}=await db.rpc("mrg_p1_historico_boom_v1",{p_ultima:!forcar&&Date.now()-ultimaCarga<60000?chave:""});
+      if(v!==versao||!visivel())return;
+      if(error)throw error;
+      if(!data||typeof data.chave!=="string")throw new Error("Resposta do histórico inválida.");
+      if(data.alterou){
+        if(!Array.isArray(data.velas))throw new Error("Histórico inválido.");
+        renderizar(data.velas);ultimaCarga=Date.now();
+      }
+      chave=data.chave;
+    }catch(e){
+      if(v!==versao||!visivel())return;
+      if(e?.code==="42501"){feed.textContent="Histórico indisponível para este acesso.";chave="";ultimaCarga=0;}
+      mensagem(e?.code==="42501"?"Histórico da Aposta Boom indisponível":"Conexão instável · aguardando atualização");
+    }finally{
+      carregando=false;
+      if(v!==versao&&visivel())setTimeout(()=>atualizar(true),0);
+    }
+  }
+  function atualizarAcesso(){
+    const agora=!app.classList.contains("escondido");
+    if(agora===aberto)return;
+    aberto=agora;
+    if(!aberto)limpar();else atualizar(true);
+  }
+  new MutationObserver(atualizarAcesso).observe(app,{attributes:true,attributeFilter:["class"]});
+  if("IntersectionObserver" in window){
+    const observer=new IntersectionObserver(([entrada])=>{
+      naTela=entrada.isIntersecting;
+      if(naTela)atualizar();
+    },{rootMargin:"100px"});
+    observer.observe(card);
+  }
+  document.addEventListener("visibilitychange",()=>{if(naTela)atualizar()});
+  setInterval(()=>atualizar(),5000);
+  atualizarAcesso();
+})();
+</script>
 </body>
 </html>
