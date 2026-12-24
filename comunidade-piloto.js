@@ -778,11 +778,12 @@ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.sta
 // A origem explícita identifica a entrada pela P1; o referrer cobre links antigos.
 const veioDaP1=(()=>{
  if(new URLSearchParams(location.search).get('origem')==='p1')return true;
- try{const anterior=new URL(document.referrer);return anterior.origin===location.origin&&anterior.pathname==='/p1.html';}catch{return false;}
+ try{const anterior=new URL(document.referrer);return anterior.origin===location.origin&&(anterior.pathname==='/p1.html'||(anterior.pathname==='/comunidade.html'&&anterior.searchParams.get('origem')==='p1'));}catch{return false;}
 })();
 const podeEnviar=mobile&&standalone&&!inline;
 const orientarIOS=ios&&!standalone&&!inline;
-const ofertaAtalhoIOS=ios&&standalone&&!inline&&veioDaP1;
+const etapaInstalacaoIOS=ios&&!inline&&veioDaP1&&new URLSearchParams(location.search).get('instalar')==='1';
+const ofertaAtalhoIOS=ios&&standalone&&!inline&&veioDaP1&&!etapaInstalacaoIOS;
 let eventoInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();eventoInstalar=e;});
 window.addEventListener('appinstalled',()=>{$('passos').textContent='Agora feche esta aba e abra o ícone Comunidade MRG na tela inicial.';show('instalar',true);});
@@ -795,16 +796,12 @@ $('android').onclick=async()=>{
 $('iphone').onclick=()=>{$('passos').textContent='No iPhone, abra esta página no Safari. Toque em Compartilhar e depois em Adicionar à Tela de Início.'};
 const telaEstreita=matchMedia('(max-width: 700px)').matches||innerWidth<=700;
 show('desktop',true);
-show('atalhoIOS',orientarIOS);
+show('atalhoIOS',orientarIOS||etapaInstalacaoIOS);
 show('instalarIOSP1',ofertaAtalhoIOS);
-show('abrirComunidadeSafari',ios&&!inline&&veioDaP1);
-$('instalarIOSP1').onclick=()=>{
- const abrir=$('atalhoIOS').hidden;show('atalhoIOS',abrir);
- $('instalarIOSP1').setAttribute('aria-expanded',String(abrir));
-};
+show('abrirComunidadeSafari',etapaInstalacaoIOS&&standalone);
 $('copiarComunidadeIOS').onclick=async()=>{
  try{await navigator.clipboard.writeText(location.origin+'/comunidade.html');say('Link copiado. Cole na barra de endereço do Safari.');}
- catch{$('linkComunidadeIOS').focus();say('Toque e segure o link para copiar.');}
+ catch{$('linkComunidadeIOS').focus();say('Toque e segure o endereço para copiar.');}
 };
 show('instalarMobile',!podeEnviar&&!orientarIOS);
 $('instalarMobile').onclick=()=>{show('instalar',$('instalar').hidden);};
