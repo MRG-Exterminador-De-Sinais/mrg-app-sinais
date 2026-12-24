@@ -408,6 +408,7 @@ const MRG_P1_EMAIL_MEMORIZADO = "mrg_p1_lembrar_email";
 let MRG_P1_LOGIN_EXECUTANDO = false;
 let MRG_P1_RECUPERACAO_ATIVA = false;
 function mrgMostrarTelaP1(tela="login"){
+  if(tela==="cadastro"){location.assign("/cadastro-mrg.html?origem=p1");return;}
   const ids={login:"loginBox",cadastro:"cadastroBoxP1",recuperar:"recuperarBoxP1",novaSenha:"novaSenhaBoxP1"};
   for(const id of Object.values(ids))el(id)?.classList.add("escondido");
   if(ids[tela])el(ids[tela])?.classList.remove("escondido");

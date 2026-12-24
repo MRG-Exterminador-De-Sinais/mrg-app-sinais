@@ -491,10 +491,10 @@ async function enter(nova=false){
  if(orientarIOS||(!mobile&&!inline)||expulsando)return;
  try{
   const {data,error}=await chat.auth.getSession();if(error)throw error;
-  if(!data.session){reset();show('login',!inline);if(inline)say('Entre no MRG pela P1 para acessar a Comunidade.');return;}
+  if(!data.session){reset();show('cadastroPorta',!inline);show('login',!inline);if(inline)say('Entre no MRG pela P1 para acessar a Comunidade.');return;}
   await ativarNesteCelular(nova);who=data.session.user.id;const r=await rpc('status');adm=!!r.adm;grupo=!!r.grupo;ativo=true;$('apelidoChat').value=r.apelido||'';canal=entradaSuporte?'adm':'lista';setPrazo(r.dias);
   try{$('mute').checked=localStorage.getItem(keyMute())!=='0'}catch{}
-  show('com',true);show('login',false);show('piloto',adm);show('equipe',!!r.dono);say('');nav();sincronizarFotoGrupo(r.grupo_foto_id);await tick(true);
+  show('com',true);show('login',false);show('cadastroPorta',false);show('piloto',adm);show('equipe',!!r.dono);say('');nav();sincronizarFotoGrupo(r.grupo_foto_id);await tick(true);
  }catch(e){reset();show('login',!inline&&!deny(e));show('trocar',!inline&&deny(e));say(error(e));}
 }
 $('nomeChat').onsubmit=async ev=>{
@@ -768,7 +768,7 @@ $('env').onsubmit=async e=>{
  }catch(e){say(error(e));if(deny(e)){reset();show('login',false);}}
  finally{enviando=false;$('send').disabled=false;}
 };
-chat.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){reset();show('login',true)}});
+chat.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){reset();show('login',true);show('cadastroPorta',!inline)}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(ativo){revisarVisiveis();enviarRecibos();tick(true);}else enter()}});
 setInterval(()=>tick(),5000);
 
@@ -818,6 +818,7 @@ $('endereco').href=atalho;$('endereco').textContent=atalho;
 if(entradaSuporte){document.querySelector('h1').textContent='Suporte MRG';$('subtitulo').textContent='Conversa privada com o administrador, sem WhatsApp.';}show('voltarP1',!inline&&(!standalone||veioDaP1));if(inline)show('sair',false);
 
 
+if(!inline)chat.auth.getSession().then(({data})=>{if(!data?.session&&!ativo)show('cadastroPorta',true);}).catch(()=>{});
 if(mobile||inline)enter();
 for(const [id,pista] of [['file',''],['cameraFoto','image'],['cameraVideo','video']])$(id).onchange=()=>{const f=$(id).files[0];$(id).value='';prepararAnexo(f,pista);};
 $('foto').onclick=()=>{menuCamera(false);$('cameraFoto').click();};
