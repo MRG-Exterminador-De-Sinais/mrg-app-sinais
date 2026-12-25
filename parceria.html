@@ -301,7 +301,7 @@ async function rotulosMentoria(){
 }
 function rotuloAssociado(x){
  const atual=x.acesso_atual;
- if((atual==='PRO vigente'||atual==='Elite vigente')&&x.codigo&&dados.mentorias?.has(x.codigo))return 'PRO ELITE · Mentoria';
+ if((atual==='PRO vigente'||atual==='Elite vigente')&&x.codigo&&dados.mentorias?.has(x.codigo))return 'PRO ELITE';
  return atual==='Elite vigente'?'PRO ELITE':atual;
 }
 function renderAssociados(){
@@ -443,7 +443,7 @@ const ment = {
    for(const row of t.linhas){
     const quitado=Number(row.pendente)===0;
     const card=line(root,row.nome+' · '+br(row.valor)+' recebido em '+fmt(row.pago_em),'Parceiro: '+br(row.leandro)+' · Maicon: '+br(row.maicon)+' · '+(quitado?'Quitado':'Pendente '+br(row.pendente)));
-    if(row.valor>0&&row.pago_em<=hoje()&&hoje()<row.elite_ate&&Date.parse(hoje())<Date.parse(row.pago_em)+30*86400000)card.append(el('strong','PRO ELITE · Mentoria · benefício inicial até '+fmt(new Date(Date.parse(row.pago_em)+29*86400000).toISOString().slice(0,10))+' inclusive'));
+    if(row.valor>0&&row.pago_em<=hoje()&&hoje()<row.elite_ate&&Date.parse(hoje())<Date.parse(row.pago_em)+30*86400000)card.append(el('strong','PRO ELITE · benefício inicial até '+fmt(new Date(Date.parse(row.pago_em)+29*86400000).toISOString().slice(0,10))+' inclusive'));
     card.append(el('p','Já repassado: '+br(row.repassado)+' · Abatido: '+br(row.abatido)+' · Grupo até '+fmt(row.elite_ate)+' (data de vencimento).','muted'));
     if(row.orientacao)card.append(el('p','Orientação do MRG: '+new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(row.orientacao))));
     const ativo=row.ciclo_fim&&Date.parse(row.ciclo_fim)>Date.now();

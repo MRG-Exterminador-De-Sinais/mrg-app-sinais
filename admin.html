@@ -1465,7 +1465,7 @@ function beneficioMentoriaAdm(u){
  const fim=mrgMentoriasVigentes.get(String(u.id));
  if(!/^\d{4}-\d\d-\d\d$/.test(fim||'')||!(Date.now()<Date.parse(fim+'T00:00:00-03:00')))return '';
  const ultimo=new Date(Date.parse(fim+'T00:00:00Z')-86400000).toLocaleDateString('pt-BR',{timeZone:'UTC'});
- return '<div class="linha"><b>Benefício temporário</b> <span class="badge liberado">PRO ELITE · Mentoria</span> até '+ultimo+' inclusive</div>';
+ return '<div class="linha"><b>Benefício temporário</b> <span class="badge liberado">PRO ELITE</span> até '+ultimo+' inclusive</div>';
 }
 let mrgPlanosEstado=null;
 async function mrgPlanoCarregarEstado(){
