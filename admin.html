@@ -1349,7 +1349,7 @@ async function excluirAvisoAdmin(id){
 }
 
 async function carregarReceitaMes(){const i=new Date();i.setDate(1);i.setHours(0,0,0,0);const f=new Date(i.getFullYear(),i.getMonth()+1,1);const{data,error}=await db.from("historico_financeiro").select("valor_total,valor,acao,criado_em").gte("criado_em",i.toISOString()).lt("criado_em",f.toISOString());window.RECEITA_MES=error?0:(data||[]).reduce((s,h)=>s+(String(h.acao).toUpperCase()==="PAGO"?Number(h.valor_total??h.valor??0):0),0)}
-async function carregarUsuarios(){$("listaUsuarios").innerHTML="<div class='vazio'>Carregando usuários...</div>";try{await db.rpc("admin_mrg_processar_prazos_free")}catch(e){console.error("Falha ao processar prazos FREE:",e)}const{data,error}=await db.from("perfis").select("*").order("nome",{ascending:true});if(error){$("listaUsuarios").innerHTML="<div class='erro'>"+error.message+"</div>";return}await carregarReceitaMes();window.USUARIOS_CACHE=data||[];await carregarCortesiasIniciaisAdm();await mrgP4CarregarControle(false);await mrgPlanoCarregarEstado();preencherUsuariosAviso();atualizarResumoFinanceiro(data||[]);atualizarCategoriasUsuarios();filtrarUsuarios()}
+async function carregarUsuarios(){$("listaUsuarios").innerHTML="<div class='vazio'>Carregando usuários...</div>";try{await db.rpc("admin_mrg_processar_prazos_free")}catch(e){console.error("Falha ao processar prazos FREE:",e)}const{data,error}=await db.from("perfis").select("*").order("nome",{ascending:true});if(error){$("listaUsuarios").innerHTML="<div class='erro'>"+error.message+"</div>";return}await carregarReceitaMes();window.USUARIOS_CACHE=data||[];await carregarCortesiasIniciaisAdm();await mrgP4CarregarControle(false);await Promise.all([mrgPlanoCarregarEstado(),lerMentoriasAdm()]);preencherUsuariosAviso();atualizarResumoFinanceiro(data||[]);atualizarCategoriasUsuarios();filtrarUsuarios()}
 function atualizarResumoFinanceiro(lista){let pagos=0,pend=0,carencia=0,free=0,lib=0,bloq=0;lista.forEach(u=>{const n=nivelAcessoReal(u);if(n==="PRO_ATIVO")pagos++;else if(n==="PRO_CARENCIA")carencia++;else if(n==="FREE"||n==="PRO_VENCIDO_FREE"||n==="FREE_REINSCRICAO")free++;else if(n==="BLOQUEADO")bloq++;else pend++;if(n!=="CADASTRADO"&&n!=="BLOQUEADO")lib++});$("resumoFinanceiro").innerHTML=`<div class="resumo-grid"><div class="resumo-item"><div class="resumo-num">${pagos}</div><div class="resumo-label">PRO ATIVOS</div></div><div class="resumo-item"><div class="resumo-num">${pend}</div><div class="resumo-label">AGUARDANDO</div></div><div class="resumo-item"><div class="resumo-num">${carencia}</div><div class="resumo-label">PRO CARÊNCIA</div></div><div class="resumo-item"><div class="resumo-num">${free}</div><div class="resumo-label">FREE / EX-PRO</div></div><div class="resumo-item"><div class="resumo-num">${lib}</div><div class="resumo-label">COM ACESSO</div></div><div class="resumo-item"><div class="resumo-num">${bloq}</div><div class="resumo-label">BLOQUEADOS ADM</div></div></div><div class="receita">Receita do mês: ${moeda(window.RECEITA_MES)}</div>`}
 function esc(v){return String(v||"").replace(/'/g,"&#39;")}
 function renderizarUsuarios(lista){
@@ -1363,7 +1363,7 @@ function renderizarUsuarios(lista){
     const btnReativar=(u.cadastro_inativo===true||u.free_encerrado_definitivo===true)
       ?`<button class="pequeno free" onclick="reativarCadastroInativoFree('${u.id}')">REATIVAR FREE</button>`
       :"";
-    return `<div class="usuario-card"><div class="nome">${n}</div><div class="linha"><b>E-mail:</b> ${e}</div><div class="linha"><b>Telefone:</b> ${t}</div><div class="linha"><b>Acesso:</b> ${badgeNivelAcesso(u)}</div>${cortesiaInicialAtivaAdm(u)?`<div class="linha"><b>Cortesia até:</b> ${formatarDataHoraBR(u._cortesiaInicial.fim_em)}</div>`:""}${extraFree}<div class="linha"><b>Financeiro:</b> ${badgeFinanceiro(st)}</div><div class="linha"><b>Último pagamento:</b> ${formatarDataBR(u.data_ultimo_pagamento)}</div><div class="linha"><b>Validade paga:</b> ${formatarDataBR(u.validade_fim)}</div><div class="linha"><b>Carência até:</b> ${formatarDataBR(u.carencia_ate)}</div><div class="linha"><b>Plano financeiro:</b> ${mrgPlanoRotulo(u)}</div><div class="linha"><b>P4 ELITE:</b> ${statusP4Usuario(u)}</div>${mrgP4BotoesUsuario(u)}<div class="acoes"><button class="pequeno pago" onclick="abrirModalPago('${u.id}')">PAGO</button><button class="pequeno free" onclick="abrirModalFree('${u.id}')">FREE</button>${(u.bloqueio_administrativo===true || String(u.nivel_acesso||"").toUpperCase()==="BLOQUEADO")
+    return `<div class="usuario-card"><div class="nome">${n}</div><div class="linha"><b>E-mail:</b> ${e}</div><div class="linha"><b>Telefone:</b> ${t}</div><div class="linha"><b>Acesso:</b> ${badgeNivelAcesso(u)}</div>${cortesiaInicialAtivaAdm(u)?`<div class="linha"><b>Cortesia até:</b> ${formatarDataHoraBR(u._cortesiaInicial.fim_em)}</div>`:""}${extraFree}<div class="linha"><b>Financeiro:</b> ${badgeFinanceiro(st)}</div><div class="linha"><b>Último pagamento:</b> ${formatarDataBR(u.data_ultimo_pagamento)}</div><div class="linha"><b>Validade paga:</b> ${formatarDataBR(u.validade_fim)}</div><div class="linha"><b>Carência até:</b> ${formatarDataBR(u.carencia_ate)}</div><div class="linha"><b>Plano financeiro:</b> ${mrgPlanoRotulo(u)}</div>${beneficioMentoriaAdm(u)}<div class="linha"><b>P4 ELITE:</b> ${statusP4Usuario(u)}</div>${mrgP4BotoesUsuario(u)}<div class="acoes"><button class="pequeno pago" onclick="abrirModalPago('${u.id}')">PAGO</button><button class="pequeno free" onclick="abrirModalFree('${u.id}')">FREE</button>${(u.bloqueio_administrativo===true || String(u.nivel_acesso||"").toUpperCase()==="BLOQUEADO")
 ?`<button class="pequeno free" onclick="desbloquearUsuario('${u.id}')">DESBLOQUEAR</button>`
 :`<button class="pequeno bloquear" onclick="bloquearUsuario('${u.id}')">BLOQUEAR</button>`}${btnReativar}</div><div class="acoes"><button class="pequeno whats" onclick="abrirWhatsapp('${esc(t)}','${esc(n)}','${esc(e)}')">WHATSAPP</button><button class="pequeno cobranca" onclick="abrirCobranca('${u.id}','${esc(t)}','${esc(n)}','${esc(e)}')">COBRANÇA</button><button class="pequeno hist" onclick="abrirHistorico('${u.id}','${esc(n)}')">HISTÓRICO</button><button class="pequeno hist" id="mrgRecBtn-${u.id}" type="button" onclick="mrgRecuperarAssociado('${u.id}')">RECUPERAR SENHA</button></div></div>`;
   }).join("")
@@ -1453,6 +1453,20 @@ function atualizarPreviaPlanoP4(){
  if(status)status.innerText=!mrgP4Controle?"Estado da P4 não consultado.":mrgP4Controle.global?"P4 geral liberada para PRO; exceções individuais prevalecem.":u&&mrgP4Autorizacao(u)?"P4 autorizada individualmente; acompanha a P3.":"P4 geral bloqueada. Liberação individual disponível no cadastro.";
 }
 // Plano pago e vínculo da parceria: sempre consultados no servidor.
+let mrgMentoriasVigentes=new Map();
+async function lerMentoriasAdm(){
+ mrgMentoriasVigentes=new Map();
+ try{
+  const {data,error}=await db.rpc('admin_mrg_mentorias_vigentes_v1');
+  if(!error&&Array.isArray(data))mrgMentoriasVigentes=new Map(data.map(r=>[String(r.perfil_id),r.ate_exclusivo]));
+ }catch{}
+}
+function beneficioMentoriaAdm(u){
+ const fim=mrgMentoriasVigentes.get(String(u.id));
+ if(!/^\d{4}-\d\d-\d\d$/.test(fim||'')||!(Date.now()<Date.parse(fim+'T00:00:00-03:00')))return '';
+ const ultimo=new Date(Date.parse(fim+'T00:00:00Z')-86400000).toLocaleDateString('pt-BR',{timeZone:'UTC'});
+ return '<div class="linha"><b>Benefício temporário</b> <span class="badge liberado">PRO ELITE · Mentoria</span> até '+ultimo+' inclusive</div>';
+}
 let mrgPlanosEstado=null;
 async function mrgPlanoCarregarEstado(){
  try{const {data,error}=await db.rpc("admin_mrg_planos_estado_v1");if(error||!Array.isArray(data))throw error||Error("Estado dos planos não retornado");mrgPlanosEstado=new Map(data.map(x=>[String(x.perfil_id),x]))}
@@ -2446,6 +2460,10 @@ verificarAdmin();
  }
  window.mrgParceriaPonteV2=Object.freeze({
   sessao:sessaoAdmin,
+  comprovante:async function(caller,id){
+   await sessaoAdmin(caller);
+   return db.rpc('mrg_repasse_comprovante_v1',{p_id:id});
+  },
   listas:async function(caller,grafico){
    await sessaoAdmin(caller);
    const {data,error}=await listaPartRpc("estado",grafico,null,true);
