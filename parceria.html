@@ -292,6 +292,18 @@ function partDescricaoPlano(x,formatar=br){
 }
 function normalizarBusca(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
 const gruposAssociados=[['JA_ATIVOS','Já ativos — anteriores','Associados com histórico anterior.'],['TESTE_FREE','Em teste FREE / cortesia','Testes atualmente vigentes.'],['AGUARDANDO_ADESAO','Aguardando adesão','Cadastros aguardando ativação.'],['PARCERIA','Ativos da parceria','Adesão elegível confirmada desde 07/12/2026 ou upgrade PRO → Elite.']];
+async function rotulosMentoria(){
+ try{
+  const {data,error}=await (ponteADM?ponteADM.rotulosMentoria(window):db.rpc('mrg_parceria_rotulos_mentoria_v1'));
+  if(!error&&Array.isArray(data))return new Set(data.map(r=>r.codigo));
+ }catch{}
+ return new Set();
+}
+function rotuloAssociado(x){
+ const atual=x.acesso_atual;
+ if((atual==='PRO vigente'||atual==='Elite vigente')&&x.codigo&&dados.mentorias?.has(x.codigo))return 'PRO ELITE · Mentoria';
+ return atual==='Elite vigente'?'PRO ELITE':atual;
+}
 function renderAssociados(){
  const node=$('associados'),f=$('filtro').value,q=normalizarBusca($('buscaAssociado').value),todos=dados.associados||[];
  node.replaceChildren();const cont=$('contagemAssociados');cont.replaceChildren();
@@ -304,9 +316,9 @@ function renderAssociados(){
   const grupo=el('details');grupo.open=true;grupo.style.cssText='border:1px solid #344355;border-radius:9px;padding:10px;margin:12px 0';
   const cab=el('summary',t+' ('+rows.length+')');cab.style.fontWeight='bold';cab.style.color=k==='PARCERIA'?'#71e3a2':k==='TESTE_FREE'?'#9dc8ff':k==='AGUARDANDO_ADESAO'?'#ffd18a':'#d2d9e0';grupo.append(cab,el('p',nota,'muted'));
   rows.forEach(x=>{
-   const d=line(grupo,nomeAssociado(x),'Cadastro '+fmt(x.cadastro)+' · '+(x.acesso_atual||x.situacao));
+   const d=line(grupo,nomeAssociado(x),'Cadastro '+fmt(x.cadastro)+' · '+(rotuloAssociado(x)||x.situacao));
    if(x.teste_ate)d.append(el('small','Teste até '+fmt(x.teste_ate)));
-   const detalhe=el('details');detalhe.append(el('summary','Detalhes do associado'),el('p',x.acesso_atual||'','muted'),el('p',x.elegibilidade||x.situacao||'','muted'),el('p','Referência interna: '+x.codigo,'muted'));
+   const detalhe=el('details');detalhe.append(el('summary','Detalhes do associado'),el('p',rotuloAssociado(x)||'','muted'),el('p',x.elegibilidade||x.situacao||'','muted'),el('p','Referência interna: '+x.codigo,'muted'));
    const rs=(dados.recebimentos||[]).filter(r=>r.codigo===x.codigo);
    if(!rs.length)detalhe.append(el('p','Nenhum recebimento da parceria registrado.','muted'));
    else rs.forEach(r=>line(detalhe,fmt(r.data)+' · '+partDescricaoPlano(r),'Bonificação vigente '+br(r.bonus_vigente)+(r.estornado_em?' · ESTORNADO':'')));
@@ -337,7 +349,7 @@ async function loadRevisao(){const rows=(await rpc('revisao')).filter(x=>x.motiv
 const elegivel=x.data_pagamento&&(Number(x.valor_inscricao)>0&&!x.ativado||Number(x.valor_inscricao||0)===0&&(x.ativado||x.tipo_pagamento==='UPGRADE_ELITE')&&Number(x.valor_mensalidade)>0)&&Number(x.total)!==0.1;
 if(elegivel){const box=el('details');box.append(el('summary','Conferir e confirmar recebimento'));const ref=el('input');ref.placeholder='Referência única do recebimento';ref.maxLength=200;const sel=el('select');[['MRG','Recebido pelo MRG'],['LEANDRO','Recebido diretamente pelo Leandro']].forEach(([v,t])=>{const o=el('option',t);o.value=v;sel.append(o)});const chk=el('input');chk.type='checkbox';const l=el('label');l.append(chk,document.createTextNode(' Conferi o dinheiro efetivamente recebido.'));box.append(ref,sel,l);let first=null;if(Number(x.valor_inscricao)>0){first=el('input');first.type='checkbox';const ll=el('label');ll.append(first,document.createTextNode(' Confirmei que esta é a primeira adesão real do associado; não é reinscrição de adesão anterior.'));box.append(ll)}btn(box,'Confirmar',async()=>{if(!chk.checked||first&&!first.checked||!ref.value.trim())throw Error('Complete as confirmações e referência.');if(!confirm('Confirmar o recebimento real e apurar bonificação?'))return;await rpc('confirmar',{id:x.id,referencia:ref.value,recebedor:sel.value,real:true,primeira:!!first?.checked});await load()});a.append(box)}else a.append(el('p','Não elegível para confirmação automática; revise a origem, a data, a primeira adesão ou o upgrade.','warn'));
 btn(a,'Marcar sem bonificação',async()=>{const motivo=prompt('Motivo: cortesia, pagante anterior, mensalidade sem adesão etc.');if(!motivo)return;await rpc('ignorar',{id:x.id,motivo});await load()})})}
-async function load(){dados=await rpc('visao');$('painel').hidden=false;$('login').hidden=true;$('voltar').hidden=!adm||!!ponteADM;$('sair').hidden=!!ponteADM;$('alternar').hidden=!adm;$('gestao').hidden=!gestao||!adm;$('alternar').textContent=gestao?'Visualizar como Leandro':'Gerenciar parceria';$('modo').textContent=gestao?'Modo administrador':'Visão do parceiro — somente leitura';render();renderSaques();if(adm&&gestao){await loadSaquesAdmin();await loadRevisao()}if(new URLSearchParams(location.search).get('aba')==='mentoria'&&!ment.auto){ment.auto=true;$('mentoria').open=true;setTimeout(()=>$('mentoria').scrollIntoView({block:'start'}),0)}if(ment.abertos)await ment.carregar();msg('Dados atualizados.')}
+async function load(){const [visao,mentorias]=await Promise.all([rpc('visao'),rotulosMentoria()]);dados={...visao,mentorias};$('painel').hidden=false;$('login').hidden=true;$('voltar').hidden=!adm||!!ponteADM;$('sair').hidden=!!ponteADM;$('alternar').hidden=!adm;$('gestao').hidden=!gestao||!adm;$('alternar').textContent=gestao?'Visualizar como Leandro':'Gerenciar parceria';$('modo').textContent=gestao?'Modo administrador':'Visão do parceiro — somente leitura';render();renderSaques();if(adm&&gestao){await loadSaquesAdmin();await loadRevisao()}if(new URLSearchParams(location.search).get('aba')==='mentoria'&&!ment.auto){ment.auto=true;$('mentoria').open=true;setTimeout(()=>$('mentoria').scrollIntoView({block:'start'}),0)}if(ment.abertos)await ment.carregar();msg('Dados atualizados.')}
 async function init(){
  const sess=ponteADM?await ponteADM.sessao(window):await db.auth.getSession();
  if(sess?.error)throw Error('Não foi possível verificar a sessão. Atualize a página.');

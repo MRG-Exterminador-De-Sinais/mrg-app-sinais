@@ -2460,6 +2460,10 @@ verificarAdmin();
  }
  window.mrgParceriaPonteV2=Object.freeze({
   sessao:sessaoAdmin,
+  rotulosMentoria:async function(caller){
+   await sessaoAdmin(caller);
+   return db.rpc('mrg_parceria_rotulos_mentoria_v1');
+  },
   comprovante:async function(caller,id){
    await sessaoAdmin(caller);
    return db.rpc('mrg_repasse_comprovante_v1',{p_id:id});
