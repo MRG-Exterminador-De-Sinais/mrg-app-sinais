@@ -171,7 +171,7 @@
 (()=>{
   if(/Android/i.test(navigator.userAgent||''))return;
   // Community only. Never requests OS permission without a user gesture.
-  if(typeof podeEnviar==="undefined"||!podeEnviar)return;
+  if(typeof mobile==="undefined"||!mobile||typeof podeEnviar==="undefined"||!podeEnviar)return;
   const container=document.getElementById("com"), list=document.getElementById("convLista"),
         settings=document.getElementById("ajustesChat"), silencio=document.getElementById("mute");
   if(!container||!list||!settings)return;

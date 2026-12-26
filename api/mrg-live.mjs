@@ -67,9 +67,19 @@ export default async function handler(req,res){
     const selected=acao==='silenciarTodos'?online:online.filter(x=>x.identity===alvo);
     if(acao!=='silenciarTodos'&&(!selected.length||!uuid.test(alvo)))return fail(400,'Participante indisponível');
     if(grant&&!allowed.get(alvo)?.mao)return fail(403,'Aguarde o pedido de palavra');
-    await Promise.all(selected.map(x=>api.updateParticipant(room,x.identity,{permission:{
-     canSubscribe:true,canPublish:grant,canPublishSources:grant?viewerSources:[],canPublishData:false,canUpdateMetadata:false
-    }})));
+    const rights=publish=>({permission:{
+     canSubscribe:true,canPublish:publish,canPublishSources:publish?viewerSources:[],canPublishData:false,canUpdateMetadata:false
+    }});
+    await Promise.all(selected.map(async x=>{
+     const result=await api.updateParticipant(room,x.identity,rights(grant));
+     const p=result?.permission, sources=p?.canPublishSources||[];
+     const valid=result?.identity===x.identity&&p?.canPublish===grant&&(!grant||
+      (p.canSubscribe&&!p.canPublishData&&!p.canUpdateMetadata&&sources.length===viewerSources.length&&viewerSources.every(t=>sources.includes(t))));
+     if(!valid){
+      if(grant)await api.updateParticipant(room,x.identity,rights(false));
+      throw Error('Permissão não confirmada');
+     }
+    }));
     if(grant)await rpc('atender',{codigo,alvo});
    }
   }

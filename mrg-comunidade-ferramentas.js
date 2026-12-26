@@ -23,9 +23,33 @@ window.mrgTools=(()=>{
  open.disabled=true;
  try{const blob=await baixarMidia(m.arquivo);if(!card.isConnected||token!==key())return;
  const el=markup(m.tipo==='image'?'img':m.tipo);el.controls=true;el.playsInline=true;el.className='pvMedia';
- const seen=async()=>{if(token!==key()||m.minha||m.recibo>=3)return;try{await rpcDireto('confirmar',{id:g,itens:[{id:m.id,estado:3}]})}catch{say('Não foi possível confirmar a leitura.')}};
- if(m.tipo==='image'){el.alt='Foto da conversa';el.onload=seen;el.onclick=()=>menu('Foto',el.cloneNode())}
- else el.onplaying=()=>{document.querySelectorAll('audio,video').forEach(n=>{if(n!==el)n.pause()});seen()};
+ let pending=false,ok=false;
+ const seen=async()=>{
+  if(ok||pending||m.minha||m.recibo>=3||token!==key()||!el.isConnected||document.hidden)return;
+  if(m.tipo!=='audio'){
+   const r=el.getBoundingClientRect(),b=$('directStream').getBoundingClientRect();
+   if(document.querySelector('dialog[open]')||!r.width||!r.height||r.bottom<=Math.max(0,b.top)||r.top>=Math.min(innerHeight,b.bottom))return;
+  }
+  if(m.tipo!=='image'){
+   let duration=0;for(let i=0;i<el.played.length;i++)duration+=el.played.end(i)-el.played.start(i);
+   if(duration<.2)return;
+  }
+  pending=true;
+  try{
+   if(!(m.recibo>=2))await rpcDireto('confirmar',{id:g,itens:[{id:m.id,estado:2}]});
+   if(token===key()){await rpcDireto('confirmar',{id:g,itens:[{id:m.id,estado:3}]});ok=true}
+  }catch{say('Não foi possível confirmar a leitura.')}finally{pending=false}
+ };
+ if(m.tipo==='image'){
+  el.alt='Foto da conversa';
+  el.onload=()=>{seen();if(window.IntersectionObserver){
+   const ob=new IntersectionObserver(entries=>{if(entries.some(z=>z.isIntersecting))seen().then(()=>{if(ok||!el.isConnected)ob.disconnect()});else if(!el.isConnected)ob.disconnect()},{root:$('directStream')});ob.observe(el)
+  }};
+  el.onclick=()=>{seen();menu('Foto',el.cloneNode())}
+ }else{
+  el.onplaying=()=>document.querySelectorAll('audio,video').forEach(n=>{if(n!==el)n.pause()});
+  el.ontimeupdate=seen;
+ }
  const u=URL.createObjectURL(blob);urls.set(el,u);el.src=u;open.replaceWith(el)
  }finally{open.disabled=false}
  });card.append(open)}
