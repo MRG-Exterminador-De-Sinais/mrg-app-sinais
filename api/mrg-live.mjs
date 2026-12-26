@@ -10,7 +10,19 @@ export default async function handler(req,res){
  if(req.method!=='POST')return fail(405,'Use POST');
  if(env.MRG_LIVE_ENABLED!=='1')return fail(404,'Piloto desativado');
  const origin=req.headers.origin;
- if(!origin||origin!==env.MRG_LIVE_ORIGIN||!/^https:\/\//.test(origin))return fail(403,'Origem indisponível');
+ const expected=env.MRG_LIVE_ORIGIN;
+ const rejectOrigin=()=>fail(403,'Origem indisponível');
+ if(!expected||!/^https:\/\//.test(expected))return rejectOrigin();
+ if(origin!==expected){
+  // Só para ausência real. Nunca aceitar null, vazio ou outro domínio.
+  if(origin!==undefined||req.headers['sec-fetch-site']!=='same-origin'||
+     req.headers['sec-fetch-mode']!=='cors'||req.headers['x-mrg-live']!=='1')return rejectOrigin();
+  try{
+   const site=new URL(expected),ref=new URL(req.headers.referer);
+   if(site.origin!==expected||ref.origin!==expected||ref.protocol!=='https:'||
+      req.headers.host!==site.host||ref.username||ref.password)return rejectOrigin();
+  }catch{return rejectOrigin()}
+ }
  const bearer=req.headers.authorization||'';
  if(!/^Bearer [a-zA-Z0-9._-]{20,6000}$/.test(bearer))return fail(401,'Entre no MRG');
  const {acao,codigo,alvo}=req.body||{};

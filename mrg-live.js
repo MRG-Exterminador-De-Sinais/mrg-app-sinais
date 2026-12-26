@@ -37,11 +37,13 @@ const desktop=()=>!(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navig
 const active=()=>comunidade?ativo&&grupo&&!entradaSuporte:mrgLogado&&[3,4].includes(MRG_PAGINA_ATUAL)&&MRG_ACESSO?.carregado&&MRG_ACESSO['pagina_'+MRG_PAGINA_ATUAL]===true;
 const rpc=async(name,args)=>{const {data,error}=await cliente.rpc(name,args);if(error)throw error;return data};
 const live=(acao,dados={})=>rpc('mrg_live_v1',{acao,dados});
+const liveLink=id=>'https://mrg-app-sinais.vercel.app/comunidade.html?live='+encodeURIComponent(id);
+const pcApp=()=>typeof mrgPCInstalado!=='undefined'&&mrgPCInstalado;
 const api=async(acao,codigo,alvo)=>{
  const {data}=await cliente.auth.getSession();
  if(!data.session||data.session.user.id!==user)throw Error();
- const r=await fetch('/api/mrg-live',{method:'POST',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(12000),
- headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({acao,codigo,alvo})});
+ const r=await fetch('/api/mrg-live',{method:'POST',cache:'no-store',credentials:'omit',mode:'cors',redirect:'error',referrerPolicy:'strict-origin',signal:AbortSignal.timeout(12000),
+ headers:{'X-MRG-Live':'1',Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({acao,codigo,alvo})});
  const j=await r.json();if(!r.ok)throw {publicMessage:j.error};return j;
 };
 const dateFmt=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
@@ -164,7 +166,10 @@ async function join(e){
   await room.connect(url,token,{autoSubscribe:true});
   if(s.closed){await room.disconnect(true);return}
   ui.status('Ao vivo');status.textContent='';s.people();render();refresh();
- }catch(err){closeLive();loading=null;render();say(err.publicMessage||'Conexão indisponível. Toque para tentar novamente.')}
+ }catch(err){closeLive();loading=null;render();if(err.publicMessage==='Origem indisponível'){
+   say('Origem recusada. Abra a Comunidade no Safari ou Chrome e entre com sua conta.');
+   const a=make('a','Abrir a live no endereço oficial');a.href=liveLink(e.codigo);a.style.color='#9ee8ff';nav.append(a);
+  }else say(err.publicMessage||'Conexão indisponível. Toque para tentar novamente.')}
 }
 function setup(s,e,R,T){
  const {room,ui,host,codigo}=s,me=room.localParticipant;
@@ -228,16 +233,39 @@ function setup(s,e,R,T){
  const cam=btn('Ligar câmera',async()=>{await me.setCameraEnabled(!me.isCameraEnabled);draw()},tools);
  let screen,hand;
  if(host){
+  const help=make('div');help.hidden=true;help.style.cssText='flex-basis:100%;padding:4px';
+  const link=make('input');link.type='text';link.readOnly=true;link.value=liveLink(codigo);
+  link.setAttribute('aria-label','Endereço da live');link.onclick=()=>link.select();
+  help.append(make('small','Cole no Chrome do PC. Use a mesma conta. Feche a janela flutuante antes de entrar pelo navegador, sem encerrar a live.'),link);
+  btn('Copiar link da live',async()=>{
+   try{await navigator.clipboard.writeText(link.value);ui.status('Link copiado. Cole no Chrome.')}
+   catch{link.focus();link.select();ui.status('Use Ctrl+C para copiar o link.')}
+  },help);
+  const external=btn('Abrir live no navegador',()=>{
+   help.hidden=false;ui.resize();
+   if(!pcApp())window.open(link.value,'_blank','noopener,noreferrer');
+   else{link.focus();link.select();ui.status('Copie o endereço para o Chrome.')}
+  },tools);
+  if(pcApp())external.textContent='Usar Chrome para transmitir';
+  external.hidden=!pcApp();tools.append(help);
   screen=btn('Compartilhar tela',async()=>{
    const enable=!me.isScreenShareEnabled;
    try{
+    if(enable){
+     const policy=document.permissionsPolicy||document.featurePolicy;
+     if(!navigator.mediaDevices?.getDisplayMedia||policy?.allowsFeature?.('display-capture')===false){
+      external.hidden=false;ui.status('Captura indisponível neste app. Use o Chrome do PC.');return;
+     }
+    }
     await me.setScreenShareEnabled(enable,{audio:true,resolution:{width:1280,height:720,frameRate:15}},{screenShareEncoding:{maxBitrate:1500000,maxFramerate:15}});
     if(enable&&me.isScreenShareEnabled){
      const pub=me.getTrackPublication(T.Source.ScreenShareAudio);
      ui.status(pub?.track&&!pub.isMuted?'Faixa de áudio da tela publicada.':'Tela sem áudio. Pare e escolha uma aba com “Compartilhar áudio”.');
     }else ui.status(enable?'Compartilhamento indisponível.':'Tela desligada.');
    }catch(err){
-    ui.status(me.isScreenShareEnabled?'Confira as faixas da tela ou pare e compartilhe novamente.':err?.name==='NotAllowedError'?'Compartilhamento cancelado ou bloqueado.':'Falha ao compartilhar a tela.');
+    external.hidden=false;
+    const message={NotAllowedError:'Seleção cancelada ou captura bloqueada.',NotReadableError:'O sistema bloqueou a leitura da tela.',InvalidStateError:'Volte à janela e clique de novo.',NotSupportedError:'Este app não oferece captura de tela.'}[err?.name];
+    ui.status(me.isScreenShareEnabled?'Confira as faixas da tela ou pare e compartilhe novamente.':(message||'Não foi possível iniciar a captura.')+' Tente no Chrome do PC.');
    }finally{draw()}
   },tools);
   btn('Silenciar todos',()=>api('silenciarTodos',codigo),tools);

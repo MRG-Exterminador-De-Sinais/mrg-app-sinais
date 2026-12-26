@@ -795,7 +795,7 @@ db.auth.onAuthStateChange((evento)=>{if(evento==="PASSWORD_RECOVERY")mrgMostrarT
 
 <dialog id="mrgComunidadeDialog" style="width:min(96vw,850px);height:88vh;max-height:94vh;padding:12px;border-radius:14px;background:#0c1824;color:white;border:1px solid #526d86">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;height:42px"><strong id="mrgComunidadeTitulo">Comunidade MRG</strong><button type="button" style="width:auto;flex:0 0 auto;margin:0;padding:6px 12px" onclick="document.getElementById('mrgComunidadeDialog').close()">Fechar</button></div>
-<iframe title="Comunidade MRG" id="mrgComunidadeFrame" allow="microphone 'self'; camera 'self'" style="display:block;border:0;width:100%;height:calc(100% - 42px)"></iframe></dialog>
+<iframe title="Comunidade MRG" id="mrgComunidadeFrame" allow="microphone 'self'; camera 'self'; display-capture 'self'" style="display:block;border:0;width:100%;height:calc(100% - 42px)"></iframe></dialog>
 <script>
 function mrgAbrirComunidade(ev,canal){
  // Em iPhone e Android, abre dentro da P1 e reaproveita a sessão existente.

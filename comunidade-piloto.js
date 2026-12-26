@@ -799,6 +799,13 @@ setInterval(()=>tick(),5000);
 
 const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const mobile=ios||!!navigator.userAgentData?.mobile||/Android/i.test(navigator.userAgent);
+const mrgPCInstalado=!mobile&&(()=>{
+ try{
+  const h=window.MRG_APP_SHELL||(parent!==window&&parent.location.origin===location.origin&&parent.MRG_APP_SHELL);
+  if(h?.isNative===true&&h.isApp===true&&h.platform==='PC')return true;
+ }catch{}
+ return /Windows NT/i.test(navigator.userAgent)&&/Electron[/][0-9]/i.test(navigator.userAgent);
+})();
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 // A P1 instalada e a Comunidade instalada podem ambas aparecer em standalone no iOS.
 // A origem explícita identifica a entrada pela P1; o referrer cobre links antigos.
@@ -807,11 +814,19 @@ const veioDaP1=(()=>{
  try{const anterior=new URL(document.referrer);return anterior.origin===location.origin&&(anterior.pathname==='/p1.html'||(anterior.pathname==='/comunidade.html'&&anterior.searchParams.get('origem')==='p1'));}catch{return false;}
 })();
 const podeEnviar=mobile&&standalone&&!inline&&(!ios||!veioDaP1);
-const orientarIOS=ios&&!standalone&&!inline;
-const ofertaAtalhoIOS=ios&&!podeEnviar;
+const orientarIOS=ios&&!standalone&&!inline&&window.parent===window;
+// Um iframe da P1 instalada não é a Comunidade iniciada pelo próprio ícone.
+const instalacaoViaP1=veioDaP1&&window.parent!==window;
+const oferecerInstalacao=!standalone||instalacaoViaP1;
+const ofertaAtalhoIOS=ios&&oferecerInstalacao;
+const ofertaAndroid=!ios&&/Android/i.test(navigator.userAgent)&&oferecerInstalacao;
+const dispositivoIOS=/iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'iPad':'iPhone';
 let eventoInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();eventoInstalar=e;});
-window.addEventListener('appinstalled',()=>{$('passos').textContent='Agora feche esta aba e abra o ícone Comunidade MRG na tela inicial.';show('instalar',true);});
+window.addEventListener('appinstalled',()=>{
+ eventoInstalar=null;
+ for(const id of ['instalarMobile','instalar','atalhoIOS','instalarIOSP1'])show(id,false);
+});
 $('endereco').textContent=location.origin+'/comunidade.html';
 $('copiar').onclick=async()=>{try{await navigator.clipboard.writeText($('endereco').href);say('Link copiado. Abra no celular.')}catch{say('Copie o endereço mostrado acima.')}};
 $('android').onclick=async()=>{
@@ -820,7 +835,11 @@ $('android').onclick=async()=>{
 };
 $('iphone').onclick=()=>{$('passos').textContent='No iPhone, abra esta página no Safari. Toque em Compartilhar e depois em Adicionar à Tela de Início.'};
 const telaEstreita=matchMedia('(max-width: 700px)').matches||innerWidth<=700;
-show('desktop',true);
+show('desktop',ofertaAndroid);
+show('iphone',false);
+show('android',ofertaAndroid);
+$('atalhoIOS').setAttribute('aria-label','Adicionar ao '+dispositivoIOS);
+$('atalhoIOS').querySelector('h2').textContent='Adicionar ao '+dispositivoIOS;
 show('atalhoIOS',false);
 show('instalarIOSP1',ofertaAtalhoIOS);
 async function copiarInstalacaoIOS(){
@@ -829,7 +848,7 @@ async function copiarInstalacaoIOS(){
  try{await navigator.clipboard.writeText(campo.value);status.textContent='Endereço copiado. Abra o Safari agora.';}
  catch{campo.focus();campo.select();status.textContent='Toque e segure o endereço para copiar.';}
 }
-$('instalarIOSP1').textContent=orientarIOS?'📲 Adicionar ao iPhone':'📲 Baixar via Safari';
+$('instalarIOSP1').textContent=orientarIOS?'📲 Adicionar ao '+dispositivoIOS:'📲 Baixar via Safari';
 $('instalarIOSP1').onclick=()=>{
  if(orientarIOS){show('atalhoIOS',$('atalhoIOS').hidden);return;}
  const dlg=$('dialogInstalarIOS');
@@ -837,9 +856,9 @@ $('instalarIOSP1').onclick=()=>{
  copiarInstalacaoIOS();
 };
 $('copiarComunidadeIOS').onclick=copiarInstalacaoIOS;
-show('instalarMobile',!podeEnviar&&!ofertaAtalhoIOS);
+show('instalarMobile',ofertaAndroid);
 $('instalarMobile').onclick=()=>{show('instalar',$('instalar').hidden);};
-show('instalar',!podeEnviar&&!orientarIOS);
+show('instalar',ofertaAndroid);
 const atalho=location.origin+'/comunidade.html'+(entradaSuporte?'?canal=adm':'');
 $('endereco').href=atalho;$('endereco').textContent=atalho;
 if(entradaSuporte){document.querySelector('h1').textContent='Suporte MRG';$('subtitulo').textContent='Conversa privada com o administrador, sem WhatsApp.';}show('voltarP1',!inline&&(!standalone||veioDaP1));if(inline)show('sair',false);
