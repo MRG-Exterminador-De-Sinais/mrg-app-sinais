@@ -366,7 +366,7 @@ html.modo-split .mrg-web-p2 .mrg-p2-acoes .p2-alerta-toggle{font-size:8px;min-he
     <button type="button" onclick="mrgP2Navegar(1)" title="P1 Estudos">P1 · ESTUDOS</button>
     <button type="button" onclick="mrgP2Navegar(3)" title="P3 PRO">P3 · PRO</button>
     <button type="button" onclick="mrgP2Navegar(4)" title="P4 Aviator Elite">P4 · ELITE</button>
-    <div class="p2-alerta-area"><div class="p2-live" id="p2AlertaEstado">ALERTAS OPCIONAIS</div><button type="button" class="p2-alerta-toggle" onclick="mrgAbrirBoom()">Aposta Boom</button><button aria-pressed="false" class="p2-alerta-toggle" id="p2AlertaToggle" onclick="mrgP2AlternarAlertas()" type="button">Ativar notificações</button></div>
+    <div class="p2-alerta-area"><div class="p2-live" id="p2AlertaEstado">ALERTAS OPCIONAIS</div><button aria-pressed="false" class="p2-alerta-toggle" id="p2AlertaToggle" onclick="mrgP2AlternarAlertas()" type="button">Ativar notificações</button></div>
   </nav>
   <div class="p2-live" id="p2AtualizacaoTopo" hidden>AGUARDANDO LEITURA</div>
 </header>
@@ -511,98 +511,6 @@ async function p2ConferirAcesso(){try{const sessaoOk=await p2SessaoValida();if(s
 let p2RadarDados=null,p2RadarOcupado=false;
 async function p2CarregarRadar15(){if(!p2Ativo()||p2RadarOcupado)return;p2RadarOcupado=true;try{p2RadarDados=await MRGProjecoes15.ler(db);MRGProjecoes15.render(byId("p2Radar15"),p2RadarDados)}catch(e){p2RadarDados=null;MRGProjecoes15.render(byId("p2Radar15"),null,{erro:true})}finally{p2RadarOcupado=false;window.dispatchEvent(new Event("mrg-radar15-p2"))}}
 async function p2Abrir(){const ok=await p2ConferirAcesso();if(ok){try{if(!await p2CortesiaIniciar()&&p2CortesiaFree()){if(document.hidden){document.addEventListener('visibilitychange',function retomar(){if(!document.hidden){document.removeEventListener('visibilitychange',retomar);location.reload()} });return}p2CortesiaBloquear('ACESSO FREE INDISPONÍVEL · RETORNE À P1');return}}catch(e){p2CortesiaBloquear('NÃO FOI POSSÍVEL VALIDAR O TEMPO FREE · RETORNE À P1');return}p2CortesiaProgramar()}if(!ok){byId('mrgPagina2').hidden=true;byId('mrgAcessoBloqueadoP2').hidden=false;return}byId('mrgPagina2').hidden=false;byId('mrgAcessoBloqueadoP2').hidden=true;await Promise.all([p2LerSnapshot(),p2LerHistorico(),p2LerProResumo(),p2LerP4Resumo(),p2NorteCarregar()]);p2IniciarTimers();p2TentarBridge();p2CarregarRadar15()}
-window.mrgAbrirBoom=async function(){
- if(!p2Ativo()||document.getElementById('boomP2'))return;
- const d=document.createElement('dialog');d.id='boomP2';
- d.style.cssText='width:min(96vw,900px);max-height:90dvh;overflow:auto;background:#041017;color:white;border:1px solid #365066;border-radius:14px;padding:10px';
- d.innerHTML='<header style="display:flex;justify-content:space-between;position:sticky;top:0;z-index:9;background:#041017;padding:8px">P2 · APOSTA BOOM<button type="button">Voltar</button></header><div role="status"></div><main></main>';
- const main=d.querySelector('main'),note=d.querySelector('[role=status]');
- const byId=id=>d.querySelector('#boom_'+id),set=(id,v)=>{const n=byId(id);if(n)n.textContent=v};
- let filter='TODAS',limit=50,seq=0,busy=false;
- function build(){
- main.replaceChildren();
- for(const name of ['p2-mainpred','p2-mapa-prospectivo','p2-hipoteses-curto-prazo','p2-leitura-publicada','p2-history']){
- const n=document.querySelector('section.'+name).cloneNode(true);
- n.removeAttribute('id');n.style.cssText='display:block!important;position:static;height:auto;max-height:none;margin:8px 0';
- n.querySelectorAll('[id]').forEach(e=>{e.id='boom_'+e.id;e.replaceChildren()});
- n.querySelectorAll('button').forEach(b=>{
- const f=b.dataset.p2f,more=b.getAttribute('onclick')?.includes('CarregarMais');
- b.removeAttribute('onclick');b.removeAttribute('data-p2f');b.classList.toggle('active',f===filter);
- b.onclick=()=>{if(more)limit=Math.min(1000,limit+(filter==='TODAS'?50:100));else{filter=f||'TODAS';limit=filter==='TODAS'?50:100}read(true)};
- });
- main.append(n);
- }
- const norte=document.getElementById('p2ResumoRoxoResultados').cloneNode(true);norte.id='boom_norte';norte.querySelectorAll('[id]').forEach(e=>e.id='boom_'+e.id);norte.style.cssText='display:block!important;position:static;height:auto';main.insertBefore(norte,main.lastChild);
- }
- function paint(data){
- const s=data.leitura,p2Historico=data.historico,p2HistoricoLimitado=false;
- function p2RenderHistorico(){
- const rows=p2Historico;
- set('p2HistoricoMeta',rows.length+' velas'+(p2HistoricoLimitado?' · 24H / aguardando arquivo histórico':''));
- byId('p2HistoricoGrid').innerHTML=rows.length?rows.map(v=>{
- const n=Number(v.multiplicador)||0,hue=p2CorRegistro(v);
- const hora=String(v.hora||p2LerHora(v.data_hora)).slice(-8);
- return '<div class="mrg-vela-card '+hue+'"><div class="mrg-vela-mult">'+escapeHtml(n.toFixed(2))+'x</div><div class="mrg-vela-hora">'+escapeHtml(hora)+'</div></div>';
- }).join(''):'<div class="p2-empty">Nenhuma vela encontrada para este filtro na fonte disponível.</div>';
-}
-function p2PintarTipo(tipo){let rgb='40,229,155',hex='#28e59b';const t=String(tipo).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();if(t.includes('ROSA')){rgb='255,75,167';hex='#ff4ba7'}else if(t.includes('ROXA')||t.includes('ROXO')||t.includes('SURF')){rgb='173,105,255';hex='#ad69ff'}else if(t.includes('AZUL')||t.includes('VALA')){rgb='54,195,248';hex='#36c3f8'}const root=d;root.style.setProperty('--p2pred',hex);root.style.setProperty('--p2pred-rgb',rgb)}
- function p2NorteRenderizar(dados){
- const ultimos=(Array.isArray(dados)?dados:[]).slice(0,10);
- const acertos=ultimos.filter(x=>x.resultado==='ACERTO').length;
- const protecoes=ultimos.filter(x=>x.resultado==='PROTECAO').length;
- const erros=ultimos.filter(x=>x.resultado==='ERRO').length;
- const bons=acertos+protecoes;
- const pctN=ultimos.length?Math.round(100*bons/ultimos.length):null;
- const root=byId('p2RoxoAssertividade');root.replaceChildren();
- const num=document.createElement('b');num.textContent=pctN===null?'—':pctN+'%';
- const label=document.createElement('span');const latest=ultimos[0];
- label.textContent=latest?(latest.resultado==='ERRO'?'↓ último ERRO':latest.resultado==='PROTECAO'?'↑ última PROTEÇÃO':'↑ último ACERTO'):'SEM RESULTADOS CONFERIDOS';
- label.className=latest?.resultado==='ERRO'?'p2-resultado-erro':'p2-resultado-acerto';
- root.append(num,label);
- const barra=byId('p2RoxoBarra');
- // A barra sempre exibe o INICIO do gradiente completo, sem comprimir as cores
- // ate o fim da parte preenchida (50% = esquerda vermelha, ponta branca).
- const progresso=pctN??0;
- barra.style.width=progresso+'%';
- barra.style.backgroundSize=(progresso>0?(10000/progresso).toFixed(3):100)+'% 100%';
- const cor=pctN===null?'#adbfbd':p2NorteCor(pctN);
- num.style.color=cor;
- set('p2RoxoStatus',ultimos.length?acertos+' acertos · '+protecoes+' proteções · '+erros+' erros · '+ultimos.length+'/10 resultados do Analista':'Aguardando previsões com resultado confirmado.');
- set('p2NorteOrigem',ultimos.length===10?'ÚLTIMOS 10 RESULTADOS DO ANALISTA':'RESULTADOS CONCLUÍDOS: '+ultimos.length+'/10');
-}
-
- build();p2NorteRenderizar(data.norte);p2RenderHistorico();
- if(!s){note.textContent='Aguardando publicação Boom';return}
- const generated=first(s,['gerado_em','publicado_em','data_hora','atualizado_em'],data.atualizado_em);const tipo=String(first(s,['proxima_tipo','leitura_tipo','tipo','previsao_tipo'],'AGUARDANDO')).toUpperCase();const conf=first(s,['proxima_confianca','proxima_forca','leitura_confianca','confianca']);const aud=first(s,['auditoria30'],{})||{};const alt=String(first(s,['proxima_segundo_tipo','alternativa_tipo'],'--')).toUpperCase(),af=first(s,['proxima_segundo_forca','alternativa_confianca']);const ce=first(s,['convergencia_expansao']);let cv=first(s,['convergencia','forca','proxima_convergencia'],'--');if(ce&&typeof ce==='object'){const x=[ce.alvo?String(ce.alvo).toUpperCase():'',ce.score!=null?pct(ce.score):'',Number(ce.total_fontes)>0?String(ce.fontes||0)+'/'+ce.total_fontes+' FONTES':'',ce.nivel?String(ce.nivel).toUpperCase():''].filter(Boolean);if(x.length)cv=x.join(' · ')}
- set('p2Tipo',tipo);set('p2Confianca',pct(conf));set('p2Status',first(s,['proxima_status','status'],'Leitura publicada pelo Analista'));
- set('p2Ultima',mult(first(s,['ultima','ultima_mult','ultima_vela'])));set('p2Conviccao',pct(first(s,['conviccao'])));
- set('p2Exato30',pct(first(aud,['exato_pct','exato30'],first(s,['exato_30','exato30']))));set('p2Familia30',pct(first(aud,['familia_pct','familia30'],first(s,['familia_30','familia30']))));
- set('p2Melhor',tipo+(conf!=null?' · '+pct(conf):''));set('p2Alternativa',alt==='--'?'--':alt+(af!=null?' · '+pct(af):''));set('p2Convergencia',cv);
- set('p2Atualizacao',p2LerHora(generated));set('p2Gatilho',p2FormatarGatilho(s.ultima));
- const hs=first(s,['hipoteses_vela','hipoteses'],[]);let lista=[];if(Array.isArray(hs)){lista=hs.map((v,i)=>({nome:typeof v==='object'?first(v,['tipo','alvo','nome','faixa'],'HIPÓTESE '+(i+1)):'HIPÓTESE '+(i+1),v}))}else if(hs&&typeof hs==='object')lista=Object.entries(hs).map(([nome,v])=>({nome,v}));
- byId('p2Hipoteses').innerHTML=lista.length?lista.slice(0,8).map(o=>'<div class="p2-hip-item"><span class="p2-hip-nome">'+escapeHtml(p2NomeHipotese(o.nome))+'</span><span class="p2-hip-valor">'+escapeHtml(p2TextoHip(o.v)||'--')+'</span></div>').join(''):'<div class="p2-empty">Sem hipóteses publicadas.</div>';
-
- p2PintarTipo(tipo);note.textContent='Histórico Boom · 24h';
- }
- async function read(force=false){
- if(!d.open||busy&&!force)return;
- const id=++seq;busy=true;
- try{
- if(!p2Ativo()||await p2SessaoValida()!==true)throw Error();
- const {data,error}=await db.rpc('mrg_p2_boom_v1',{p_filtro:filter,p_limite:limit,p_sessao:p2CortesiaSessao});
- if(id!==seq||!d.open)return;
- if(error||!data||!p2Ativo())throw Error();
- paint(data)
- }catch(e){if(id===seq){main.replaceChildren();note.textContent='Leitura Boom indisponível'}}
- finally{if(id===seq)busy=false}
- }
- document.body.append(d);d.showModal();d.querySelector('button').onclick=()=>d.close();
- const timer=setInterval(()=>read(),6000);
- const hide=()=>{if(document.hidden)d.close()};
- document.addEventListener('visibilitychange',hide);
- d.onclose=()=>{seq++;clearInterval(timer);document.removeEventListener('visibilitychange',hide);d.remove()};
- await read()
-};
 async function p2LerSnapshot(){if(!p2Ativo()||p2Ocupado)return;p2Ocupado=true;try{const {data,error}=await db.from('mrg_analista_snapshot_app').select('snapshot_json,atualizado_em').eq('id',1).maybeSingle();if(error)throw error;if(!data?.snapshot_json){p2Aviso('AGUARDANDO PUBLICAÇÃO DO ANALISTA');return}const s=typeof data.snapshot_json==='string'?JSON.parse(data.snapshot_json):data.snapshot_json;const generated=first(s,['gerado_em','publicado_em','data_hora','atualizado_em'],data.atualizado_em);const nextKey=String(first(s,['numero_rodada'],'')||'')+'|'+String(generated||'');if(nextKey===p2SnapshotChave)return;p2SnapshotChave=nextKey;
  const tipo=String(first(s,['proxima_tipo','leitura_tipo','tipo','previsao_tipo'],'AGUARDANDO')).toUpperCase();const conf=first(s,['proxima_confianca','proxima_forca','leitura_confianca','confianca']);const aud=first(s,['auditoria30'],{})||{};const alt=String(first(s,['proxima_segundo_tipo','alternativa_tipo'],'--')).toUpperCase(),af=first(s,['proxima_segundo_forca','alternativa_confianca']);const ce=first(s,['convergencia_expansao']);let cv=first(s,['convergencia','forca','proxima_convergencia'],'--');if(ce&&typeof ce==='object'){const x=[ce.alvo?String(ce.alvo).toUpperCase():'',ce.score!=null?pct(ce.score):'',Number(ce.total_fontes)>0?String(ce.fontes||0)+'/'+ce.total_fontes+' FONTES':'',ce.nivel?String(ce.nivel).toUpperCase():''].filter(Boolean);if(x.length)cv=x.join(' · ')}
  set('p2Tipo',tipo);set('p2Confianca',pct(conf));set('p2Status',first(s,['proxima_status','status'],'Leitura publicada pelo Analista'));
@@ -938,7 +846,7 @@ const pro=btn("",()=>info("Conheça a P3 PRO",["p2ProUltimos5"],true),"b5-pro"),
 const actions=el("div","b5-row"),alert=btn("Notificações",()=>{mrgP2AlternarAlertas();schedule()}),clock=el("div","b5-clock"),config=btn("⚙ Ajustes",()=>settings(false));actions.append(alert,clock,config);
 const legal=el("div","b5-legal"),legalText=el("span","","18+ · APOSTA NÃO É INVESTIMENTO · JOGUE COM RESPONSABILIDADE"),hist=btn("▼ HISTÓRICO",openHistory);legal.append(legalText,hist);
 const candles=el("div","b5-candles");candles.tabIndex=0;candles.setAttribute("role","button");candles.setAttribute("aria-label","Últimas velas. Toque para abrir histórico FREE.");candles.onclick=openHistory;candles.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openHistory()}};
-actions.append(btn("Aposta Boom",window.mrgAbrirBoom));frame.append(pred,norte,shortcuts,vitrines,actions,legal,candles);panel.append(nav,maint,frame);
+frame.append(pred,norte,shortcuts,vitrines,actions,legal,candles);panel.append(nav,maint,frame);
 let mode="",infoIds=[],isPro=false,overlayOpen=false,queued=false,restoreFilter=false,cache=[];
 function overlay(open){if(overlayOpen!==open){overlayOpen=open;host.setOverlay(open)}}
 function begin(t,m){if(!allowed())return false;set(title,t);body.replaceChildren();dialog.hidden=false;mode=m;overlay(true);return true}
