@@ -42,6 +42,16 @@ self.addEventListener("notificationclick",event=>{
   event.notification.close();
   event.waitUntil((async()=>{
     const clients=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+    const id=event.notification.data?.live;
+    if(typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)){
+      for(const view of clients){
+        const u=new URL(view.url);
+        if(u.origin===self.location.origin&&u.pathname==='/comunidade.html'){
+          await view.focus();view.postMessage({mrgLive:id});return;
+        }
+      }
+      await self.clients.openWindow('/comunidade.html?live='+id);return;
+    }
     for(const view of clients){const u=new URL(view.url);if(u.origin===self.location.origin&&u.pathname==="/comunidade.html"){await view.focus();return;}}
     await self.clients.openWindow("/comunidade.html");
   })());

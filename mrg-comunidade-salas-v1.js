@@ -92,7 +92,10 @@
    list.replaceChildren();total.textContent='('+Number(data.total||0)+')';estado.textContent='';
    for(const pessoa of data.integrantes||[]){
     const row=markup('div');row.setAttribute('role','listitem');
-    row.append(markup('strong',pessoa.nome||'Associado'));
+    const avatar=markup('span');avatar.className='avatar-foto';
+    desenharAvatar(avatar,pessoa.foto,pessoa.nome||'Associado');
+    row.append(avatar,markup('strong',pessoa.nome||'Associado'));
+    if(pessoa.nome_real)row.append(markup('small',pessoa.nome_real));
     if(pessoa.administrador)row.append(markup('small','Administrador'));
     if(typeof pessoa.login==='string'&&pessoa.login)row.append(markup('small',pessoa.login));
     list.append(row);
@@ -198,7 +201,7 @@
   window.mrgTools?.sort(salas,'sala');for(const g of salas){
    const b=markup('button');b.type='button'; b.className='conv-linha linhaConversa';
    const av=markup('span',g.tipo==='elite'?'★':g.tipo==='pro'?'P':g.tipo==='livre'?'L':'GP');av.className='conv-avatar';av.setAttribute('aria-hidden','true');
-   const rs=markup('span');rs.className='conv-resumo';rs.append(markup('strong',g.nome),markup('small',g.descricao||(g.tipo==='livre'?'Todos os associados ativos':g.tipo==='pro'?'Acesso PRO vigente':g.tipo==='elite'?'Acesso conforme o plano ou mentoria':'Grupo privado por convite')));
+   const rs=markup('span');rs.className='conv-resumo';rs.append(markup('strong',g.nome),markup('small',g.descricao||(g.tipo==='livre'?'Todos os associados ativos':g.tipo==='pro'?'PRO ou ELITE vigente':g.tipo==='elite'?'Acesso conforme o plano ou mentoria':'Grupo privado por convite')));
    b.dataset.alerta='sala:'+g.id;b.append(av,rs,markup('span','›'));b.onclick=()=>abre(g);window.mrgTools?.label(b,g.nome);lista.append(b);
   }
   busca.hidden=salas.length<2;if(busca.hidden)busca.value='';filtrar();
@@ -322,6 +325,7 @@
  window.mrgSalasContext=()=>atual&&!(atual.tipo==='atendimento'&&atual.caixa)?atual.tipo==='atendimento'?{sala_tipo:'atendimento',associado:atual.id}:{sala_tipo:'sala',sala:atual.id}:{};
  window.mrgSalasUsaFio=()=>compartilhado&&!!atual&&!(atual.tipo==='atendimento'&&atual.caixa);
  window.mrgSalasEditavel=()=>compartilhado&&!!atual&&atual.tipo!=='atendimento';
+ window.mrgDestinoConvite=id=>salas.some(g=>g.id===id&&g.tipo==='convite');
  window.mrgSalasGerente=()=>chefe||!!atual?.moderador;
  window.mrgSalasNav=atualizaNav;
  window.mrgSalasReset=()=>{limparEquipe();painel.open=false;busca.value='';busca.hidden=true;rosterClear('mrgGeralR',true);salas=[];chefe=false;tocado=0;apagarTela();lista.replaceChildren();sala.hidden=true;};

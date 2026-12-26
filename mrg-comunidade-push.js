@@ -72,7 +72,7 @@
   async function register(){
     if(cfg.reg?.active)return cfg.reg;
     // Use the returned Community registration, not the root MRG service worker.
-    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=12",{scope:"/comunidade.html"});
+    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=18",{scope:"/comunidade.html"});
     if(!reg.active)await new Promise((resolve,reject)=>{
       const worker=reg.installing||reg.waiting;
       if(!worker){reject(Error("Não foi possível inicializar o serviço. Feche e reabra a Comunidade."));return;}
@@ -162,6 +162,7 @@
     catch{if(same(stamp,owner)){cfg.erro="Não consegui atualizar o modo operação. Tente novamente.";render();}}
   });
   let pendingRefresh;
+  window.mrgAvisoLivePermitido=()=>active()&&!!silencio&&!silencio.checked&&!cfg.state?.pausada;
   window.mrgPushAtualizar=()=>{clearTimeout(pendingRefresh);pendingRefresh=setTimeout(()=>{if(cfg.state?.ativo)carregar();},550);};
   carregar();
 })();
@@ -226,7 +227,7 @@
   async function register(){
     if(cfg.reg?.active)return cfg.reg;
     // Use the returned Community registration, not the root MRG service worker.
-    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=7",{scope:"/comunidade.html"});
+    const reg=await navigator.serviceWorker.register("/mrg-comunidade-sw.js?v=18",{scope:"/comunidade.html"});
     if(!reg.active)await new Promise((resolve,reject)=>{
       const worker=reg.installing||reg.waiting;
       if(!worker){reject(Error("Não foi possível inicializar o serviço. Feche e reabra a Comunidade."));return;}
@@ -320,6 +321,7 @@
     catch{if(same(stamp,owner)){cfg.erro="Não consegui atualizar o modo operação. Tente novamente.";render();}}
   });
   let pendingRefresh;
+  window.mrgAvisoLivePermitido=()=>active()&&!!silencio&&!silencio.checked&&!cfg.state?.pausada;
   window.mrgPushAtualizar=()=>{clearTimeout(pendingRefresh);pendingRefresh=setTimeout(()=>{if(cfg.state?.ativo)carregar();},550);};
   carregar();
 })();

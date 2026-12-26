@@ -43,14 +43,22 @@ window.mrgTools=(()=>{
  async function act(p){if(key()!==token)return;dialog.close();const r=await chat.rpc('mrg_comunidade_acao_v1',{p:{canal:c,grupo:g,mensagem:m.id,...p}});if(r.error)throw r.error;if(key()===token){if(p.acao==='encaminhar')say('Texto encaminhado.');d?diretoAtualizar():tick(true)}}
  for(const [emoji,n] of Object.entries(m.extras?.reacoes||{}))box.append(podeEnviar?button(emoji+' '+n,()=>act({acao:'reagir',emoji})):markup('span',emoji+' '+n));
  if(podeEnviar){
- const actions=button('⋯',()=>{
+ function opcoes(target){
  const buttons=[button('Responder',()=>{dialog.close();stamp=token;replyId=m.id;quote.replaceChildren(markup('span','↪ '+m.texto.slice(0,80)),button('×',()=>{replyId=undefined;quote.remove()}));$(d?'directEnv':'env').prepend(quote);$(d?'directFala':'fala').focus()}),button('Copiar texto',async()=>{await navigator.clipboard.writeText(m.texto);dialog.close()})];
- if(!m.arquivo&&(c==='geral'||m.minha))buttons.push(button('Encaminhar texto',()=>{
+ if(!m.texto)buttons.pop();
+ if(!m.arquivo&&(c==='geral'||m.minha&&(d||!m.extras?.resposta)))buttons.push(button('Encaminhar texto',()=>{
  const choices=[];function add(para,destino,title){if(c===para&&destino===g)return;choices.push(button(title,()=>menu('Enviar para '+title+'?',button('Enviar',()=>act({acao:'encaminhar',para,destino})))))}
- if(grupo)add('geral',null,'Grupo Livre');
- for(const b of document.querySelectorAll('[data-alerta][data-title]')){const [t,id]=b.dataset.alerta.split(':');add(t,id,(t==='direto'?'PV · ':'Grupo · ')+b.dataset.title)}
- menu('Escolha uma conversa carregada',...choices)}));
- menu('Mensagem',...['👍','❤️','😂','😮','😢','🙏'].map(emoji=>button(emoji,()=>act({acao:'reagir',emoji}))),...buttons)});
+ if(grupo&&c!=='sala')add('geral',null,'Grupo Livre');
+ for(const b of document.querySelectorAll('[data-alerta][data-title]')){const [t,id]=b.dataset.alerta.split(':');if(!d&&t!=='sala'||c==='sala'&&!window.mrgDestinoConvite?.(id))continue;add(t,id,(t==='direto'?'PV · ':'Grupo · ')+b.dataset.title)}
+ menu(choices.length?'Escolha o destino · somente texto':'Nenhum destino compatível',...choices)}));
+ const opts=[...['👍','❤️','😂','😮','😢','🙏'].map(emoji=>button(emoji,()=>act({acao:'reagir',emoji}))),...buttons];
+ if(target){for(const opt of opts){
+  const click=opt.onclick;opt.onclick=ev=>{if(key()!==token)return;fecharMenuMsg();click(ev);};
+  target.append(opt);
+ }}else menu('Mensagem',...opts);
+ }
+ if(!d)card.mrgOpcoes=opcoes;
+ const actions=button('⋯',()=>!d&&card.mrgAbrir?card.mrgAbrir():opcoes());
  actions.ariaLabel='Ações da mensagem';box.append(actions)}
  card.append(box)}
  for(const id of ['directList','mrgSalasLista']){
