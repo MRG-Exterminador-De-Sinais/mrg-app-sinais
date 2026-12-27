@@ -9,9 +9,19 @@ const mult=x=>x==null||x===''?'—':String(x).replace(/x$/i,'')+'x';
 const hora=x=>String(x||'').match(/\d\d:\d\d:\d\d/)?.[0]||'—';
 const cor=t=>/ROSA/i.test(t)?'#ff86c2':/ROX/i.test(t)?'#c4a5ff':/AZUL/i.test(t)?'#40b7ff':'#ddd';
 let dados={},op={},mode='',dialog=null,body=null,titulo=null,clock=null,latestTarget=null,defaultCandles=[];
-const options=['Predominante','Alternativa','Convicção','Última vela','Exato 30','Família 30'];
-let metrics=[0,1,2,3];
-try{const a=JSON.parse(localStorage.getItem('mrg.p5.android.compacto.v1')||'null');if(Array.isArray(a)&&a.length&&a.every(i=>Number.isInteger(i)&&i>=0&&i<options.length))metrics=[...new Set(a)].slice(0,4)}catch(_){}
+// Existing saved numeric indices remain unchanged; new entries are appended.
+const options=['Predominante','Alternativa','Convicção','Última vela','Exato 30','Família 30','Gatilho','Convergência'];
+const optionOrder=[0,1,2,3,6,7,4,5],defaultMetrics=()=>[0,1,2,3];
+let metrics=defaultMetrics(),showBar=true;
+try{const a=JSON.parse(localStorage.getItem('mrg.p5.android.compacto.v1')||'null');if(Array.isArray(a)&&a.every(i=>Number.isInteger(i)&&i>=0&&i<options.length))metrics=[...new Set(a)].slice(0,6);showBar=localStorage.getItem('mrg.p5.android.norte.barra.v1')!=='false'}catch(_){}
+function saveNorte(){try{localStorage.setItem('mrg.p5.android.compacto.v1',JSON.stringify(metrics));localStorage.setItem('mrg.p5.android.norte.barra.v1',String(showBar))}catch(_){}}
+function updateNorte(){saveNorte();if(latestTarget)render(latestTarget,dados,op);else detail()}
+function formatGatilho(v){
+ if(v==null||v==='')return '—';const raw=String(v).trim().replace(/x$/i,'').replace(',','.');const n=Number(raw);
+ if(!Number.isFinite(n)||n<=0)return '—';if(!/^\d+(?:\.\d+)?$/.test(raw))return n.toFixed(2)+'x';
+ let [a,b='']=raw.split('.');b=b.padEnd(2,'0');if(a==='1'&&b==='20')b='200';return a+'.'+b+'x';
+}
+function convergence(s){const c=s.convergencia||{};return [c.alvo?String(c.alvo).toUpperCase():'',c.score!=null?pct(c.score):'',Number(c.total_fontes)>0?String(c.fontes||0)+'/'+c.total_fontes+' FONTES':'',c.nivel?String(c.nivel).toUpperCase():''].filter(Boolean).join(' · ')||'—'}
 const host=()=>window.MRG_APP_SHELL;
 function fit(n){if(n.scrollWidth>n.clientWidth&&n.clientWidth>0){n.style.fontSize='';let px=parseFloat(getComputedStyle(n).fontSize);while(n.scrollWidth>n.clientWidth&&px>5){n.style.fontSize=(px-=.5)+'px'}}}
 function canvas(){
@@ -33,8 +43,8 @@ function detail(){
  else if(mode==='north')move(r.querySelector('.p5-norte-card'));
  else if(mode==='pro'){body.append(window.MRG_P5_RENDER.renderPro(dados.pro_fechados));}
  else if(mode==='settings'){
-   body.append(el('div','','Escolha até quatro informações do Norte do Analista.'));
-   for(const [i,t] of options.entries()){const row=el('label','p5-mobile-option'),cb=el('input','');cb.type='checkbox';cb.checked=metrics.includes(i);cb.disabled=!cb.checked&&metrics.length>=4;cb.onchange=()=>{metrics=cb.checked?[...metrics,i].slice(0,4):metrics.filter(x=>x!==i);if(!metrics.length)metrics=[0];try{localStorage.setItem('mrg.p5.android.compacto.v1',JSON.stringify(metrics))}catch(_){};if(latestTarget)render(latestTarget,dados,op);detail()};row.append(cb,el('span','',t));body.append(row)}
+   for(const i of optionOrder){const row=el('label','b5-option'),cb=el('input','');cb.type='checkbox';cb.checked=metrics.includes(i);cb.disabled=!cb.checked&&metrics.length>=6;cb.onchange=()=>{metrics=cb.checked?[...metrics,i].slice(0,6):metrics.filter(x=>x!==i);updateNorte()};row.append(cb,el('span','',options[i]));body.append(row)}
+   const row=el('label','b5-option'),cb=el('input','');cb.type='checkbox';cb.checked=showBar;cb.onchange=()=>{showBar=cb.checked;updateNorte()};row.append(cb,el('span','','Assertividade e barra'));body.append(row,btn('Restaurar Norte ao padrão',()=>{metrics=defaultMetrics();showBar=true;updateNorte()}));
  }
  else if(mode==='history'){
    const tools=el('div','b5-filters');
@@ -54,11 +64,11 @@ function render(target,data,optionsArg){
  const art=document.querySelector('#mrgA5Panel .a5-watermark img')?.getAttribute('src')||document.querySelector('#mrgPagina3 .mrg-identidade-arte img')?.getAttribute('src');if(art){const i=el('img','');i.alt='';i.src=art;water.append(i)}compact.append(water);
  const pred=el('div','b5-pred'),ph=el('div','b5-pred-head'),pv=el('div','b5-pred-values');ph.append(el('span','','AO VIVO · LEITURA PUBLICADA'),el('span','','ALTERNATIVA'),el('span','','ÚLTIMA VELA'));
  const pt=el('strong','',txt(s.tipo_publicado)+' · '+pct(s.confianca_publicada)),pa=el('strong','',txt(s.alternativa_publicada)+' · '+pct(s.alternativa_forca)),pg=el('strong','b5-trigger',mult(s.ultima));pt.style.color=cor(s.tipo_publicado);pa.style.color=cor(s.alternativa_publicada);pv.append(pt,pa,pg);pred.append(ph,pv);
- const norte=el('section','b5-norte'),nh=btn('NORTE DO ANALISTA ⚙',()=>open('settings','Norte do Analista'),'b5-nhead'),grid=el('div','b5-metrics');
- const values=[txt(s.tipo_publicado)+' · '+pct(s.confianca_publicada),txt(s.alternativa_publicada)+' · '+pct(s.alternativa_forca),pct(s.conviccao),mult(s.ultima),pct(s.exato_pct),pct(s.familia_pct)];
- grid.style.gridTemplateColumns='repeat('+metrics.length+',minmax(0,1fr))';for(const i of metrics){const card=el('div','b5-metric');card.append(el('small','',options[i]),el('b','',values[i]));grid.append(card)}
+ const norte=el('section','b5-norte'),nh=btn('NORTE DO ANALISTA ⚙',()=>open('settings','Personalizar Norte do Analista'),'b5-nhead'),grid=el('div','b5-metrics');
+ const values=[txt(s.tipo_publicado)+' · '+pct(s.confianca_publicada),txt(s.alternativa_publicada)+' · '+pct(s.alternativa_forca),pct(s.conviccao),mult(s.ultima),pct(s.exato_pct),pct(s.familia_pct),formatGatilho(defaultCandles[0]?.multiplicador??s.ultima),convergence(s)];
+ grid.style.gridTemplateColumns='repeat('+Math.max(1,metrics.length)+',minmax(0,1fr))';grid.style.display=metrics.length?'':'none';for(const i of metrics){const card=el('div','b5-metric'),label=metrics.length>4?options[i].replace('Predominante','Predom.').replace('Alternativa','Altern.').replace('Última vela','Últ. vela'):options[i];card.append(el('small','',label),el('b','',values[i]));grid.append(card)}
  const u=(dados.norte||[]).filter(x=>['ACERTO','PROTECAO','ERRO'].includes(x.resultado)).slice(0,10),a=u.filter(x=>x.resultado==='ACERTO').length,p=u.filter(x=>x.resultado==='PROTECAO').length,e=u.filter(x=>x.resultado==='ERRO').length,n=u.length?Math.round((a+p)*100/u.length):0;
- const bar=el('div','b5-bar'),bp=el('b','',u.length?n+'%':'—'),counts=el('span','b5-counts'),track=el('span','b5-track'),fill=el('i');bp.style.color=n>=70?'#92ff69':'#ffe273';counts.append(el('b','good',a+'A'),el('b','warn',p+'P'),el('b','bad',e+'E'));fill.style.width=n+'%';fill.style.backgroundSize=(n?10000/n:100)+'% 100%';track.append(fill);bar.append(bp,counts,track);bar.onclick=()=>open('north','Norte · Últimos 10');norte.append(nh,grid,bar);
+ const bar=el('div','b5-bar'),bp=el('b','',u.length?n+'%':'—'),counts=el('span','b5-counts'),track=el('span','b5-track'),fill=el('i');bp.style.color=n>=70?'#92ff69':'#ffe273';counts.append(el('b','good',a+'A'),el('b','warn',p+'P'),el('b','bad',e+'E'));fill.style.width=n+'%';fill.style.backgroundSize=(n?10000/n:100)+'% 100%';track.append(fill);bar.append(bp,counts,track);bar.onclick=()=>open('north','Norte · Últimos 10');bar.hidden=!showBar;bar.style.display=showBar?'':'none';norte.append(nh,grid,bar);
  const shortcuts=el('div','b5-row');shortcuts.append(btn('Hipóteses',()=>open('hip','Hipóteses de curto prazo')),btn('Mapa prospectivo',()=>open('map','Mapa prospectivo')),btn('Observação',()=>open('obs','Observação')),btn('Leitura',()=>open('read','Leitura publicada')));
  const vitrine=el('div','b5-vitrine-row'),pro=btn('',()=>open('pro','Conheça a P4 PRO'),'b5-pro');pro.append(el('b','','P4 · APOSTA BOOM PRO'),el('span','b5-pro-hint','Últimos 5 encerrados ›'));vitrine.append(pro);
  const actionsRow=el('div','b5-row');clock=el('div','b5-clock',new Date().toLocaleTimeString('pt-BR',{hour12:false}));actionsRow.append(btn('Atualização',()=>open('obs','Atualização da fonte')),clock,btn('⚙ Ajustes',()=>open('settings','Ajustes P5')));

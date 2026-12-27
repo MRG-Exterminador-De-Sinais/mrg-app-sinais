@@ -555,12 +555,12 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <label for="pagoTipo" class="linha"><b>Tipo de registro:</b></label><select id="pagoTipo" onchange="atualizarTipoPago()"><option value="PAGO">PAGAMENTO NORMAL</option><option value="CORTESIA">CORTESIA PRO+ — R$ 0,00</option></select>
 <div id="pagoCamposNormais"><div class="duas-colunas"><div><div class="linha"><b>Mensalidade:</b></div><input id="pagoMensalidade" type="number" min="0" step="0.01"></div><div><div class="linha"><b>Inscrição/reinscrição:</b></div><input id="pagoInscricao" type="number" min="0" step="0.01" value="0"></div></div><div class="linha"><b>Total recebido:</b></div><input id="pagoTotal" type="number" min="0" step="0.01"><div class="duas-colunas"><div><div class="linha"><b>Data:</b></div><input id="pagoData" type="date"></div><div><div class="linha"><b>Validade:</b></div><input id="pagoValidade" type="date"></div></div><div class="linha"><b>Plano deste pagamento:</b></div>
 <select id="pagoPlanoP4" onchange="mrgPlanoAtualizar(true);atualizarPreviaPlanoP4()">
-<option value="PRO">PRO — R$ 200/mês · P1–P5</option>
-<option value="ELITE">ELITE — R$ 350/mês · P1–P5 + 1K + grupo</option>
+<option value="PRO">PRO — R$ 200/mês · P3 e P4 + páginas FREE</option>
+<option value="ELITE">ELITE — R$ 350/mês · PRO + grupo ELITE + janela 1K P3/P4</option>
 </select>
 <div id="pagoPlanoFinanceiroStatus" class="aviso-modal" role="status"></div>
 <div id="pagoPlanoP4Status" class="aviso-modal">PRO: P1, P2, P3, P4 e P5.</div>
-<div class="aviso-modal">A validade é definida pelo ADM. PRO inclui P1 INÍCIO, P2 1WIN FREE, P3 1WIN PRO, P4 APOSTA BOOM PRO e P5 APOSTA BOOM FREE. ELITE inclui os mesmos acessos, grupo Elite e direito a 15 dias de uso da janela 1K conforme o rodízio vigente.</div></div>
+<div class="aviso-modal">A validade é definida pelo ADM. PRO inclui P1 INÍCIO, P2 1WIN FREE, P3 1WIN PRO, P4 APOSTA BOOM PRO e P5 APOSTA BOOM FREE. ELITE inclui todos os acessos PRO, o grupo ELITE e direito a 15 dias de uso da janela 1K na P3 e na P4 conforme o rodízio vigente.</div></div>
 <div id="pagoCortesiaInicial" class="aviso-modal escondido" style="margin:10px 0;padding:10px;border:1px solid #42b879;border-radius:10px"><b>CORTESIA PRO+ GRATUITA</b><div class="linha">P1, P2, P3, P4 e P5 durante o prazo informado, conforme contrato de acesso. Sem cobrança e sem alterar a validade paga.</div><label for="pagoCortesiaDias" class="linha"><b>Quantidade de dias (ADM):</b></label><input id="pagoCortesiaDias" type="number" inputmode="numeric" min="1" step="1" placeholder="Digite a quantidade de dias" oninput="atualizarPreviaCortesia()"><div id="pagoCortesiaPrevia" class="linha"></div><div id="pagoCortesiaAtual" class="linha"></div><div class="linha"><b>Total recebido: R$ 0,00</b> · Histórico: CORTESIA</div><div class="linha">Ao terminar, volta à condição normal de acesso. O prazo começa na confirmação.</div></div>
 <div class="linha"><b>Observação:</b></div><textarea id="pagoObservacao"></textarea>
 <details id="mrgParceriaPagamentoV3" style="margin:8px 0;border:1px solid #365b48;padding:8px;border-radius:8px"><summary>Bonificação da parceria · recebimento real</summary><div id="mrgParceriaPlanoInfo" class="linha" role="status"></div>
@@ -1363,7 +1363,7 @@ function renderizarUsuarios(lista){
     const btnReativar=(u.cadastro_inativo===true||u.free_encerrado_definitivo===true)
       ?`<button class="pequeno free" onclick="reativarCadastroInativoFree('${u.id}')">REATIVAR FREE</button>`
       :"";
-    return `<div class="usuario-card"><div class="nome">${n}</div><div class="linha"><b>E-mail:</b> ${e}</div><div class="linha"><b>Telefone:</b> ${t}</div><div class="linha"><b>Acesso:</b> ${badgeNivelAcesso(u)}</div>${cortesiaInicialAtivaAdm(u)?`<div class="linha"><b>Cortesia até:</b> ${formatarDataHoraBR(u._cortesiaInicial.fim_em)}</div>`:""}${extraFree}<div class="linha"><b>Financeiro:</b> ${badgeFinanceiro(st)}</div><div class="linha"><b>Último pagamento:</b> ${formatarDataBR(u.data_ultimo_pagamento)}</div><div class="linha"><b>Validade paga:</b> ${formatarDataBR(u.validade_fim)}</div><div class="linha"><b>Carência até:</b> ${formatarDataBR(u.carencia_ate)}</div><div class="linha"><b>Plano financeiro:</b> ${mrgPlanoRotulo(u)}</div>${beneficioMentoriaAdm(u)}<div class="linha"><b>P4 ELITE:</b> ${statusP4Usuario(u)}</div>${mrgP4BotoesUsuario(u)}<div class="acoes"><button class="pequeno pago" onclick="abrirModalPago('${u.id}')">PAGO</button><button class="pequeno free" onclick="abrirModalFree('${u.id}')">FREE</button>${(u.bloqueio_administrativo===true || String(u.nivel_acesso||"").toUpperCase()==="BLOQUEADO")
+    return `<div class="usuario-card"><div class="nome">${n}</div><div class="linha"><b>E-mail:</b> ${e}</div><div class="linha"><b>Telefone:</b> ${t}</div><div class="linha"><b>Acesso:</b> ${badgeNivelAcesso(u)}</div>${cortesiaInicialAtivaAdm(u)?`<div class="linha"><b>Cortesia até:</b> ${formatarDataHoraBR(u._cortesiaInicial.fim_em)}</div>`:""}${extraFree}<div class="linha"><b>Financeiro:</b> ${badgeFinanceiro(st)}</div><div class="linha"><b>Último pagamento:</b> ${formatarDataBR(u.data_ultimo_pagamento)}</div><div class="linha"><b>Validade paga:</b> ${formatarDataBR(u.validade_fim)}</div><div class="linha"><b>Carência até:</b> ${formatarDataBR(u.carencia_ate)}</div><div class="linha"><b>Plano financeiro:</b> ${mrgPlanoRotulo(u)}</div>${beneficioMentoriaAdm(u)}<div class="linha"><b>P3 e P4 (PRO):</b> ${statusP4Usuario(u)}</div>${mrgP4BotoesUsuario(u)}<div class="acoes"><button class="pequeno pago" onclick="abrirModalPago('${u.id}')">PAGO</button><button class="pequeno free" onclick="abrirModalFree('${u.id}')">FREE</button>${(u.bloqueio_administrativo===true || String(u.nivel_acesso||"").toUpperCase()==="BLOQUEADO")
 ?`<button class="pequeno free" onclick="desbloquearUsuario('${u.id}')">DESBLOQUEAR</button>`
 :`<button class="pequeno bloquear" onclick="bloquearUsuario('${u.id}')">BLOQUEAR</button>`}${btnReativar}</div><div class="acoes"><button class="pequeno whats" onclick="abrirWhatsapp('${esc(t)}','${esc(n)}','${esc(e)}')">WHATSAPP</button><button class="pequeno cobranca" onclick="abrirCobranca('${u.id}','${esc(t)}','${esc(n)}','${esc(e)}')">COBRANÇA</button><button class="pequeno hist" onclick="abrirHistorico('${u.id}','${esc(n)}')">HISTÓRICO</button><button class="pequeno hist" id="mrgRecBtn-${u.id}" type="button" onclick="mrgRecuperarAssociado('${u.id}')">RECUPERAR SENHA</button></div></div>`;
   }).join("")
@@ -1396,7 +1396,7 @@ function mrgP4Autorizacao(u){
 }
 function statusP4Usuario(u){
  const on=mrgP4Autorizacao(u);
- return '<span class="badge '+(on?'liberado':'financeiro-pendente')+'">'+(on?'P3/P4 PRO':'P3/P4 SEM PRO')+'</span><div class="free-info-mini">P3 1WIN PRO + P4 APOSTA BOOM PRO; P2 1WIN FREE + P5 APOSTA BOOM FREE. Acesso conforme contrato e bloqueios gerais.</div>';
+ return '<span class="badge '+(on?'liberado':'financeiro-pendente')+'">'+(on?'P3/P4 PRO':'P3/P4 SEM PRO')+'</span><div class="free-info-mini">FREE: P1 INÍCIO + P2 1WIN + P5 APOSTA BOOM. PRO: todos os acessos FREE + P3 1WIN PRO e P4 APOSTA BOOM PRO. ELITE: inclui PRO + grupo ELITE e direito à janela 1K na P3 e P4, conforme rodízio. Acesso conforme contrato e bloqueios gerais.</div>';
 }
 function mrgP4BotoesUsuario(u){return ""}
 function mrgP4RenderControle(){
@@ -1414,7 +1414,7 @@ function mrgP4AlternarGeral(){return}
 function mrgP4DefinirIndividual(id,on){return}
 function atualizarPreviaPlanoP4(){
  const status=$("pagoPlanoP4Status");if(!status)return;
- status.textContent=$("pagoPlanoP4").value==="ELITE"?"ELITE: P1, P2, P3, P4 e P5 + grupo ELITE + direito a 15 dias na janela 1K (rodízio vigente).":"PRO: P1 INÍCIO + 1WIN FREE/PRO (P2/P3) + APOSTA BOOM PRO/FREE (P4/P5).";
+ status.textContent=$("pagoPlanoP4").value==="ELITE"?"ELITE: todas as páginas PRO (P1 a P5) + grupo ELITE + direito a 15 dias na janela 1K da P3 e P4 (rodízio vigente).":"PRO: P3 1WIN PRO + P4 APOSTA BOOM PRO, além de P1, P2 e P5 FREE.";
 }
 // Plano pago e vínculo da parceria: sempre consultados no servidor.
 let mrgMentoriasVigentes=new Map();
@@ -1440,8 +1440,8 @@ function mrgPlanoEstado(id){return mrgPlanosEstado?.get(String(id))||null}
 function mrgPlanoRotulo(u){
  const x=mrgPlanoEstado(u.id);
  if(!x)return "Não consultado";
- if(x.registrado)return escHtml(x.plano);
- return ["PRO_ATIVO","PRO_CARENCIA"].includes(nivelAcessoReal(u))?"PRO (histórico anterior)":"Sem plano registrado";
+ if(x.registrado)return x.plano==="ELITE"?"ELITE (inclui PRO + benefícios ELITE)":x.plano==="PRO"?"PRO (P3 e P4 + páginas FREE)":escHtml(x.plano);
+ return ["PRO_ATIVO","PRO_CARENCIA"].includes(nivelAcessoReal(u))?"PRO (histórico anterior)":"Sem plano pago registrado";
 }
 function mrgPlanoUpgrade(u,plano){const x=mrgPlanoEstado(u?.id);return plano==="ELITE"&&x?.plano==="PRO"&&x?.pro_pago_vigente===true}
 function mrgPlanoApuracaoObrigatoria(u,plano,mensalidade,inscricao,total){

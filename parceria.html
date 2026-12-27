@@ -284,7 +284,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)carregarPa
 setInterval(carregarPartListas,12000);
 
 function nomeAssociado(x){return x?.nome||'Associado '+(x?.codigo||'')}
-function partBeneficiosPlano(plano){return plano==="ELITE"?"P1 INÍCIO + 1WIN FREE/PRO + APOSTA BOOM FREE/PRO + grupo ELITE + 15 dias na janela 1K (rodízio)":plano==="PRO"?"P1 INÍCIO + 1WIN FREE/PRO + APOSTA BOOM FREE/PRO":""}
+function partBeneficiosPlano(plano){return plano==="ELITE"?"P1 INÍCIO + P2 1WIN FREE + P5 APOSTA BOOM FREE + P3 1WIN PRO + P4 APOSTA BOOM PRO + grupo ELITE + 15 dias na janela 1K P3/P4 (rodízio)":plano==="PRO"?"P1 INÍCIO + P2 1WIN FREE + P5 APOSTA BOOM FREE + P3 1WIN PRO + P4 APOSTA BOOM PRO":""}
 
 function partDescricaoPlano(x,formatar=br){
  const upgrade=x.upgrade_elite===true||x.tipo_pagamento==="UPGRADE_ELITE";
