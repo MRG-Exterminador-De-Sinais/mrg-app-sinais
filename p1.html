@@ -335,7 +335,7 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
 
   <main id="appBox" class="escondido">
     <section class="page-title">
-      <h2>PÁGINA 1 — <span>ESTUDOS</span></h2>
+      <h2>P1 — <span>INÍCIO</span></h2>
       <p>Aprendizado e evolução: Aviator e mercado financeiro.</p>
     </section>
 
@@ -366,10 +366,10 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
     </section>
 
     <section class="nav">
-      <button id="btnP2" onclick="irPagina(2)">▥ PÁGINA 2 — ANALISTA<span>ANÁLISES EM TEMPO REAL</span></button>
-      <button id="btnP3" onclick="irPagina(3)">♛ PÁGINA 3 — PRO<span>RECURSOS PRO</span></button>
-      <button id="btnP4" class="lock" onclick="irPagina(4)">◈ PÁGINA 4 — PRO<span>AVIATOR APOSTA BOOM</span></button>
-      <button id="btnP5" hidden type="button" style="display:none" onclick="mrgAbrirP5()">▥ PÁGINA 5 — FREE<span>ESTUDOS APOSTA BOOM</span></button>
+      <button id="btnP2" onclick="irPagina(2)">▥ P2 · 1WIN FREE<span>ANÁLISES EM TEMPO REAL</span></button>
+      <button id="btnP3" onclick="irPagina(3)">♛ P3 · 1WIN PRO<span>RECURSOS PRO</span></button>
+      <button id="btnP4" class="lock" onclick="irPagina(4)">◈ P4 · APOSTA BOOM PRO<span>AVIATOR APOSTA BOOM</span></button>
+      <button id="btnP5" hidden type="button" style="display:none" onclick="mrgAbrirP5()">▥ P5 · APOSTA BOOM FREE<span>ESTUDOS APOSTA BOOM</span></button>
     </section>
     <div id="statusAcesso" class="statusbox"></div>
 
@@ -675,8 +675,8 @@ async function mrgAbrirP5(){
   const split=new URLSearchParams(location.search).get("modo")==="split"||document.documentElement.classList.contains("modo-split");
   if(split){location.assign("/p5.html?modo=split");return;}
   const host=window.MRG_APP_SHELL;
-  if(host?.isNative&&host.supportsApostaBoom===true){sessionStorage.setItem("mrg_p5_entrada_v1",JSON.stringify({tempo:Date.now(),token:localStorage.getItem("mrg_session_token_unica")}));host.abrirPagina(4);return}
-  if(mrgExecutandoDentroAplicativoP1()){window.open("/p5.html","_blank","noopener,noreferrer");return}
+  if(host?.isNative&&typeof host.abrirPagina==='function'&&(host.supportsApostaBoom===true||(host.platform==='ANDROID'&&Number(host.contractVersion)>=4))){sessionStorage.setItem("mrg_p5_entrada_v1",JSON.stringify({tempo:Date.now(),token:localStorage.getItem("mrg_session_token_unica")}));if(host.supportsApostaBoom===true)host.abrirPagina(4);else location.assign('/p4.html');return}
+  if(mrgExecutandoDentroAplicativoP1()){location.assign("/p5.html");return}
   location.assign("/p5.html");
 }
 async function irPagina(n){

@@ -350,7 +350,13 @@ html.modo-split .mrg-web-p2 .mrg-p2-acoes .p2-alerta-toggle{font-size:8px;min-he
 </style>
 <style>.mrg-p2-acoes>button[hidden]{display:none!important}
 @media(max-width:730px){.mrg-web-p2 .mrg-p2-acoes:has(#p2AbrirP5:not([hidden])){display:flex!important;flex-wrap:nowrap!important;gap:3px!important}.mrg-web-p2 .mrg-p2-acoes:has(#p2AbrirP5:not([hidden]))>button{font-size:clamp(8px,2.6vw,11px);padding:6px 2px;min-width:0;flex:1;white-space:nowrap}.mrg-web-p2 .mrg-p2-acoes:has(#p2AbrirP5:not([hidden])) .p2-alerta-area{flex:0 1 auto;min-width:0}.mrg-web-p2 .mrg-p2-acoes:has(#p2AbrirP5:not([hidden])) .p2-alerta-toggle{font-size:clamp(8px,2.6vw,11px);padding:4px 3px;white-space:normal}}</style>
-</head><body><section hidden="" id="mrgAcessoBloqueadoP2" style="margin:20vh auto;max-width:420px;padding:20px;border:1px solid #355349;border-radius:14px;background:#071414;text-align:center"><h3>Acesso pela Página Inicial</h3><p>Entre pela P1 e utilize suas permissões de acesso.</p><button onclick="mrgVoltarPaginaInicial()" style="padding:9px 14px;border-radius:7px;color:#0d241a;background:#28d59d;border:0;font-weight:bold" type="button">← Voltar à página inicial</button></section><div class="mrg-pagina mrg-pagina-2 mrg-pagina-base mrg-web-p2" id="mrgPagina2">
+<style id="mrg-r08-nomes">
+  #mrgPagina3 .mrg-p3-nav-mini{flex-wrap:nowrap!important;gap:3px!important}
+  #mrgPagina3 .mrg-p3-nav-mini button{min-width:0!important;white-space:nowrap!important;padding-inline:5px!important;font-size:clamp(8px,.75vw,10px)!important}
+  #mrgA5Panel .a5-nav,#mrgB5Panel .b5-nav{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;gap:2px!important}
+  #mrgA5Panel .a5-nav button,#mrgB5Panel .b5-nav button{font-size:clamp(6px,1.85vw,8px)!important;min-width:0!important;white-space:nowrap!important;padding-inline:0!important}
+  @media(max-width:600px){#mrgPagina3 .mrg-p3-nav-mini button{font-size:clamp(6px,1.65vw,9px)!important;padding-inline:1px!important}.mrg-p2-acoes>button,.p5-nav>a,.p5-nav>span{font-size:clamp(7px,1.65vw,10px)!important;padding-inline:2px!important}}
+  </style></head><body><section hidden="" id="mrgAcessoBloqueadoP2" style="margin:20vh auto;max-width:420px;padding:20px;border:1px solid #355349;border-radius:14px;background:#071414;text-align:center"><h3>Acesso pela Página Inicial</h3><p>Entre pela P1 e utilize suas permissões de acesso.</p><button onclick="mrgVoltarPaginaInicial()" style="padding:9px 14px;border-radius:7px;color:#0d241a;background:#28d59d;border:0;font-weight:bold" type="button">← Voltar à página inicial</button></section><div class="mrg-pagina mrg-pagina-2 mrg-pagina-base mrg-web-p2" id="mrgPagina2">
 <div class="mrg-faixa-seguranca-topo" aria-hidden="true"></div>
 <header class="mrg-identidade-pc mrg-identidade-compacta">
 <div class="mrg-identidade-main">
@@ -365,10 +371,10 @@ html.modo-split .mrg-web-p2 .mrg-p2-acoes .p2-alerta-toggle{font-size:8px;min-he
   <div class="mrg-p2-titulo"><h2>MRG ANALISTA DE PROBABILIDADES</h2><p>ANÁLISE PROSPECTIVA · AVIATOR · SPRIBE</p></div>
   <div class="mrg-p2-relogio" aria-label="Horário de Brasília"><b id="p2Relogio">--:--:--</b></div>
   <nav class="mrg-p2-acoes" aria-label="Navegação das páginas MRG">
-    <button type="button" onclick="mrgP2Navegar(1)" title="P1 Estudos">P1 · ESTUDOS</button>
-    <button type="button" onclick="mrgP2Navegar(3)" title="P3 PRO">P3 · PRO</button>
-    <button type="button" onclick="mrgP2Navegar(4)" title="P4 Aviator PRO">P4 · PRO</button>
-    <button type="button" id="p2AbrirP5" onclick="mrgP2AbrirP5()" title="Página 5 FREE" hidden>P5 · FREE</button>
+    <button type="button" onclick="mrgP2Navegar(1)" title="P1 Estudos">P1 INÍCIO</button>
+    <button type="button" onclick="mrgP2Navegar(3)" title="P3 PRO">P3 1WIN PRO</button>
+    <button type="button" onclick="mrgP2Navegar(4)" title="P4 Aviator PRO">P4 BOOM PRO</button>
+    <button type="button" id="p2AbrirP5" onclick="mrgP2AbrirP5()" title="Página 5 FREE" hidden>P5 BOOM FREE</button>
     <div class="p2-alerta-area"><div class="p2-live" id="p2AlertaEstado">ALERTAS OPCIONAIS</div><button aria-pressed="false" class="p2-alerta-toggle" id="p2AlertaToggle" onclick="mrgP2AlternarAlertas()" type="button">Ativar notificações</button></div>
   </nav>
   <div class="p2-live" id="p2AtualizacaoTopo" hidden>AGUARDANDO LEITURA</div>
@@ -432,8 +438,8 @@ function mrgP2AbrirP5(){
  const split=new URLSearchParams(location.search).get("modo")==="split"||document.documentElement.classList.contains("modo-split");
   if(split){location.assign("/p5.html?modo=split");return;}
   const host=window.MRG_APP_SHELL;
- if(host?.isNative&&host.supportsApostaBoom===true){sessionStorage.setItem("mrg_p5_entrada_v1",JSON.stringify({tempo:Date.now(),token:localStorage.getItem("mrg_session_token_unica")}));host.abrirPagina(4);return;}
- if(host?.isNative){window.open('/p5.html','_blank','noopener,noreferrer');return;}
+ if(host?.isNative&&typeof host.abrirPagina==='function'&&(host.supportsApostaBoom===true||(host.platform==='ANDROID'&&Number(host.contractVersion)>=4))){sessionStorage.setItem("mrg_p5_entrada_v1",JSON.stringify({tempo:Date.now(),token:localStorage.getItem("mrg_session_token_unica")}));if(host.supportsApostaBoom===true)host.abrirPagina(4);else location.assign('/p4.html');return;}
+ if(host?.isNative){location.assign('/p5.html');return;}
  location.assign('/p5.html');
 }
 
@@ -822,7 +828,7 @@ const val=id=>$(id)?.textContent.trim()||"—";
 const panel=el("section","b5-panel");panel.id="mrgB5Panel";panel.hidden=true;
 const dialog=el("section","b5-dialog");dialog.id="mrgB5Dialog";dialog.hidden=true;dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");
 const head=el("header","b5-dhead"),title=el("b"),body=el("div","b5-dbody");head.append(title,btn("✕ FECHAR",close));dialog.append(head,body);
-const nav=el("nav","b5-nav"),b5NavMap=new Map();for(const [n,t] of [[1,"P1 INICIAL"],[2,"P2 FREE"],[3,"P3 PRO"],[4,"P4 PRO"],[5,"P5 FREE"]]){const x=btn(t,()=>{if(n===5)mrgP2AbrirP5();else if(n!==2)mrgP2Navegar(n)},n===2?"b5-current":"");b5NavMap.set(n,x);nav.append(x)}
+const nav=el("nav","b5-nav"),b5NavMap=new Map();for(const [n,t] of [[1,"P1 INÍCIO"],[2,"P2 1WIN FREE"],[3,"P3 1WIN PRO"],[4,"P4 BOOM PRO"],[5,"P5 BOOM FREE"]]){const x=btn(t,()=>{if(n===5)mrgP2AbrirP5();else if(n!==2)mrgP2Navegar(n)},n===2?"b5-current":"");b5NavMap.set(n,x);nav.append(x)}
 const maint=el("div","b5-maint");maint.hidden=true;
 const frame=el("div","b5-frame"),water=el("div","b5-water");water.setAttribute("aria-hidden","true");const art=src.querySelector(".mrg-identidade-arte img");if(art?.getAttribute("src")){const img=el("img");img.src=art.getAttribute("src");img.alt="";water.append(img)}frame.append(water);
 const pred=el("div","b5-pred"),ph=el("div","b5-pred-head"),pt=el("strong"),pa=el("strong"),pg=el("strong","b5-trigger"),ps=el("div","b5-pred-status");
@@ -835,7 +841,7 @@ try{const p=JSON.parse(localStorage.getItem(key)||"null");if(p){for(const k of [
 function save(){try{localStorage.setItem(key,JSON.stringify(prefs))}catch(_){}}
 const shortcuts=el("div","b5-row"),hyp=btn("Hipóteses",()=>info("Hipóteses de curto prazo",["p2Hipoteses"])),map=btn("Mapa prospectivo",()=>info("Mapa prospectivo",["p2Melhor","p2Alternativa","p2Convergencia","p2Atualizacao"])),obs=btn("Observação",()=>info("Observação",["p2Observacao"]));shortcuts.append(hyp,map,obs,btn("Projeções",()=>{if(begin("Projeções Futuras · 15 min","radar15")){MRGProjecoes15.render(body,p2RadarDados);p2CarregarRadar15()}}));
 const pro=btn("",()=>info("Conheça a P3 PRO",["p2ProUltimos5"],true),"b5-pro"),proTitle=el("b","","SAIBA O QUE ESTÁ ACONTECENDO NA P3 PRO"),proHint=el("span","b5-pro-hint","Toque para conhecer os últimos 5 resultados  ›");pro.append(proTitle,proHint);
- proTitle.textContent="P3 PRO";proHint.textContent="Últimos 5 encerrados ›";const vitrines=el("div","b5-vitrine-row");vitrines.append(pro);
+ proTitle.textContent="P3 · 1WIN PRO";proHint.textContent="Últimos 5 encerrados ›";const vitrines=el("div","b5-vitrine-row");vitrines.append(pro);
 const actions=el("div","b5-row"),alert=btn("Notificações",()=>{mrgP2AlternarAlertas();schedule()}),clock=el("div","b5-clock"),config=btn("⚙ Ajustes",()=>settings(false));actions.append(alert,clock,config);
 const legal=el("div","b5-legal"),legalText=el("span","","18+ · APOSTA NÃO É INVESTIMENTO · JOGUE COM RESPONSABILIDADE"),hist=btn("▼ HISTÓRICO",openHistory);legal.append(legalText,hist);
 const candles=el("div","b5-candles");candles.tabIndex=0;candles.setAttribute("role","button");candles.setAttribute("aria-label","Últimas velas. Toque para abrir histórico FREE.");candles.onclick=openHistory;candles.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openHistory()}};

@@ -409,11 +409,11 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 </section>
 
 <section id="secaoOperacional" class="secao-adm escondido">
-  <div class="card"><div class="titulo">P3/P4 PRO · P2/P5 FREE — ACESSO AUTOMÁTICO</div>
+  <div class="card"><div class="titulo">ACESSOS AUTOMÁTICOS · 1WIN E APOSTA BOOM</div>
     <div id="mrgP4GateStatus" class="status-controle" role="status">Consultando permissões...</div>
     <button id="mrgP4GateBtn" hidden style="display:none" type="button" disabled onclick="mrgP4AlternarGeral()">CARREGANDO...</button>
     <div class="linha">P4 acompanha automaticamente P3; P5 acompanha P2. Os bloqueios gerais, contratos e prazos continuam valendo. Não é necessário liberar P4 separadamente.</div>
-    <button class="hist" type="button" onclick="window.open('/p4.html','_blank','noopener')">ABRIR P4 PRO</button>
+    <button class="hist" type="button" onclick="window.open('/p4.html','_blank','noopener')">ABRIR P4 · APOSTA BOOM PRO</button>
     <button class="hist" type="button" onclick="mrgP4CarregarControle(true)">ATUALIZAR ACESSOS</button></div>
   <div class="card">
     <div class="titulo">CHAVES MESTRAS — PC E ANDROID</div>
@@ -560,7 +560,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 </select>
 <div id="pagoPlanoFinanceiroStatus" class="aviso-modal" role="status"></div>
 <div id="pagoPlanoP4Status" class="aviso-modal">PRO: P1, P2, P3, P4 e P5.</div>
-<div class="aviso-modal">A validade é definida pelo ADM. PRO inclui P1, P2, P3, P4 e P5. ELITE inclui os mesmos acessos, grupo Elite e direito a 15 dias de uso da janela 1K conforme o rodízio vigente.</div></div>
+<div class="aviso-modal">A validade é definida pelo ADM. PRO inclui P1 INÍCIO, P2 1WIN FREE, P3 1WIN PRO, P4 APOSTA BOOM PRO e P5 APOSTA BOOM FREE. ELITE inclui os mesmos acessos, grupo Elite e direito a 15 dias de uso da janela 1K conforme o rodízio vigente.</div></div>
 <div id="pagoCortesiaInicial" class="aviso-modal escondido" style="margin:10px 0;padding:10px;border:1px solid #42b879;border-radius:10px"><b>CORTESIA PRO+ GRATUITA</b><div class="linha">P1, P2, P3, P4 e P5 durante o prazo informado, conforme contrato de acesso. Sem cobrança e sem alterar a validade paga.</div><label for="pagoCortesiaDias" class="linha"><b>Quantidade de dias (ADM):</b></label><input id="pagoCortesiaDias" type="number" inputmode="numeric" min="1" step="1" placeholder="Digite a quantidade de dias" oninput="atualizarPreviaCortesia()"><div id="pagoCortesiaPrevia" class="linha"></div><div id="pagoCortesiaAtual" class="linha"></div><div class="linha"><b>Total recebido: R$ 0,00</b> · Histórico: CORTESIA</div><div class="linha">Ao terminar, volta à condição normal de acesso. O prazo começa na confirmação.</div></div>
 <div class="linha"><b>Observação:</b></div><textarea id="pagoObservacao"></textarea>
 <details id="mrgParceriaPagamentoV3" style="margin:8px 0;border:1px solid #365b48;padding:8px;border-radius:8px"><summary>Bonificação da parceria · recebimento real</summary><div id="mrgParceriaPlanoInfo" class="linha" role="status"></div>
@@ -1396,12 +1396,12 @@ function mrgP4Autorizacao(u){
 }
 function statusP4Usuario(u){
  const on=mrgP4Autorizacao(u);
- return '<span class="badge '+(on?'liberado':'financeiro-pendente')+'">'+(on?'P3/P4 PRO':'P3/P4 SEM PRO')+'</span><div class="free-info-mini">P4 segue P3 e P5 segue P2. Acesso efetivo segue contrato e bloqueios gerais.</div>';
+ return '<span class="badge '+(on?'liberado':'financeiro-pendente')+'">'+(on?'P3/P4 PRO':'P3/P4 SEM PRO')+'</span><div class="free-info-mini">P3 1WIN PRO + P4 APOSTA BOOM PRO; P2 1WIN FREE + P5 APOSTA BOOM FREE. Acesso conforme contrato e bloqueios gerais.</div>';
 }
 function mrgP4BotoesUsuario(u){return ""}
 function mrgP4RenderControle(){
  const b=$("mrgP4GateBtn"),s=$("mrgP4GateStatus");if(b){b.hidden=true;b.disabled=true}
- if(s)s.textContent="ACESSO AUTOMÁTICO · P4 acompanha P3 · P5 acompanha P2";
+ if(s)s.textContent="P3 1WIN PRO → P4 APOSTA BOOM PRO · P2 1WIN FREE → P5 APOSTA BOOM FREE";
 }
 function mrgP4ValidarEstado(data){
  if(!data||typeof data.global!=="boolean"||!Array.isArray(data.excecoes)||!Array.isArray(data.pilotos))throw Error("Resposta incompleta");
@@ -1414,7 +1414,7 @@ function mrgP4AlternarGeral(){return}
 function mrgP4DefinirIndividual(id,on){return}
 function atualizarPreviaPlanoP4(){
  const status=$("pagoPlanoP4Status");if(!status)return;
- status.textContent=$("pagoPlanoP4").value==="ELITE"?"ELITE: P1, P2, P3, P4 e P5 + grupo ELITE + direito a 15 dias na janela 1K (rodízio vigente).":"PRO: acesso P1, P2, P3, P4 e P5; P4 segue automaticamente a P3.";
+ status.textContent=$("pagoPlanoP4").value==="ELITE"?"ELITE: P1, P2, P3, P4 e P5 + grupo ELITE + direito a 15 dias na janela 1K (rodízio vigente).":"PRO: P1 INÍCIO + 1WIN FREE/PRO (P2/P3) + APOSTA BOOM PRO/FREE (P4/P5).";
 }
 // Plano pago e vínculo da parceria: sempre consultados no servidor.
 let mrgMentoriasVigentes=new Map();
@@ -1473,7 +1473,7 @@ async function concederCortesiaAdm(){
   if(botao.disabled||!u)return;
   if(!cortesiaInicialElegivelAdm(u)){alert("Desbloqueie o associado antes de conceder cortesia.");return}
   if(!Number.isSafeInteger(dias)||dias<1||dias>2147483647){alert("Informe a quantidade de dias em número inteiro positivo.");return}
-  if(!confirm("Liberar P1–P3 gratuitamente (P4 depende da autorização individual) por "+dias+" dia(s) ("+(dias*24)+" horas) para "+u.nome+"?"+(cortesiaInicialAtivaAdm(u)?"\n\nA cortesia atual será substituída pelo novo prazo.":"")+"\n\nO prazo começa agora; a validade paga será preservada. Registro: CORTESIA, R$ 0,00."))return;
+  if(!confirm("Liberar a cortesia P1–P5 conforme os acessos do plano por "+dias+" dia(s) ("+(dias*24)+" horas) para "+u.nome+"?"+(cortesiaInicialAtivaAdm(u)?"\n\nA cortesia atual será substituída pelo novo prazo.":"")+"\n\nO prazo começa agora; a validade paga será preservada. Registro: CORTESIA, R$ 0,00."))return;
   botao.disabled=true;botao.textContent="REGISTRANDO...";
   try{const{data,error}=await db.rpc("admin_mrg_conceder_cortesia",{p_perfil_id:id,p_dias:dias,p_observacao:$("pagoObservacao").value.trim()||null});if(error)throw error;if(data?.sucesso!==true)throw Error("Liberação não confirmada.");
     fecharModalPago();await recarregarMantendoBusca();alert("Cortesia PRO+ registrada no histórico até "+formatarDataHoraBR(data.fim_em)+". Nenhum pagamento ou cobrança gerado.");
