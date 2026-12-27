@@ -20,7 +20,7 @@ function bloquear(msg){
 }
 const rpc=async(n,args={})=>{const {data,error}=await db.rpc(n,args);if(error)throw error;return data};
 function render(d){
- window.MRG_P5_RENDER?.render([el("p5LeituraEsquerda"),el("p5LeituraDireita")],d.leitura,d.norte);
+ window.MRG_P5_RENDER?.render([el("p5LeituraEsquerda"),el("p5LeituraDireita")],d.leitura,d.norte,d.pro_fechados);
  window.MRG_P5_RENDER?.renderHistorico(el('p2HistoricoGrid'),d.historico);
  set('p5Meta',(d.historico||[]).length+' velas fechadas · fonte Aposta Boom · últimas 24h');
  set('p5Status','Histórico Aposta Boom atualizado.');

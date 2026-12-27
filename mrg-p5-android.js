@@ -31,7 +31,7 @@ function detail(){
  else if(mode==='obs')move(r.lastElementChild);
  else if(mode==='read'){move(r.querySelector('.p2-leitura-publicada'));move(r.querySelector('.p5-norte-card'))}
  else if(mode==='north')move(r.querySelector('.p5-norte-card'));
- else if(mode==='pro'){body.append(el('p','','P4 · APOSTA BOOM PRO'),el('p','','Painel PRO disponível para associados com essa assinatura ativa. A P5 mantém apenas a leitura liberada de acordo com a P2.'));}
+ else if(mode==='pro'){body.append(window.MRG_P5_RENDER.renderPro(dados.pro_fechados));}
  else if(mode==='settings'){
    body.append(el('div','','Escolha até quatro informações do Norte do Analista.'));
    for(const [i,t] of options.entries()){const row=el('label','p5-mobile-option'),cb=el('input','');cb.type='checkbox';cb.checked=metrics.includes(i);cb.disabled=!cb.checked&&metrics.length>=4;cb.onchange=()=>{metrics=cb.checked?[...metrics,i].slice(0,4):metrics.filter(x=>x!==i);if(!metrics.length)metrics=[0];try{localStorage.setItem('mrg.p5.android.compacto.v1',JSON.stringify(metrics))}catch(_){};if(latestTarget)render(latestTarget,dados,op);detail()};row.append(cb,el('span','',t));body.append(row)}
@@ -60,7 +60,7 @@ function render(target,data,optionsArg){
  const u=(dados.norte||[]).filter(x=>['ACERTO','PROTECAO','ERRO'].includes(x.resultado)).slice(0,10),a=u.filter(x=>x.resultado==='ACERTO').length,p=u.filter(x=>x.resultado==='PROTECAO').length,e=u.filter(x=>x.resultado==='ERRO').length,n=u.length?Math.round((a+p)*100/u.length):0;
  const bar=el('div','b5-bar'),bp=el('b','',u.length?n+'%':'—'),counts=el('span','b5-counts'),track=el('span','b5-track'),fill=el('i');bp.style.color=n>=70?'#92ff69':'#ffe273';counts.append(el('b','good',a+'A'),el('b','warn',p+'P'),el('b','bad',e+'E'));fill.style.width=n+'%';fill.style.backgroundSize=(n?10000/n:100)+'% 100%';track.append(fill);bar.append(bp,counts,track);bar.onclick=()=>open('north','Norte · Últimos 10');norte.append(nh,grid,bar);
  const shortcuts=el('div','b5-row');shortcuts.append(btn('Hipóteses',()=>open('hip','Hipóteses de curto prazo')),btn('Mapa prospectivo',()=>open('map','Mapa prospectivo')),btn('Observação',()=>open('obs','Observação')),btn('Leitura',()=>open('read','Leitura publicada')));
- const vitrine=el('div','b5-vitrine-row'),pro=btn('',()=>open('pro','P4 PRO'),'b5-pro');pro.append(el('b','','APOSTA BOOM PRO'),el('span','b5-pro-hint','Conheça os recursos PRO ›'));vitrine.append(pro);
+ const vitrine=el('div','b5-vitrine-row'),pro=btn('',()=>open('pro','Conheça a P4 PRO'),'b5-pro');pro.append(el('b','','P4 · APOSTA BOOM PRO'),el('span','b5-pro-hint','Últimos 5 encerrados ›'));vitrine.append(pro);
  const actionsRow=el('div','b5-row');clock=el('div','b5-clock',new Date().toLocaleTimeString('pt-BR',{hour12:false}));actionsRow.append(btn('Atualização',()=>open('obs','Atualização da fonte')),clock,btn('⚙ Ajustes',()=>open('settings','Ajustes P5')));
  const legal=el('div','b5-legal');legal.append(el('span','','18+ · APOSTA NÃO É INVESTIMENTO · JOGUE COM RESPONSABILIDADE'),btn('▼ HISTÓRICO',()=>open('history','Histórico Aposta Boom')));
  const candles=el('div','b5-candles');candles.setAttribute('aria-label','Últimas velas fechadas Aposta Boom');candles.onclick=()=>open('history','Histórico Aposta Boom');for(let v of defaultCandles){const c=candle(v);if(c)candles.append(c)}

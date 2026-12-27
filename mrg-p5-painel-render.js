@@ -22,7 +22,24 @@ function norte(dados){
  p.append(row,track,node('div','p2-nota-estatistica',u.length?a+' acertos · '+b+' proteções · '+e+' erros · '+u.length+'/10 resultados do Analista':'Aguardando resultados históricos.'),node('div','p2-nota-estatistica',u.length===10?'ÚLTIMOS 10 RESULTADOS DO ANALISTA':'RESULTADOS CONCLUÍDOS: '+u.length+'/10'));
  return p;
 }
-function render(targets,leitura,resultado){
+// Historical P4 records only, already limited by the existing P5 session RPC.
+function renderPro(fechados){
+ const wrap=node('div','p5-pro-historical');
+ const status=r=>{const t=(String(r.status||'')+' '+String(r.resultado||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();if(t.includes('PROTECAO')||t.includes('PARCIAL'))return 'PROTECAO';if(t.includes('ACERTO'))return 'ACERTO';if(t.includes('ERRO'))return 'ERRO';if(t.includes('RETIDO')||t.includes('PRESSAO'))return 'RETIDO';if(t.includes('CANCEL'))return 'CANCELADO';return ''};
+ const map={ACERTO:['ACERTO','ok'],PROTECAO:['PROTEÇÃO','prot'],ERRO:['ERRO','bad'],RETIDO:['RETIDO','hold'],CANCELADO:['CANCELADO','hold']};
+ const rows=(Array.isArray(fechados)?fechados:[]).filter(r=>['SNARPY','HYPER100','HYPER1000'].includes(r.categoria)&&status(r)).slice(0,5);
+ const summary=node('section','b5-pro-detail b5-info');summary.append(node('h3','','HYPER / SNARPY · ÚLTIMOS 5 SINAIS ENCERRADOS'));
+ if(!rows.length){summary.append(node('p','b5-note',Array.isArray(fechados)?'Nenhum resultado encerrado disponível.':'Resumo temporariamente indisponível.'));wrap.append(summary);return wrap}
+ const counts=[rows.filter(r=>status(r)==='ACERTO').length,rows.filter(r=>status(r)==='PROTECAO').length,rows.filter(r=>status(r)==='ERRO').length,rows.filter(r=>['RETIDO','CANCELADO'].includes(status(r))).length];
+ for(const [i,label] of ['✅ Acertos','🟡 Proteções','❌ Erros','🟠 Retidos/Cancel.'].entries()){const l=node('div','stat-line'+(i===3?' b5-retidos':''));l.append(node('span','',label),node('b',['','warn','err','warn'][i],counts[i]));summary.append(l)}
+ const taxas=node('div','taxas');for(const [t,n] of [['TAXA CHEIA',counts[0]],['OPERACIONAL',counts[0]+counts[1]]]){const box=node('div','taxa-box',t);box.append(node('b','',Math.round(n/rows.length*100)+'%'));taxas.append(box)}summary.append(taxas);
+ const hist=node('section','b5-pro-detail b5-info b5-pro-history');hist.append(node('h3','','HISTÓRICO · ÚLTIMOS 5 ENCERRADOS'));
+ for(const r of rows){const [label,cls]=map[status(r)],card=node('div','b5-pro-hist-item'),icon=node('div','b5-pro-hist-icon',r.categoria.slice(0,1)),main=node('div','b5-pro-hist-main'),line=node('b','');line.append(document.createTextNode(txt(r.alvo)+' '),node('span',cls,label));main.append(line,node('small','',r.categoria+' · '+txt(r.horario)),node('small','','Vela: '+txt(r.multiplicador_real)+(r.horario_real?' às '+r.horario_real:'')));card.append(icon,main,node('b','b5-pro-hist-result '+cls,txt(r.multiplicador_real)));hist.append(card)}
+ const note=node('section','b5-pro-description');note.append(node('b','','Conheça os recursos da P4 PRO'),node('p','b5-note','Resultados encerrados HYPER/SNARPY da Aposta Boom. Proteções são classificações históricas, não indicam lucro.'),node('small','','Resultados históricos não garantem resultados futuros.'));
+ wrap.append(summary,hist,note);return wrap;
+}
+let proExpanded=false;
+function render(targets,leitura,resultado,fechados){
  const [left,right]=targets;if(!left||!right)return;
  left.classList.add('p5-p2-col');right.classList.add('p5-p2-col');
  left.replaceChildren();right.replaceChildren();
@@ -40,6 +57,10 @@ function render(targets,leitura,resultado){
  const obs=panel('OBSERVAÇÃO');obs.append(node('div','p2-status','A leitura permanece estática até a publicação de uma nova vela fechada.'));
  const d=sourceDate(s.gerado_em||s.atualizado_em);if(Number.isFinite(d.getTime())&&Date.now()-d.getTime()>5*60000)obs.append(node('div','p2-status p5-fonte-atrasada','Última publicação: '+asof+' · fonte sem atualização recente.'));
  left.append(main,mapa,hip);right.append(leituraBox,norte(resultado),obs);
+ if(arguments.length>=4){
+   const details=node('details','p2-panel p5-pro-details');details.append(node('summary','p2-panel-title','P4 · APOSTA BOOM PRO — ÚLTIMOS 5 ENCERRADOS'),renderPro(fechados));details.open=proExpanded;details.addEventListener('toggle',()=>{if(details.isConnected)proExpanded=details.open});right.append(details);
+ }
+
 }
 function renderHistorico(grid,dados){
  const frag=document.createDocumentFragment();
@@ -50,5 +71,9 @@ function renderHistorico(grid,dados){
  }
  grid.replaceChildren(frag);
 }
-window.MRG_P5_RENDER={render,renderHistorico};
+// Styles limited to the new historical card, including the Android modal.
+if(!document.getElementById('mrgP5ProHistoricoStyle')){
+ const style=node('style','');style.id='mrgP5ProHistoricoStyle';style.textContent=`.p5-pro-historical{display:flex;flex-direction:column;gap:7px;font:13px/1.3 Arial,sans-serif;color:#eee;min-width:0}.p5-pro-details>summary{cursor:pointer}.p5-pro-historical .b5-info,.p5-pro-historical .b5-pro-description{border:1px solid #394a59;border-radius:8px;background:#080808;padding:10px;min-width:0}.p5-pro-historical h3{font-size:12px;margin:0 0 8px;color:#eee}.p5-pro-historical .stat-line{display:flex;justify-content:space-between;gap:8px;padding:5px;border-bottom:1px solid #252525}.p5-pro-historical .stat-line b,.p5-pro-historical .taxa-box b,.p5-pro-historical .ok{color:#19ff19}.p5-pro-historical .warn,.p5-pro-historical .prot{color:#ffc400}.p5-pro-historical .err,.p5-pro-historical .bad{color:#ff5555}.p5-pro-historical .b5-retidos b,.p5-pro-historical .hold{color:#ff9d00}.p5-pro-historical .taxas{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}.p5-pro-historical .taxa-box{border:1px solid #333;border-radius:7px;padding:6px;text-align:center;font-size:10px;color:#aaa}.p5-pro-historical .taxa-box b{display:block;font-size:19px}.p5-pro-historical .b5-note{color:#ccc;font-size:12px;line-height:1.5}.p5-pro-historical .b5-pro-hist-item{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:7px;margin:6px 0;padding:7px;background:#080808;border:1px solid #333;border-radius:9px;color:#fff;text-shadow:none!important}.p5-pro-historical .b5-pro-hist-icon{display:grid;place-items:center;width:30px;height:30px;border:1px solid #333;border-radius:50%;color:#19ff19;font-weight:900}.p5-pro-historical .b5-pro-hist-main{display:flex;flex-direction:column;min-width:0;gap:2px;overflow-wrap:anywhere}.p5-pro-historical .b5-pro-hist-main>b,.p5-pro-historical .b5-pro-hist-result{font-size:13px}.p5-pro-historical .b5-pro-hist-main>small,.p5-pro-historical .b5-pro-description small{font-size:10px;color:#aaa}.p5-pro-historical .b5-pro-hist-result{white-space:nowrap;text-align:right}`;document.head.append(style);
+}
+window.MRG_P5_RENDER={render,renderHistorico,renderPro};
 })();
