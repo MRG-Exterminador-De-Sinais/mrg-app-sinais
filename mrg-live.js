@@ -74,7 +74,8 @@ const desktop=()=>!(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navig
 const active=()=>comunidade?ativo&&grupo&&!entradaSuporte:mrgLogado&&[3,4].includes(MRG_PAGINA_ATUAL)&&MRG_ACESSO?.carregado&&MRG_ACESSO['pagina_'+MRG_PAGINA_ATUAL]===true;
 const rpc=async(name,args)=>{const {data,error}=await cliente.rpc(name,args);if(error)throw error;return data};
 const live=(acao,dados={})=>rpc('mrg_live_v1',{acao,dados});
-const liveLink=id=>'https://mrg-app-sinais.vercel.app/comunidade.html?live='+encodeURIComponent(id);
+const liveLink=id=>location.origin+'/comunidade.html?live='+encodeURIComponent(id);
+const liveLinkFallback=id=>'https://mrg-app-sinais.vercel.app/comunidade.html?live='+encodeURIComponent(id);
 const pcApp=()=>typeof mrgPCInstalado!=='undefined'&&mrgPCInstalado;
 const api=async(acao,codigo,alvo)=>{
  const {data}=await cliente.auth.getSession();
@@ -206,7 +207,7 @@ async function join(e){
   ui.status('Ao vivo');status.textContent='';s.people();render();refresh();
  }catch(err){closeLive();loading=null;render();if(err.publicMessage==='Origem indisponível'){
    say('Origem recusada. Abra a Comunidade no Safari ou Chrome e entre com sua conta.');
-   const a=make('a','Abrir a live no endereço oficial');a.href=liveLink(e.codigo);a.style.color='#9ee8ff';nav.append(a);
+   const a=make('a','Abrir a live no endereço oficial');a.href=liveLinkFallback(e.codigo);a.style.color='#9ee8ff';nav.append(a);
   }else say(err.publicMessage||'Conexão indisponível. Toque para tentar novamente.')}
 }
 function setup(s,e,R,T){
@@ -340,18 +341,38 @@ function setup(s,e,R,T){
  badge.style.cssText='position:absolute;bottom:4px;right:4px;background:#122439;color:white;max-width:38%;overflow:hidden;border-radius:8px;text-align:center;font-size:12px;pointer-events:none';
  stage.append(badge);
  let speaker=null, deadline=0, context, lastMain, lastBadge;
+ const retratos=new Map();
+ function fotoDe(p){
+  const id=p?.identity;
+  if(!id||!(/^[a-f0-9-]{36}$/i).test(id))return '';
+  if(!retratos.has(id)){
+   retratos.set(id,'');
+   live('foto',{codigo,alvo:id}).then(res=>{
+    if(s.closed)return;
+    const f=typeof res?.foto==='string'&&res.foto.startsWith('/9j/')&&res.foto.length<=120000?res.foto:'';
+    if(retratos.get(id)!==f){retratos.set(id,f);paint()}
+   }).catch(()=>{});
+  }
+  return retratos.get(id)||'';
+ }
  const presenter=()=>host?me:[...room.remoteParticipants.values()].find(p=>p.permissions?.canPublishSources?.includes(3));
  const trackLive=t=>t&&!t.isMuted&&t.mediaStreamTrack?.readyState!=='ended';
  function portrait(el,p,small){
   const t=cameras.get(p), video=trackLive(t)&&!thumbs.hidden?attached.get(t):null;
   const name=p?.name||(p===me&&host?'Apresentador':'Associado');
-  const key=[p,video,name], prev=small?lastBadge:lastMain;
+  const foto=video?'':fotoDe(p);
+  const key=[p,video,name,foto], prev=small?lastBadge:lastMain;
   if(prev&&key.every((x,i)=>prev[i]===x))return;
   if(small)lastBadge=key;else lastMain=key;
   el.replaceChildren();
   if(video){
    video.style.cssText=small?'display:block;width:96px;height:60px;object-fit:cover':'display:block;width:100%;object-fit:contain';
    el.append(video);video.play().catch(()=>{});
+  }else if(foto){
+   const img=make('img');img.alt='Foto de '+name;img.style.cssText=small?'display:block;width:64px;height:64px;border-radius:50%;object-fit:cover;margin:auto':'display:block;width:min(140px,80%);aspect-ratio:1;border-radius:50%;object-fit:cover;margin:auto';
+   img.src='data:image/jpeg;base64,'+foto;
+   img.onerror=()=>{if(img.isConnected)img.replaceWith(make('strong',Array.from(name.trim())[0]?.toUpperCase()||'●'))};
+   el.append(img);
   }else el.append(make('strong',p?Array.from(name.trim())[0]?.toUpperCase()||'●':'●'));
   el.append(make('div',p?name:'Apresentador'));
  }
@@ -388,9 +409,18 @@ function setup(s,e,R,T){
    const level=Math.sqrt(sum/data.length);
    if(level>best){best=level;next=p}
   }
+  // Quando o analisador local está suspenso/indisponível, usar o evento do SDK
+  // somente para microfones publicados e não silenciados, sem capturar áudio de terceiros.
+  if(!next&&(!context||context.state!=='running'||!meters.size)){
+   const talking=(room.activeSpeakers||[]).find(p=>{
+    const pub=p.getTrackPublication?.(T.Source.Microphone);
+    return p.permissions?.canPublish&&pub&&!pub.isMuted;
+   });
+   if(talking)next=talking;
+  }
   if(next)deadline=Date.now()+3200;
   const old=speaker;
-  speaker=next||(active&&Date.now()<deadline?speaker:null);
+  speaker=next||(speaker&&Date.now()<deadline&&(active||(!context||context.state!=='running'||!meters.size))?speaker:null);
   if(old!==speaker)draw();
   paint();
  },120);

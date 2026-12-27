@@ -366,7 +366,8 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
     <section class="nav">
       <button id="btnP2" onclick="irPagina(2)">▥ PÁGINA 2 — ANALISTA<span>ANÁLISES EM TEMPO REAL</span></button>
       <button id="btnP3" onclick="irPagina(3)">♛ PÁGINA 3 — PRO<span>RECURSOS PRO</span></button>
-      <button id="btnP4" class="lock" onclick="irPagina(4)">◈ PÁGINA 4 — ELITE<span>AVIATOR APOSTA BOOM</span></button>
+      <button id="btnP4" class="lock" onclick="irPagina(4)">◈ PÁGINA 4 — PRO<span>AVIATOR APOSTA BOOM</span></button>
+      <button id="btnP5" hidden type="button" style="display:none" onclick="mrgAbrirP5()">▥ PÁGINA 5 — FREE<span>ESTUDOS APOSTA BOOM</span></button>
     </section>
     <div id="statusAcesso" class="statusbox"></div>
 
@@ -380,7 +381,7 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
       </div>
       <div id="mrgMensagemDispositivoP1" class="mrg-p1-device-msg" role="status" aria-live="polite"></div>
     </section>
-    <button class="sec" onclick="sair()">SAIR</button>
+    <button class="sec" type="button" onclick="sair()">SAIR</button>
     <div class="footer">FOCO · GESTÃO · EVOLUÇÃO</div>
   </main>
 </div>
@@ -404,7 +405,13 @@ function mrgNovoTokenSessao(){try{if(window.crypto&&crypto.randomUUID)return cry
 function mrgTokenSessaoAtual(){return localStorage.getItem(MRG_SESSION_TOKEN_KEY)||""}
 async function mrgRegistrarSessaoUnica(email){const token=mrgNovoTokenSessao();const payload={email,session_token:token,device_id:"WEB-"+token.slice(0,24),plataforma:"WEB",ativo:true,ultimo_login:new Date().toISOString(),ultimo_ping:new Date().toISOString()};const{error}=await db.from("sessoes_ativas").upsert(payload,{onConflict:"email"});if(error)throw error;localStorage.setItem(MRG_SESSION_TOKEN_KEY,token);return token}
 async function mrgValidarSessaoUnica(email){const token=mrgTokenSessaoAtual();if(!email||!token)return false;const{data,error}=await db.from("sessoes_ativas").select("session_token,ativo").eq("email",email).maybeSingle();if(error){console.warn("[MRG WEB] Falha temporária ao validar sessão única:",error);return null}if(!data||data.ativo!==true||data.session_token!==token)return false;db.from("sessoes_ativas").update({ultimo_ping:new Date().toISOString()}).eq("email",email).eq("session_token",token).then(()=>{}).catch(()=>{});return true}
-async function mrgEncerrarRegistroSessao(){try{const{data}=await db.auth.getSession();const email=data?.session?.user?.email;const token=mrgTokenSessaoAtual();if(email&&token)await db.from("sessoes_ativas").update({ativo:false,ultimo_ping:new Date().toISOString()}).eq("email",email).eq("session_token",token)}catch(e){}localStorage.removeItem(MRG_SESSION_TOKEN_KEY)}
+async function mrgEncerrarRegistroSessao(){
+  let token="";try{token=mrgTokenSessaoAtual();localStorage.removeItem(MRG_SESSION_TOKEN_KEY)}catch(e){}
+  if(!token)return;
+  try{const{data}=await db.auth.getSession();const email=data?.session?.user?.email;
+   if(email)await db.from("sessoes_ativas").update({ativo:false,ultimo_ping:new Date().toISOString()}).eq("email",email).eq("session_token",token);
+  }catch(e){}
+}
 
 
 let contrato=null;
@@ -539,7 +546,24 @@ async function entrar(){
   }catch(e){console.error("[MRG P1] Login:",e);el("loginMsg").textContent=e.message||"Não foi possível autenticar."}
   finally{MRG_P1_LOGIN_EXECUTANDO=false;el("btnEntrarP1").disabled=false}
 }
-async function sair(){if(mrgHistoricoP1Timer!==null){clearInterval(mrgHistoricoP1Timer);mrgHistoricoP1Timer=null}fecharModal();await mrgEncerrarRegistroSessao();await db.auth.signOut({scope:"local"});contrato=null;el("appBox").classList.add("escondido");atualizarStatusCabecalhoP1();el("loginBox").classList.remove("escondido")}
+let mrgSaindoP1=false;
+async function sair(){
+ if(mrgSaindoP1)return;mrgSaindoP1=true;
+ if(mrgHistoricoP1Timer!==null){clearInterval(mrgHistoricoP1Timer);mrgHistoricoP1Timer=null}
+ try{fecharModal();const d=el("mrgComunidadeDialog");if(d?.open)d.close()}catch(e){}
+ contrato=null;el("appBox").classList.add("escondido");mrgMostrarTelaP1("login");
+ el("senha").value="";
+ atualizarStatusCabecalhoP1();el("loginMsg").textContent="Encerrando sessão…";
+ const b=el("btnEntrarP1");if(b)b.disabled=true;
+ try{
+  // Evitar que a rede mantenha o usuário preso na tela principal.
+  await Promise.race([mrgEncerrarRegistroSessao(),new Promise(resolve=>setTimeout(resolve,3500))]);
+  const {error}=await db.auth.signOut({scope:"local"});
+  if(error)throw error;
+  el("loginMsg").textContent="";
+ }catch(e){el("loginMsg").textContent="A sessão principal foi fechada nesta tela. Entre novamente para continuar."}
+ finally{if(b)b.disabled=false;mrgSaindoP1=false}
+}
 
 function normalizarContrato(data){
   if(Array.isArray(data)) data=data[0]||{};
@@ -640,7 +664,18 @@ function aplicarPermissoes(){
     if(btn){btn.disabled=!ok;btn.classList.toggle("lock",!ok)}
     situacoes.push(`P${n} ${ok?"LIBERADA":"INDISPONÍVEL"}`);
   }
+  const p5=el("btnP5");if(p5){p5.hidden=!valorBool(contrato,["pagina_2"]);p5.disabled=p5.hidden;p5.style.display=p5.hidden?"none":""}
   el("statusAcesso").textContent="Acesso atualizado · "+situacoes.join(" · ");
+}
+async function mrgAbrirP5(){
+  try{await obterContrato();aplicarPermissoes()}catch(e){alert("Não foi possível validar seu acesso agora.");return}
+  if(!valorBool(contrato,["pagina_1"])||!valorBool(contrato,["pagina_2"]))return;
+  const split=new URLSearchParams(location.search).get("modo")==="split"||document.documentElement.classList.contains("modo-split");
+  if(split){location.assign("/p5.html?modo=split");return;}
+  const host=window.MRG_APP_SHELL;
+  if(host?.isNative&&host.supportsApostaBoom===true){sessionStorage.setItem("mrg_p5_entrada_v1",JSON.stringify({tempo:Date.now(),token:localStorage.getItem("mrg_session_token_unica")}));host.abrirPagina(4);return}
+  if(mrgExecutandoDentroAplicativoP1()){window.open("/p5.html","_blank","noopener,noreferrer");return}
+  location.assign("/p5.html");
 }
 async function irPagina(n){
   if(![2,3,4].includes(n))return;
@@ -783,7 +818,7 @@ document.addEventListener("visibilitychange",async()=>{if(document.visibilitySta
 atualizarStatusCabecalhoP1();
 atualizarRelogioCabecalhoP1();
 setInterval(atualizarRelogioCabecalhoP1,1000);
-setInterval(async()=>{if(MRG_SESSAO_CHECANDO||MRG_P1_RECUPERACAO_ATIVA)return;MRG_SESSAO_CHECANDO=true;try{const{data}=await db.auth.getSession();const user=data?.session?.user;if(user){const ok=await mrgValidarSessaoUnica(user.email);if(ok===false){localStorage.removeItem(MRG_SESSION_TOKEN_KEY);await db.auth.signOut({scope:"local"});contrato=null;el("appBox").classList.add("escondido");mrgMostrarTelaP1("login");el("loginMsg").textContent="Esta conta foi aberta em outro aparelho. Faça login novamente.";atualizarStatusCabecalhoP1()}}}finally{MRG_SESSAO_CHECANDO=false}},3000);
+setInterval(async()=>{if(mrgSaindoP1||MRG_SESSAO_CHECANDO||MRG_P1_RECUPERACAO_ATIVA)return;MRG_SESSAO_CHECANDO=true;try{const{data}=await db.auth.getSession();const user=data?.session?.user;if(user){const ok=await mrgValidarSessaoUnica(user.email);if(ok===false){localStorage.removeItem(MRG_SESSION_TOKEN_KEY);await db.auth.signOut({scope:"local"});contrato=null;el("appBox").classList.add("escondido");mrgMostrarTelaP1("login");el("loginMsg").textContent="Esta conta foi aberta em outro aparelho. Faça login novamente.";atualizarStatusCabecalhoP1()}}}finally{MRG_SESSAO_CHECANDO=false}},3000);
 (async()=>{const {data}=await db.auth.getSession();if(MRG_P1_RECUPERACAO_ATIVA||new URLSearchParams(location.search).get("recuperar")==="1"||location.hash.includes("type=recovery")){mrgMostrarTelaP1("novaSenha");return}if(data?.session)await iniciarApp()})();
 
 // Login/cadastro/recuperação exclusivos da P1; memória apenas de e-mail.

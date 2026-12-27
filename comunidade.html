@@ -92,6 +92,14 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
 <body><main><header><a id="voltarP1" href="/p1.html" style="display:inline-flex;align-items:center;min-height:44px;padding:6px 11px;border:1px solid #526d86;border-radius:9px;text-decoration:none">‹ Voltar à P1</a><h1>Comunidade MRG</h1><p class="muted" id="subtitulo">Grupo da Comunidade em teste. Suporte interno disponível para associados.</p></header>
 <form id="login" hidden><h2 style="margin:0 0 12px">Já tenho cadastro MRG</h2><label>E-mail do MRG<input id="email" type="email" autocomplete="username" required></label><label>Senha<input id="senha" type="password" autocomplete="current-password" required></label><button>Entrar na Comunidade</button><p style="margin:8px 0 0"><a href="/p1.html">Esqueci a senha · Recuperar pela P1</a></p></form>
 <section id="cadastroPorta" hidden style="padding:12px;margin:8px 0 12px"><p class="muted" style="margin:0 0 9px">Ainda não tem uma conta MRG?</p><a href="/cadastro-mrg.html?origem=comunidade" style="display:block;background:#76e4a8;color:#102517;text-align:center;padding:12px;border-radius:9px;text-decoration:none;font-weight:700">Criar cadastro gratuito</a><a href="/p1.html" style="display:block;text-align:center;margin:9px 0 0">Acessar Página P1</a></section>
+<section id="mrgInstalarPC" hidden aria-label="Comunidade no computador">
+<h2 style="font-size:16px;margin:0 0 8px">Comunidade no PC</h2>
+<p id="mrgInstalarPCTexto" class="muted" style="margin:0 0 10px"></p>
+<a id="mrgAbrirPC" href="/comunidade.html" target="_blank" rel="noopener noreferrer" hidden style="display:block;background:#76e4a8;color:#102517;text-align:center;padding:12px;border-radius:9px;text-decoration:none;font-weight:700">Abrir Comunidade no navegador</a>
+<button id="mrgInstalarPCBotao" type="button" hidden style="width:100%">Instalar Comunidade no PC</button>
+<p id="mrgInstalarPCPassos" class="muted" role="status" hidden></p>
+<div id="mrgLinkPCWrap" hidden style="margin-top:8px"><label for="mrgLinkPC">Endereço direto da Comunidade</label><input id="mrgLinkPC" type="text" readonly><button id="mrgCopiarPC" type="button">Copiar link</button></div>
+</section>
 <button id="instalarIOSP1" type="button" hidden style="width:100%;margin:0 0 6px">📲 Baixar via Safari</button>
 <dialog id="dialogInstalarIOS" aria-labelledby="tituloInstalarIOS"><h2 id="tituloInstalarIOS" style="margin:0">Instalar Comunidade MRG</h2><p id="statusInstalarIOS" role="status"></p><ol><li>Abra o <strong>Safari</strong> e cole o endereço na barra.</li><li>Toque em <strong>Compartilhar → Adicionar à Tela de Início → Adicionar</strong>. Mantenha “Abrir como App da Web” ligado, se aparecer.</li></ol><input id="linkComunidadeIOS" type="text" aria-label="Endereço da Comunidade" readonly><button id="copiarComunidadeIOS" type="button">Copiar endereço</button> <form method="dialog" style="display:inline"><button type="submit" style="background:#223a50;color:#eef6ff">Fechar</button></form></dialog>
 <section id="atalhoIOS" hidden aria-label="Adicionar ao iPhone">
@@ -167,4 +175,4 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
 const SUPABASE_URL="https://bflptqejltvwfjhixwpj.supabase.co";
 const SUPABASE_KEY="sb_publishable_b2JbHd6f4drsWQIFgKEyRQ_QEDi4ODO";
 </script>
-<script src="/comunidade-piloto.js?v=40" defer></script><script src="/mrg-comunidade-salas-v1.js?v=9" defer></script><script src="/mrg-comunidade-alertas-v3.js?v=2" defer></script><script src="/mrg-comunidade-push.js?v=18" defer></script><script defer src="/mrg-comunidade-ferramentas.js?v=3"></script><script defer src="/mrg-festas-2026.js?v=2"></script><script defer src="/mrg-live.js?v=4"></script></body></html>
+<script src="/comunidade-piloto.js?v=41" defer></script><script src="/mrg-comunidade-salas-v1.js?v=9" defer></script><script src="/mrg-comunidade-alertas-v3.js?v=2" defer></script><script src="/mrg-comunidade-push.js?v=18" defer></script><script defer src="/mrg-comunidade-ferramentas.js?v=3"></script><script defer src="/mrg-festas-2026.js?v=2"></script><script defer src="/mrg-live.js?v=5"></script></body></html>

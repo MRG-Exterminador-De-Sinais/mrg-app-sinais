@@ -284,6 +284,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)carregarPa
 setInterval(carregarPartListas,12000);
 
 function nomeAssociado(x){return x?.nome||'Associado '+(x?.codigo||'')}
+function partBeneficiosPlano(plano){return plano==="ELITE"?"P1–P5 + grupo ELITE + 15 dias de janela 1K (rodízio)":plano==="PRO"?"P1, P2, P3, P4 e P5":""}
+
 function partDescricaoPlano(x,formatar=br){
  const upgrade=x.upgrade_elite===true||x.tipo_pagamento==="UPGRADE_ELITE";
  if(upgrade)return "UPGRADE DO PLANO · PRO → ELITE | Adesão já paga: "+formatar(x.adesao??x.valor_inscricao??0)+" | Mensalidade "+formatar(x.mensal??x.valor_mensalidade??0);
@@ -305,6 +307,9 @@ function rotuloAssociado(x){
  return atual==='Elite vigente'?'PRO ELITE':atual;
 }
 function renderAssociados(){
+ const rootPlano=document.getElementById('partBeneficiosAtuais');
+ if(!rootPlano){const d=document.createElement('p');d.id='partBeneficiosAtuais';d.className='muted';d.textContent="PRO: "+partBeneficiosPlano("PRO")+" · ELITE: "+partBeneficiosPlano("ELITE");const alvo=document.getElementById("filtro");if(alvo)alvo.insertAdjacentElement("afterend",d);}
+
  const node=$('associados'),f=$('filtro').value,q=normalizarBusca($('buscaAssociado').value),todos=dados.associados||[];
  node.replaceChildren();const cont=$('contagemAssociados');cont.replaceChildren();
  gruposAssociados.forEach(([k,t])=>{const n=todos.filter(x=>x.categoria===k).length;const b=el('button',undefined,'stat');b.style.cssText='text-align:left;margin:0;background:#0c121a;min-width:0';b.append(el('small',t),el('strong',String(n)));b.setAttribute('aria-pressed',String(f===k));b.onclick=()=>{$('filtro').value=f===k?'':k;renderAssociados()};cont.append(b)});

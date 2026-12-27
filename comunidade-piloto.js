@@ -925,7 +925,7 @@ const veioDaP1=(()=>{
  if(new URLSearchParams(location.search).get('origem')==='p1')return true;
  try{const anterior=new URL(document.referrer);return anterior.origin===location.origin&&(anterior.pathname==='/p1.html'||(anterior.pathname==='/comunidade.html'&&anterior.searchParams.get('origem')==='p1'));}catch{return false;}
 })();
-const desktopDireto=!mobile&&!inline&&!mrgPCInstalado&&window.top===window&&!entradaSuporte;
+const desktopDireto=!mobile&&!inline&&!mrgPCInstalado&&window.top===window;
 const envioPC=desktopDireto&&window.isSecureContext&&new URLSearchParams(location.search).get('origem')!=='p1';
 const podeEnviar=envioPC||(mobile&&standalone&&!inline&&(!ios||!veioDaP1));
 if(envioPC){
@@ -941,8 +941,46 @@ const ofertaAndroid=!ios&&/Android/i.test(navigator.userAgent)&&oferecerInstalac
 const dispositivoIOS=/iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'iPad':'iPhone';
 let eventoInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();eventoInstalar=e;});
+
+// PC: o chat independente tem URL e sessão próprias; nenhum token do MRG é transferido.
+const pcDireto=desktopDireto&&!veioDaP1;
+const pcEmb=!mobile&&!pcDireto;
+const pcUrl=location.origin+'/comunidade.html'+(entradaSuporte?'?canal=adm':'');
+const pcSec=$('mrgInstalarPC'),pcAbrir=$('mrgAbrirPC'),pcBotao=$('mrgInstalarPCBotao'),pcPassos=$('mrgInstalarPCPassos');
+if(!mobile){
+ pcAbrir.href=pcUrl;
+ $('mrgLinkPC').value=pcUrl;
+ show('mrgInstalarPC',pcEmb||!standalone);
+ show('mrgAbrirPC',pcEmb);
+ show('mrgLinkPCWrap',pcEmb);
+ show('mrgInstalarPCBotao',pcDireto&&!standalone);
+ $('mrgInstalarPCTexto').textContent=pcEmb?'Abra a Comunidade em uma janela própria do Chrome ou Edge. O MRG principal continuará aberto e a sessão de mensagens é independente.':'Instale o atalho para abrir a Comunidade separadamente do MRG principal.';
+ if(pcEmb){
+  pcPassos.textContent='Se a janela não abrir fora do MRG, copie o endereço e abra no Chrome ou Edge.';
+  show('mrgInstalarPCPassos',true);
+ }
+ $('mrgCopiarPC').onclick=async()=>{
+  try{await navigator.clipboard.writeText(pcUrl);pcPassos.textContent='Link copiado. Cole no Chrome ou Edge.';}
+  catch{$('mrgLinkPC').focus();$('mrgLinkPC').select();pcPassos.textContent='Copie o endereço selecionado e abra no Chrome ou Edge.';}
+  show('mrgInstalarPCPassos',true);
+ };
+ pcBotao.onclick=async()=>{
+  show('mrgInstalarPCPassos',true);
+  if(eventoInstalar){const e=eventoInstalar;eventoInstalar=null;
+   try{await e.prompt();const escolha=await e.userChoice;if(escolha.outcome==='accepted'){
+    pcPassos.textContent='Abra Comunidade MRG no menu Iniciar ou no seu atalho.';pcBotao.hidden=true;return;
+   }}catch{}
+  }
+  pcPassos.textContent='No Chrome ou Edge, use o ícone Instalar na barra de endereço ou o menu ⋮ → Transmitir, salvar e compartilhar / Aplicativos → Instalar esta página como aplicativo. Se já estiver instalada, abra o atalho Comunidade MRG.';
+ };
+ // O SW é apenas da Comunidade, sem cache e sem solicitar permissão de notificações.
+ if(pcDireto&&window.isSecureContext&&navigator.serviceWorker){
+  navigator.serviceWorker.register('/mrg-comunidade-sw.js?v=18',{scope:'/comunidade.html'}).catch(()=>{});
+ }
+}
 window.addEventListener('appinstalled',()=>{
  eventoInstalar=null;
+ if(pcDireto)pcSec.hidden=true;
  for(const id of ['instalarMobile','instalar','atalhoIOS','instalarIOSP1'])show(id,false);
 });
 $('endereco').textContent=location.origin+'/comunidade.html';
