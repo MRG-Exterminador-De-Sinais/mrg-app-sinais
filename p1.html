@@ -368,8 +368,8 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
     <section class="nav">
       <button id="btnP2" onclick="irPagina(2)">▥ P2 · 1WIN FREE<span>ANÁLISES EM TEMPO REAL</span></button>
       <button id="btnP3" onclick="irPagina(3)">♛ P3 · 1WIN PRO<span>RECURSOS PRO</span></button>
-      <button id="btnP4" class="lock" onclick="irPagina(4)">◈ P4 · APOSTA BOOM PRO<span>AVIATOR APOSTA BOOM</span></button>
-      <button id="btnP5" hidden type="button" style="display:none" onclick="mrgAbrirP5()">▥ P5 · APOSTA BOOM FREE<span>ESTUDOS APOSTA BOOM</span></button>
+      <button id="btnP4" class="lock" onclick="irPagina(4)">♛ P4 · APOSTA BOOM PRO<span>RECURSOS PRO</span></button>
+      <button id="btnP5" hidden type="button" style="display:none" onclick="mrgAbrirP5()">▥ P5 · APOSTA BOOM FREE<span>ANÁLISES EM TEMPO REAL</span></button>
     </section>
     <div id="statusAcesso" class="statusbox"></div>
 
@@ -664,9 +664,12 @@ function aplicarPermissoes(){
     const ok=valorBool(contrato,["pagina_"+n]);
     const btn=el("btnP"+n);
     if(btn){btn.disabled=!ok;btn.classList.toggle("lock",!ok)}
-    situacoes.push(`P${n} ${ok?"LIBERADA":"INDISPONÍVEL"}`);
+    if(n===2)situacoes.push(`P2 e P5 ${ok?"LIBERADAS":"INDISPONÍVEIS"}`);
   }
   const p5=el("btnP5");if(p5){p5.hidden=!valorBool(contrato,["pagina_2"]);p5.disabled=p5.hidden;p5.style.display=p5.hidden?"none":""}
+  const p3ok=valorBool(contrato,["pagina_3"]),p4ok=valorBool(contrato,["pagina_4"]);
+  if(p3ok===p4ok)situacoes.push(`P3 e P4 ${p3ok?"LIBERADAS":"INDISPONÍVEIS"}`);
+  else {situacoes.push(`P3 ${p3ok?"LIBERADA":"INDISPONÍVEL"}`,`P4 ${p4ok?"LIBERADA":"INDISPONÍVEL"}`)}
   el("statusAcesso").textContent="Acesso atualizado · "+situacoes.join(" · ");
 }
 async function mrgAbrirP5(){
