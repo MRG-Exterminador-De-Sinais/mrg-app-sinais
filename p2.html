@@ -356,7 +356,31 @@ html.modo-split .mrg-web-p2 .mrg-p2-acoes .p2-alerta-toggle{font-size:8px;min-he
   #mrgA5Panel .a5-nav,#mrgB5Panel .b5-nav{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;gap:2px!important}
   #mrgA5Panel .a5-nav button,#mrgB5Panel .b5-nav button{font-size:clamp(6px,1.85vw,8px)!important;min-width:0!important;white-space:nowrap!important;padding-inline:0!important}
   @media(max-width:600px){#mrgPagina3 .mrg-p3-nav-mini button{font-size:clamp(6px,1.65vw,9px)!important;padding-inline:1px!important}.mrg-p2-acoes>button,.p5-nav>a,.p5-nav>span{font-size:clamp(7px,1.65vw,10px)!important;padding-inline:2px!important}}
-  </style></head><body><section hidden="" id="mrgAcessoBloqueadoP2" style="margin:20vh auto;max-width:420px;padding:20px;border:1px solid #355349;border-radius:14px;background:#071414;text-align:center"><h3>Acesso pela Página Inicial</h3><p>Entre pela P1 e utilize suas permissões de acesso.</p><button onclick="mrgVoltarPaginaInicial()" style="padding:9px 14px;border-radius:7px;color:#0d241a;background:#28d59d;border:0;font-weight:bold" type="button">← Voltar à página inicial</button></section><div class="mrg-pagina mrg-pagina-2 mrg-pagina-base mrg-web-p2" id="mrgPagina2">
+  </style><style id="mrg-r09-p2-lista-online">
+/* Only the narrow online P2: navigation matches P5; optional alerts have their own row. */
+.mrg-p2-acoes>.mrg-p2-atual-online{display:none}
+@media(max-width:730px){
+ html:not(.modo-split) #mrgPagina2:not(.mrg-app-connected) .mrg-p2-acoes{
+   display:flex!important;flex-wrap:wrap!important;gap:4px!important;width:100%;justify-content:stretch;align-items:stretch;
+ }
+ html:not(.modo-split) #mrgPagina2:not(.mrg-app-connected) .mrg-p2-acoes>button,
+ html:not(.modo-split) #mrgPagina2:not(.mrg-app-connected) .mrg-p2-acoes>.mrg-p2-atual-online{
+   flex:1 1 0!important;min-width:0!important;width:auto!important;min-height:40px!important;
+   display:grid;place-items:center;box-sizing:border-box;border:1px solid #35585d;border-radius:7px;
+   background:#132528;color:#eef4f0;font-size:clamp(9px,2.4vw,11px)!important;font-weight:bold;
+   line-height:1.15;text-align:center;padding:4px 2px!important;white-space:normal!important;overflow-wrap:normal!important;
+ }
+ html:not(.modo-split) #mrgPagina2:not(.mrg-app-connected) .mrg-p2-acoes>button[hidden]{display:none!important}
+ html:not(.modo-split) #mrgPagina2:not(.mrg-app-connected) .mrg-p2-acoes>.mrg-p2-atual-online{color:#081714;background:#76e4a8}
+ html:not(.modo-split) #mrgPagina2:not(.mrg-app-connected) .mrg-p2-acoes>.p2-alerta-area{
+   flex:0 0 100%!important;min-width:0!important;width:100%!important;display:block!important;margin:0!important;
+ }
+ html:not(.modo-split) #mrgPagina2:not(.mrg-app-connected) .mrg-p2-acoes #p2AlertaToggle{
+   width:100%!important;font-size:11px!important;white-space:normal!important;
+ }
+}
+</style>
+</head><body><section hidden="" id="mrgAcessoBloqueadoP2" style="margin:20vh auto;max-width:420px;padding:20px;border:1px solid #355349;border-radius:14px;background:#071414;text-align:center"><h3>Acesso pela Página Inicial</h3><p>Entre pela P1 e utilize suas permissões de acesso.</p><button onclick="mrgVoltarPaginaInicial()" style="padding:9px 14px;border-radius:7px;color:#0d241a;background:#28d59d;border:0;font-weight:bold" type="button">← Voltar à página inicial</button></section><div class="mrg-pagina mrg-pagina-2 mrg-pagina-base mrg-web-p2" id="mrgPagina2">
 <div class="mrg-faixa-seguranca-topo" aria-hidden="true"></div>
 <header class="mrg-identidade-pc mrg-identidade-compacta">
 <div class="mrg-identidade-main">
@@ -372,6 +396,7 @@ html.modo-split .mrg-web-p2 .mrg-p2-acoes .p2-alerta-toggle{font-size:8px;min-he
   <div class="mrg-p2-relogio" aria-label="Horário de Brasília"><b id="p2Relogio">--:--:--</b></div>
   <nav class="mrg-p2-acoes" aria-label="Navegação das páginas MRG">
     <button type="button" onclick="mrgP2Navegar(1)" title="P1 Estudos">P1 INÍCIO</button>
+    <span class="mrg-p2-atual-online" aria-current="page">P2 1WIN FREE</span>
     <button type="button" onclick="mrgP2Navegar(3)" title="P3 PRO">P3 1WIN PRO</button>
     <button type="button" onclick="mrgP2Navegar(4)" title="P4 Aviator PRO">P4 BOOM PRO</button>
     <button type="button" id="p2AbrirP5" onclick="mrgP2AbrirP5()" title="Página 5 FREE" hidden>P5 BOOM FREE</button>
