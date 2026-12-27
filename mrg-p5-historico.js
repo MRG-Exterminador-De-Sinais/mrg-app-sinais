@@ -20,22 +20,9 @@ function bloquear(msg){
 }
 const rpc=async(n,args={})=>{const {data,error}=await db.rpc(n,args);if(error)throw error;return data};
 function render(d){
- window.MRG_P5_RENDER?.render([el("p5LeituraEsquerda"),el("p5LeituraDireita")],d.leitura);
- const frag=document.createDocumentFragment();
- for(const v of d.historico||[]){
-  const n=Number(v.multiplicador);if(!Number.isFinite(n))continue;
-  const c=String(v.cor||'').toUpperCase();
-  const card=document.createElement('div'),mult=document.createElement('div'),hora=document.createElement('div');
-  card.className='mrg-vela-card '+(c==='ROXO'||c==='ROXA'?'ROXO':c==='ROSA'?'ROSA':c==='AZUL'?'AZUL':n>=10?'ROSA':n>=2?'ROXO':'AZUL');
-  mult.className='mrg-vela-mult';hora.className='mrg-vela-hora';mult.textContent=n.toFixed(2)+'x';
-  hora.textContent=String(v.hora||new Date(v.data_hora).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour12:false})).slice(-8);
-  card.append(mult,hora);frag.append(card);
- }
- el('p2HistoricoGrid').replaceChildren(frag);set('p5Meta',(d.historico||[]).length+' velas fechadas · fonte Aposta Boom · últimas 24h');
- const norte=Array.isArray(d.norte)?d.norte:[],nodes=norte.map(v=>{
-   const span=document.createElement('span');span.dataset.result=v.resultado;span.textContent=v.resultado;return span;
- });
- el('p5Norte').replaceChildren(...nodes);set('p5NorteMeta',norte.length?norte.length+' resultados encerrados disponíveis':'Nenhum resultado encerrado disponível.');
+ window.MRG_P5_RENDER?.render([el("p5LeituraEsquerda"),el("p5LeituraDireita")],d.leitura,d.norte);
+ window.MRG_P5_RENDER?.renderHistorico(el('p2HistoricoGrid'),d.historico);
+ set('p5Meta',(d.historico||[]).length+' velas fechadas · fonte Aposta Boom · últimas 24h');
  set('p5Status','Histórico Aposta Boom atualizado.');
 }
 async function encerrar(){

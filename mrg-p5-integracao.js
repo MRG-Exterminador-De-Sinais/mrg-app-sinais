@@ -11,17 +11,17 @@ function criarContornoP4P5({root=document, plataforma, montarEstudos, verificarP
   if(areas.some(a=>!a||a.contains(slot)))throw Error('Área inválida ou contém o slot');
   let modo='P4',rev=0, abort=null, estados=[];
   function restaurar(){
-    for(const e of estados){e.layer.remove();for(const item of e.children){item.node.style.visibility=item.visibility;item.node.inert=item.inert;item.aria===null?item.node.removeAttribute('aria-hidden'):item.node.setAttribute('aria-hidden',item.aria)}e.node.style.position=e.position;e.node.style.overflow=e.overflow;}
+    for(const e of estados){e.layer.remove();for(const item of e.children){item.node.style.visibility=item.visibility;item.node.style.display=item.display;item.node.inert=item.inert;item.aria===null?item.node.removeAttribute('aria-hidden'):item.node.setAttribute('aria-hidden',item.aria)}e.node.style.position=e.position;e.node.style.overflow=e.overflow;e.node.style.display=e.display;}
     estados=[];
   }
   function esconder(){
-    for(const node of areas){
-      const children=[...node.children].map(node=>({node,visibility:node.style.visibility,inert:node.inert,aria:node.getAttribute('aria-hidden')}));
-      const layer=root.createElement('div');layer.className='mrg-p5-estudo-local';layer.style.cssText='position:absolute;inset:0;z-index:2;background:#080a09;overflow:auto;';layer.setAttribute('aria-label','P5 Free — Estudos Aposta Boom');
-      estados.push({node,children,layer,position:node.style.position,overflow:node.style.overflow});
+    for(const [i,node] of areas.entries()){
+      const children=[...node.children].map(node=>({node,visibility:node.style.visibility,display:node.style.display,inert:node.inert,aria:node.getAttribute('aria-hidden')}));
+      const layer=root.createElement('div');layer.className='mrg-p5-estudo-local';layer.style.cssText='position:relative;min-width:0;overflow:visible;';layer.setAttribute('aria-label','P5 Free — Estudos Aposta Boom');
+      estados.push({node,children,layer,position:node.style.position,overflow:node.style.overflow,display:node.style.display});
       if(root.defaultView.getComputedStyle(node).position==='static')node.style.position='relative';
-      for(const e of children){e.node.style.visibility='hidden';e.node.inert=true;e.node.setAttribute('aria-hidden','true')}
-      node.append(layer);
+      for(const e of children){e.node.style.visibility='hidden';e.node.style.display='none';e.node.inert=true;e.node.setAttribute('aria-hidden','true')}
+      if(plataforma!=='ANDROID'&&i===3){const lay=q('#mrgPagina3 .p3-layout-real');if(lay?.parentNode)lay.parentNode.insertBefore(layer,lay.nextSibling);else node.append(layer);node.style.display='none';layer.classList.add('p5-history-host')}else{node.append(layer);if((plataforma!=='ANDROID'&&i===1)||(plataforma==='ANDROID'&&i>0))node.style.display='none';}
     }
   }
   async function alternar(destino){

@@ -165,6 +165,8 @@ button.sec{background:#242724;color:#fff;border:1px solid #444}
   #appBox>.menu{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
   #appBox>.menu>.tile[style*="grid-column"]{grid-column:1/-1!important}
   #appBox>.nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  #appBox>.nav:has(#btnP5:not([hidden])){grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:7px}
+  #appBox>.nav:has(#btnP5:not([hidden])) button{font-size:clamp(10px,1vw,14px);padding-inline:4px}
   .mrg-p1-device{max-width:920px;margin:12px auto 16px}
 }
 @media (max-width:899px){

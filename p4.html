@@ -1352,6 +1352,60 @@ html.mrg-a5-p3 #mrgA5Panel .a5-analyst-frame .a5-candle>.mrg-casas-selo[hidden]{
 #mrgNavPaginas.mrg-p5-nav-extra>button{min-width:0;white-space:nowrap;font-size:clamp(8px,1.5vw,12px);padding-inline:2px}
 html.mrg-a5-p3 #mrgA5Panel .a5-nav.a5-p5-extra{grid-template-columns:repeat(5,minmax(0,1fr))}
 html.mrg-a5-p3 #mrgA5Panel .a5-nav.a5-p5-extra button{min-width:0;font-size:8px!important;white-space:nowrap}
+</style><style id="mrg-r07-estudo-p5">
+.p5-p2-col{display:flex;flex-direction:column;gap:10px;min-width:0;--p2pred:#39c9f4;--p2pred-rgb:57,201,244}
+.p5-p2-col .p2-panel,.p5-history-section{box-sizing:border-box;background:#0b1113!important;border:1px solid #26758a!important;border-radius:11px!important;padding:11px!important;box-shadow:0 8px 18px #0005;min-width:0;overflow:hidden}
+.p5-p2-col .p2-panel-title,.p5-history-section .p2-panel-title{font-size:11px!important;font-weight:900;color:#bdeed8!important;letter-spacing:.6px;padding-bottom:8px;border-bottom:1px solid #1d3530;margin-bottom:10px}
+.p5-p2-col .p2-mainpred{border:2px solid var(--p2pred)!important;box-shadow:0 0 17px rgba(var(--p2pred-rgb),.15),0 8px 20px #0009}
+.p5-p2-col .p2-mainpred .p2-panel-title,.p5-p2-col .p5-ultima{color:var(--p2pred)!important}
+.p5-p2-col .p2-pred-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.p5-p2-col .p2-pred-tipo{font-weight:1000;color:var(--p2pred);font-size:clamp(16px,2vw,26px);overflow-wrap:anywhere}
+.p5-p2-col .p2-pred-pct{font-weight:900;color:var(--p2pred);font-size:clamp(18px,2.1vw,29px);white-space:nowrap}
+.p5-p2-col .p2-status,.p5-p2-col .p2-hip-ajuda,.p5-p2-col .p2-nota-estatistica{font-size:11px;color:#b8c7c1;line-height:1.5}
+.p5-p2-col .p2-status{padding-top:8px}.p5-p2-col .p5-fonte-atrasada{color:#f5c77c}
+.p5-p2-col .p2-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.p5-p2-col .p2-kpi{background:#061314;border:1px solid #26758a;border-radius:8px;padding:10px;min-width:0}
+.p5-p2-col .p2-kpi span{display:block;font-size:10px;color:#a1bcb6}
+.p5-p2-col .p2-kpi b{display:block;margin-top:4px;font-size:17px;color:#f3fff9}
+.p5-p2-col .p2-hip{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.p5-p2-col .p2-hip-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;background:#071213;border:1px solid #26758a;border-radius:8px}
+.p5-p2-col .p2-hip-nome{font-size:11px;color:#eee;font-weight:800}.p5-p2-col .p2-hip-valor{font-size:12px;font-weight:800;color:#e4c77a;text-align:right}
+.p5-p2-col .p2-line{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #1b3330;padding:7px 2px;color:#c2d0ce;font-size:12px}
+.p5-p2-col .p2-line:last-child{border:0}.p5-p2-col .p2-line b{color:#f1f8f3;text-align:right;font-size:12px;overflow-wrap:anywhere}
+.p5-p2-col .p2-estatistica-linha{display:flex;align-items:center;justify-content:space-between;gap:9px;font-weight:900}
+.p5-p2-col .p2-estatistica-linha b{font-size:31px;color:#24d7a2}.p5-p2-col .p2-estatistica-linha span{font-size:11px;color:#cddbd1;text-align:right}
+.p5-p2-col .p2-barra-assertividade{height:7px;border-radius:8px;margin:11px 0;background:#25322e;overflow:hidden}
+.p5-p2-col .p2-barra-assertividade i{display:block;height:100%;background:linear-gradient(90deg,#d83a4a 0%,#f0b4bd 30%,#f5f8ff 40%,#f3e27a 52%,#a8ea83 72%,#00e548 100%);background-repeat:no-repeat;background-position:left center}
+.p5-p2-col .p2-resultado-acerto{color:#40eb95!important}.p5-p2-col .p2-resultado-erro{color:#f86f78!important}
+.p5-history-tools{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}.p5-history-tools button{background:#0c1b1b;border:1px solid #3b5954;border-radius:6px;color:#d8e9e4;font-size:11px;font-weight:800;padding:5px 8px}.p5-history-tools button.ativo{color:#02130f;background:#32d6a2;border-color:#32d6a2}
+.p5-history-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.p5-history-grid .mrg-vela-card{min-width:0;min-height:46px;padding:6px 2px;text-align:center;background:#080a09!important;border:1px solid #333!important;border-top-color:var(--p5-filete)!important;border-radius:9px;box-shadow:inset 0 2px var(--p5-filete);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.p5-history-grid .mrg-vela-card.AZUL{--p5-filete:#16c8ef;--p5-valor:#22d3ee}
+.p5-history-grid .mrg-vela-card.ROXO{--p5-filete:#a93cff;--p5-valor:#b95cff}
+.p5-history-grid .mrg-vela-card.ROSA{--p5-filete:#ff3da7;--p5-valor:#ff55b4}
+.p5-history-grid .mrg-vela-mult{color:var(--p5-valor)!important;font-size:clamp(11px,1vw,14px);font-weight:900}
+.p5-history-grid .mrg-vela-hora{color:#ccc!important;font-size:10px;margin-top:3px;white-space:nowrap}
+@media(max-width:1150px){.p5-history-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:730px){.p5-history-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+#mrgPagina3 .mrg-p3-nav-mini #mrgP3NavP5[aria-current="page"]{background:#32d6a2!important;color:#02130f!important}
+html.mrg-p5-nativo-modo #mrgPagina3 .p3-left-real,html.mrg-p5-nativo-modo #mrgPagina3 .p3-right-real{min-height:0!important;max-height:none!important;height:auto!important;overflow:visible!important}
+html.mrg-p5-nativo-modo #mrgPagina3 .p3-norte-horizontal,html.mrg-p5-nativo-modo #mrgPagina3 .p3-history{display:none!important}
+html.mrg-p5-nativo-modo #mrgPagina3 :is(.p3-left-real,.p3-right-real)>[aria-hidden="true"]{display:none!important}
+html.mrg-p5-nativo-modo #mrgPagina3 .p5-history-host{margin-top:12px;display:block!important}
+html:not(.mrg-p5-nativo-modo) .p5-history-host{display:none!important}
+html.mrg-p5-nativo-modo #mrgPagina3 .p3-titlebar #p3TemaAnalista{display:none!important}
+html.mrg-p5-nativo-modo #mrgA5Panel :is(.a5-signals,.a5-stats){display:none!important}
+html.mrg-p5-nativo-modo #mrgA5Panel .a5-analyst-frame>[aria-hidden="true"]{display:none!important}
+html.mrg-p5-nativo-modo #mrgA5Panel .a5-analyst-frame{overflow:auto!important;min-height:0!important}
+html.mrg-p5-nativo-modo #mrgA5Panel .p5-compact-layout{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+html.mrg-p5-nativo-modo #mrgA5Panel .p5-p2-col{gap:5px}
+html.mrg-p5-nativo-modo #mrgA5Panel .p5-p2-col .p2-panel{padding:5px!important}
+html.mrg-p5-nativo-modo #mrgA5Panel .p5-p2-col .p2-panel-title{font-size:8px!important;padding-bottom:3px;margin-bottom:4px}
+html.mrg-p5-nativo-modo #mrgA5Panel .p5-p2-col :is(.p2-pred-tipo,.p2-pred-pct){font-size:13px!important}
+html.mrg-p5-nativo-modo #mrgA5Panel .p5-p2-col :is(.p2-line,.p2-line b,.p2-status,.p2-kpi span,.p2-hip-ajuda,.p2-nota-estatistica){font-size:9px!important}
+html.mrg-p5-nativo-modo #mrgA5Panel .p5-p2-col .p2-kpi{padding:4px}
+html.mrg-p5-nativo-modo #mrgA5Panel .p5-p2-col .p2-kpi b{font-size:12px}
 </style></head>
 <body>
 <div id="mrgP3PortaP1" role="status" aria-live="polite"><b>MRG · P4 PRO — APOSTABOOM</b><span id="mrgP3PortaTexto">Validando sessão e permissões da P1...</span><button type="button" onclick="window.mrgP4VoltarP3()">Voltar para P3</button></div>
@@ -1479,6 +1533,8 @@ html.mrg-a5-p3 #mrgA5Panel .a5-nav.a5-p5-extra button{min-width:0;font-size:8px!
           <button id="mrgP3NavP1" type="button" onclick="mrgP3Navegar(1)" hidden>← P1</button>
           <button id="mrgP3NavP2" type="button" onclick="mrgP3Navegar(2)" hidden>← P2</button>
           <button id="mrgP3NavP4" type="button" onclick="mrgP3Navegar(3)" hidden>← P3 PRO</button>
+          <button id="mrgP5VoltarP4" type="button" onclick="mrgP3Navegar(4)" hidden>P4 PRO</button>
+          <button id="mrgP3NavP5" type="button" onclick="mrgP5EstudosAbrir()" hidden>P5 FREE</button>
           <button type="button" id="mrgP3AlertaUnicoMobile" title="Ativar alertas de rosa" aria-label="Ativar alertas de rosa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path><path class="mrg-rosa-sino-mudo" d="M3 3l18 18"></path></svg></button>
           <button id="mrgP3SomToggle" type="button" class="mrg-p3-alerta-icone" aria-label="Ativar ou desativar alerta sonoro" aria-pressed="false" title="Ativar som" onclick="mrgP3AlternarAviso('som')">♪</button>
           <button id="mrgP3VibrarToggle" type="button" class="mrg-p3-alerta-icone" aria-label="Ativar ou desativar alerta e vibração" aria-pressed="false" title="Ativar notificações" onclick="mrgP3AlternarAviso('notificacao')"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
@@ -3024,6 +3080,7 @@ function mrgAplicarPermissoesVisuais(){
   const p4=document.getElementById("mrgP3NavP4");
   if(p2){p2.hidden=MRG_ACESSO.pagina_2!==true;p2.disabled=MRG_ACESSO.pagina_2!==true}
   if(p4){const ok4=MRG_ACESSO.pagina_3===true&&MRG_ACESSO.pagina_4===true;p4.hidden=!ok4;p4.disabled=!ok4}
+  const p5Mini=document.getElementById('mrgP3NavP5');if(p5Mini){p5Mini.hidden=!estudo;p5Mini.disabled=!estudo;}
   const rotulo=mrgRotuloEstadoAcesso(MRG_ACESSO.estado);
   for(const id of ["p1Status","p2StatusAcesso","p3StatusAcesso","p4StatusAcesso","p4StatusCabecalhoAcesso"]){const e=document.getElementById(id);if(e)e.textContent=rotulo}
 }
@@ -5450,7 +5507,7 @@ function mrgAbrirP4Online(){
   // Nao reposicionar o unico WebView por scroll ou foco.
 })();
 </script>
-<script src="/mrg-p5-painel-render.js"></script><script src="/mrg-p5-integracao.js"></script>
+<script src="/mrg-p5-painel-render.js?v=7"></script><script src="/mrg-p5-integracao.js?v=7"></script>
 <script id="mrg-p3-vercel-acesso-p1-notificacoes">/* P3 VERCEL 6.3.2 — render PRO do notebook; autorização fornecida pela P1. */
 (function(){
   'use strict';
@@ -5545,35 +5602,46 @@ function mrgAbrirP4Online(){
     }finally{carregando=false}
   }
 
-  let p5Visual=null,p5Sessao=null,p5Timer=null,p5Modo=null,p5Ocupado=false,p5EntradaInicial=false;
+  let p5Visual=null,p5Sessao=null,p5Timer=null,p5Modo=null,p5Ocupado=false,p5EntradaInicial=false,p5FiltroAtivo="TODAS",p5Lendo=false,p5Pendente=false;
   function p5AtualizarNavegacao(modo){
     const p4=document.getElementById('mrgNavP4'),p5=document.getElementById('mrgNavP5');
     for(const [b,on] of [[p4,modo==='P4'],[p5,modo==='P5']])if(b){b.classList.toggle('ativo',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');}
+    const mini=document.getElementById('mrgP3NavP5'),voltar=document.getElementById('mrgP5VoltarP4');
+    if(mini){mini.hidden=MRG_ACESSO.pagina_2!==true;mini.disabled=false;mini.classList.toggle('mrg-p5-atual',modo==='P5');mini.setAttribute('aria-current',modo==='P5'?'page':'false')}
+    if(voltar)voltar.hidden=modo!=='P5'||MRG_ACESSO.pagina_3!==true||MRG_ACESSO.pagina_4!==true;
+    const brand=document.querySelector('#mrgPagina3 .p3-titlebar-brand');if(brand){brand.querySelector('strong').textContent=modo==='P5'?'MRG ANALISTA DE PROBABILIDADES':'MRG SINAIS ALTO PADRÃO · PRO';brand.querySelector('span').textContent=modo==='P5'?'P5 FREE · APOSTA BOOM':'P4 PRO · APOSTA BOOM · AVIATOR NO APLICATIVO';}
+    const pro3=document.getElementById('mrgP3NavP4');if(pro3)pro3.hidden=MRG_ACESSO.pagina_3!==true;
     const nav=document.querySelector('#mrgA5Panel .a5-nav');
-    if(nav){const botoes=[...nav.querySelectorAll('button')];for(const [i,b] of botoes.entries())b.classList.toggle('a5-current',i===(modo==='P5'?4:3));
+    if(nav){nav.classList.toggle('a5-p5-extra',MRG_ACESSO.pagina_2===true);const botoes=[...nav.querySelectorAll('button')];for(const [i,b] of botoes.entries())b.classList.toggle('a5-current',i===(modo==='P5'?4:3));
       if(botoes[2])botoes[2].hidden=MRG_ACESSO.pagina_3!==true;
       if(botoes[3])botoes[3].hidden=MRG_ACESSO.pagina_4!==true;
       if(botoes[4])botoes[4].hidden=MRG_ACESSO.pagina_2!==true;
     }
   }
   function p5Render(areas,dados){
-    const criar=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n};
-    const cards=(dados?.historico||[]).map(v=>{
-      const c=criar('div','');c.className='mrg-vela-card';
-      const x=criar('strong',Number(v.multiplicador).toFixed(2)+'x'),h=criar('small',String(v.hora||'').slice(-8));c.append(x,h);return c;
-    });
-    for(const [i,area] of areas.entries()){
-      area.replaceChildren();
-      const h=criar('h4',i===0?'P5 FREE · APOSTA BOOM':i===1?'NORTE DO ANALISTA · ENCERRADOS':'HISTÓRICO APOSTA BOOM');area.append(h);
-      if(i===1)for(const n of dados?.norte||[])area.append(criar('p',String(n.resultado)));
-      else if(i===0&&areas.length===4)area.append(criar('p','Leitura publicada · Aposta Boom'));
-      else {const grid=criar('div','');grid.className='p2-history-grid';grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:4px';grid.append(...cards.map(c=>c.cloneNode(true)));area.append(grid);}
+    if(!window.MRG_P5_RENDER)return;
+    const [primeira,segunda,terceira,quarta]=areas;
+    const a=document.createElement('div'),b=document.createElement('div'),hist=document.createElement('section');
+    hist.className='p2-panel p5-history-section';const titulo=document.createElement('div');titulo.className='p2-panel-title';titulo.textContent='HISTÓRICO AO VIVO · 50 ÚLTIMAS / 100 POR FILTRO · APOSTA BOOM';
+    const controls=document.createElement('div');controls.className='p5-history-tools';
+    for(const [key,label] of [['TODAS','TODAS'],['AZUL','AZUIS'],['ROXO','ROXAS'],['ROSA','ROSAS'],['10-50','10–50'],['50-100','50–100'],['100-200','100–200'],['200+','200+']]){
+      const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.filtro=key;button.classList.toggle('ativo',key===p5FiltroAtivo);
+      button.onclick=()=>{if(p5Modo!=='P5')return;p5FiltroAtivo=key;void p5AtualizarHistorico(areas);};controls.append(button);
     }
-    if(window.MRG_P5_RENDER&&areas.length>=3){
-      const a=document.createElement('div'),b=document.createElement('div');
-      if(areas.length===4){areas[0].append(a);areas[2].prepend(b);}else{areas[0].prepend(b);areas[0].prepend(a);}
-      window.MRG_P5_RENDER.render([a,b],dados?.leitura);
-    }
+    const grid=document.createElement('div');grid.className='p5-history-grid';hist.append(titulo,controls,grid);
+    areas.forEach(x=>x.replaceChildren());
+    if(areas.length===4){primeira.append(a);terceira.append(b);quarta.append(hist);}
+    else{const compact=document.createElement('div');compact.className='p5-compact-layout';compact.append(a,b);primeira.append(compact,hist);}
+    window.MRG_P5_RENDER.render([a,b],dados?.leitura,dados?.norte);
+    window.MRG_P5_RENDER.renderHistorico(grid,dados?.historico);
+  }
+  async function p5AtualizarHistorico(areas){
+    if(p5Modo!=='P5')return;
+    if(p5Lendo){p5Pendente=true;return;}
+    p5Lendo=true;const filtro=p5FiltroAtivo;
+    try{const r=await p5Sessao.ler(filtro,filtro==='TODAS'?50:100);if(p5Modo==='P5'&&p5FiltroAtivo===filtro)p5Render(areas,r.dados)}
+    catch(e){if(p5Modo==='P5'){for(const a of areas)a.replaceChildren();await p5Parar();irP1()}}
+    finally{p5Lendo=false;if(p5Pendente&&p5Modo==='P5'){p5Pendente=false;void p5AtualizarHistorico(areas)}}
   }
   async function p5Parar(){
     clearInterval(p5Timer);p5Timer=null;
@@ -5590,9 +5658,9 @@ function mrgAbrirP4Online(){
       pararPro:async()=>{mrgLogado=false;MRG_PAGINA_ATUAL=5;try{mrgPararRealtimeAoVivo()}catch(e){}try{window.mrgPararRealtimeAnalistaP3?.()}catch(e){}},
       limparPro:()=>{}, // no PRO data requested in P5; server policy remains unchanged.
       montarEstudos:async()=>{
-        const {dados}=await p5Sessao.ler('TODAS',50);
-        return areas=>{p5Render(areas,dados);clearInterval(p5Timer);let ocupado=false;
-          p5Timer=setInterval(async()=>{if(p5Modo!=='P5'||ocupado)return;ocupado=true;try{const r=await p5Sessao.ler('TODAS',50);if(p5Modo==='P5')p5Render(areas,r.dados)}catch(e){for(const a of areas)a.replaceChildren();await p5Parar();irP1()}finally{ocupado=false}},30000);
+        p5FiltroAtivo='TODAS';const {dados}=await p5Sessao.ler('TODAS',50);
+        return areas=>{p5Render(areas,dados);clearInterval(p5Timer);
+          p5Timer=setInterval(()=>void p5AtualizarHistorico(areas),30000);
         };
       },
       iniciarPro:async()=>{

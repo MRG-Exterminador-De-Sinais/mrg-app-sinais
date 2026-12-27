@@ -1490,6 +1490,7 @@ html.mrg-a5-p3 #mrgA5Panel .a5-nav.a5-p5-extra button{min-width:0;font-size:8px!
           <button id="mrgP3NavP1" type="button" onclick="mrgP3Navegar(1)" hidden>← P1</button>
           <button id="mrgP3NavP2" type="button" onclick="mrgP3Navegar(2)" hidden>← P2</button>
           <button id="mrgP3NavP4" type="button" onclick="mrgP3Navegar(4)" hidden>P4 PRO →</button>
+          <button id="mrgP3NavP5" type="button" onclick="mrgP5EstudosAbrir()" hidden>P5 FREE</button>
           <button type="button" id="mrgP3AlertaUnicoMobile" title="Ativar alertas de rosa" aria-label="Ativar alertas de rosa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path><path class="mrg-rosa-sino-mudo" d="M3 3l18 18"></path></svg></button>
           <button id="mrgP3SomToggle" type="button" class="mrg-p3-alerta-icone" aria-label="Ativar ou desativar alerta sonoro" aria-pressed="false" title="Ativar som" onclick="mrgP3AlternarAviso('som')">♪</button>
           <button id="mrgP3VibrarToggle" type="button" class="mrg-p3-alerta-icone" aria-label="Ativar ou desativar alerta e vibração" aria-pressed="false" title="Ativar notificações" onclick="mrgP3AlternarAviso('notificacao')"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
@@ -3030,6 +3031,7 @@ function mrgAplicarPermissoesVisuais(){
   const p4=document.getElementById("mrgP3NavP4");
   if(p2){p2.hidden=MRG_ACESSO.pagina_2!==true;p2.disabled=MRG_ACESSO.pagina_2!==true}
   if(p4){const ok4=MRG_ACESSO.pagina_3===true&&MRG_ACESSO.pagina_4===true;p4.hidden=!ok4;p4.disabled=!ok4}
+  const p5Mini=document.getElementById('mrgP3NavP5');if(p5Mini){p5Mini.hidden=!estudo;p5Mini.disabled=!estudo;}
   const rotulo=mrgRotuloEstadoAcesso(MRG_ACESSO.estado);
   for(const id of ["p1Status","p2StatusAcesso","p3StatusAcesso","p4StatusAcesso","p4StatusCabecalhoAcesso"]){const e=document.getElementById(id);if(e)e.textContent=rotulo}
 }
