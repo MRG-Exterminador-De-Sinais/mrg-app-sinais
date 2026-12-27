@@ -46,14 +46,14 @@ function render(targets,leitura,resultado,fechados){
  const s=leitura||{},c=s.convergencia||{},conv=[c.alvo,pct(c.score)!=='—'?pct(c.score):null,c.total_fontes?txt(c.fontes)+'/'+txt(c.total_fontes)+' FONTES':null,c.nivel].filter(Boolean).join(' · ')||'—';
  const asof=time(s.gerado_em||s.atualizado_em);
  const main=panel('AO VIVO · LEITURA PUBLICADA','p2-mainpred'),row=node('div','p2-pred-row');row.append(node('div','p2-pred-tipo',txt(s.tipo_publicado)),node('div','p2-pred-pct',pct(s.confianca_publicada)));
- const st=node('div','p2-status','ÚLTIMA VELA · '),last=node('b','p5-ultima',mult(s.ultima));st.append(last);main.append(row,st);
+ const st=node('div','p2-status','ÚLTIMA VELA · '),last=node('b','p5-ultima',mult(s.ultima));last.dataset.p5Rodada='ultima';st.append(last);main.append(row,st);
  const mapa=panel('MAPA PROSPECTIVO','p2-mapa-prospectivo');
  line(mapa,'Melhor previsão',[txt(s.tipo_publicado),pct(s.confianca_publicada)].join(' · '));line(mapa,'Alternativa',[txt(s.alternativa_publicada),pct(s.alternativa_forca)].join(' · '));line(mapa,'Convergência',conv);line(mapa,'Leitura publicada',asof);
  const hip=panel('HIPÓTESES DE CURTO PRAZO','p2-hipoteses-curto-prazo'),h=node('div','p2-hip');hip.append(node('div','p2-hip-ajuda','Força de cada hipótese na leitura publicada · percentuais independentes'),h);
  for(const k of ['ROSA ALTA','ROXA ALTA','SURF ROXO','VALA AZUL','ROSA MEDIANA'])if(s.hipoteses?.[k]!=null){const item=node('div','p2-hip-item');item.append(node('span','p2-hip-nome',k),node('span','p2-hip-valor',pct(s.hipoteses[k])));h.append(item)}
  if(!h.children.length)h.append(node('div','p2-empty','Aguardando hipóteses publicadas...'));
  const leituraBox=panel('LEITURA PUBLICADA','p2-leitura-publicada'),kpis=node('div','p2-kpis');
- kpis.append(kpi('Última vela',mult(s.ultima)),kpi('Convicção',pct(s.conviccao)),kpi('Exato 30',pct(s.exato_pct)),kpi('Família 30',pct(s.familia_pct)));leituraBox.append(kpis);
+ const ultimaKpi=kpi('Última vela',mult(s.ultima));ultimaKpi.querySelector('b').dataset.p5Rodada='ultima';kpis.append(ultimaKpi,kpi('Convicção',pct(s.conviccao)),kpi('Exato 30',pct(s.exato_pct)),kpi('Família 30',pct(s.familia_pct)));leituraBox.append(kpis);
  const obs=panel('OBSERVAÇÃO');obs.append(node('div','p2-status','A leitura permanece estática até a publicação de uma nova vela fechada.'));
  const d=sourceDate(s.gerado_em||s.atualizado_em);if(Number.isFinite(d.getTime())&&Date.now()-d.getTime()>5*60000)obs.append(node('div','p2-status p5-fonte-atrasada','Última publicação: '+asof+' · fonte sem atualização recente.'));
  left.append(main,mapa,hip);right.append(leituraBox,norte(resultado),obs);
@@ -61,6 +61,14 @@ function render(targets,leitura,resultado,fechados){
    const details=node('details','p2-panel p5-pro-details');details.append(node('summary','p2-panel-title','P4 · APOSTA BOOM PRO — ÚLTIMOS 5 ENCERRADOS'),renderPro(fechados));details.open=proExpanded;details.addEventListener('toggle',()=>{if(details.isConnected)proExpanded=details.open});right.append(details);
  }
 
+}
+function sincronizarRodada(dados,filtro,evento){
+ const d=dados||{},s={...(d.leitura||{})};
+ // Apenas TODAS pode fornecer a última rodada real; uma lista filtrada não é a última rodada.
+ let t=-Infinity;
+ if(filtro==='TODAS'){const row=d.historico?.[0],v=row?.multiplicador,n=Number(v);if(v!=null&&Number.isFinite(n)&&n>0){s.ultima=v;t=Date.parse(row.data_hora)||-Infinity}}
+ if(evento?.fonte==='BOOM'&&evento.encerrada===true&&Date.parse(evento.data_hora)>=t&&Number(evento.multiplicador)>0)s.ultima=evento.multiplicador;
+ return {...d,leitura:s};
 }
 function renderHistorico(grid,dados){
  const frag=document.createDocumentFragment();
@@ -75,5 +83,6 @@ function renderHistorico(grid,dados){
 if(!document.getElementById('mrgP5ProHistoricoStyle')){
  const style=node('style','');style.id='mrgP5ProHistoricoStyle';style.textContent=`.p5-pro-historical{display:flex;flex-direction:column;gap:7px;font:13px/1.3 Arial,sans-serif;color:#eee;min-width:0}.p5-pro-details>summary{cursor:pointer}.p5-pro-historical .b5-info,.p5-pro-historical .b5-pro-description{border:1px solid #394a59;border-radius:8px;background:#080808;padding:10px;min-width:0}.p5-pro-historical h3{font-size:12px;margin:0 0 8px;color:#eee}.p5-pro-historical .stat-line{display:flex;justify-content:space-between;gap:8px;padding:5px;border-bottom:1px solid #252525}.p5-pro-historical .stat-line b,.p5-pro-historical .taxa-box b,.p5-pro-historical .ok{color:#19ff19}.p5-pro-historical .warn,.p5-pro-historical .prot{color:#ffc400}.p5-pro-historical .err,.p5-pro-historical .bad{color:#ff5555}.p5-pro-historical .b5-retidos b,.p5-pro-historical .hold{color:#ff9d00}.p5-pro-historical .taxas{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}.p5-pro-historical .taxa-box{border:1px solid #333;border-radius:7px;padding:6px;text-align:center;font-size:10px;color:#aaa}.p5-pro-historical .taxa-box b{display:block;font-size:19px}.p5-pro-historical .b5-note{color:#ccc;font-size:12px;line-height:1.5}.p5-pro-historical .b5-pro-hist-item{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:7px;margin:6px 0;padding:7px;background:#080808;border:1px solid #333;border-radius:9px;color:#fff;text-shadow:none!important}.p5-pro-historical .b5-pro-hist-icon{display:grid;place-items:center;width:30px;height:30px;border:1px solid #333;border-radius:50%;color:#19ff19;font-weight:900}.p5-pro-historical .b5-pro-hist-main{display:flex;flex-direction:column;min-width:0;gap:2px;overflow-wrap:anywhere}.p5-pro-historical .b5-pro-hist-main>b,.p5-pro-historical .b5-pro-hist-result{font-size:13px}.p5-pro-historical .b5-pro-hist-main>small,.p5-pro-historical .b5-pro-description small{font-size:10px;color:#aaa}.p5-pro-historical .b5-pro-hist-result{white-space:nowrap;text-align:right}`;document.head.append(style);
 }
-window.MRG_P5_RENDER={render,renderHistorico,renderPro};
+function atualizarCamposRodada(root,v){if(!root||!Number.isFinite(Number(v))||Number(v)<=0)return;for(const n of root.querySelectorAll('[data-p5-rodada="ultima"]'))n.textContent=mult(v)}
+window.MRG_P5_RENDER={render,renderHistorico,renderPro,sincronizarRodada,atualizarCamposRodada};
 })();

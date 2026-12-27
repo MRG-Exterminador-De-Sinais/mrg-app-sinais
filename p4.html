@@ -5513,7 +5513,7 @@ function mrgAbrirP4Online(){
   // Nao reposicionar o unico WebView por scroll ou foco.
 })();
 </script>
-<script src="/mrg-p5-painel-render.js?v=10"></script><script src="/mrg-p5-android.js?v=12"></script><link rel="stylesheet" href="/mrg-p5-android.css?v=8"><script src="/mrg-p5-integracao.js?v=7"></script>
+<script src="/mrg-rodada-realtime.js?v=13"></script><script src="/mrg-p5-painel-render.js?v=13"></script><script src="/mrg-p5-android.js?v=13"></script><link rel="stylesheet" href="/mrg-p5-android.css?v=8"><script src="/mrg-p5-integracao.js?v=7"></script>
 <script id="mrg-p3-vercel-acesso-p1-notificacoes">/* P3 VERCEL 6.3.2 — render PRO do notebook; autorização fornecida pela P1. */
 (function(){
   'use strict';
@@ -5624,8 +5624,24 @@ function mrgAbrirP4Online(){
       if(botoes[4])botoes[4].hidden=MRG_ACESSO.pagina_2!==true;
     }
   }
+  let p5CanalRodada=null,p5RodadaEvento=null,p5AreasRodada=null,p5TempoRodada=-Infinity;
+  function p5ReceberRodada(r){
+    const t=Date.parse(r?.data_hora);if(p5Modo!=='P5'||!Number.isFinite(t)||t<p5TempoRodada)return;
+    p5TempoRodada=t;p5RodadaEvento=r;window.MRG_P5_ANDROID?.atualizarRodada(r.multiplicador);
+    for(const area of p5AreasRodada||[])window.MRG_P5_RENDER?.atualizarCamposRodada(area,r.multiplicador);
+  }
+  function p5AssinarRodada(){
+   if(!window.MRG_RODADA_REALTIME||p5Modo!=='P5'||!p5Sessao?.ativa||document.hidden)return;
+   if(!p5CanalRodada)p5CanalRodada=window.MRG_RODADA_REALTIME.criar({db,fonte:'BOOM',permitido:()=>p5Modo==='P5'&&p5Sessao?.ativa===true,aoReceber:p5ReceberRodada,aoEstado:on=>{if(!on)p5RodadaEvento=null}});
+   p5CanalRodada.iniciar();
+  }
+  function p5PararRodada(){p5CanalRodada?.parar();p5RodadaEvento=null;p5AreasRodada=null;p5TempoRodada=-Infinity}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){p5CanalRodada?.parar();p5RodadaEvento=null}else p5AssinarRodada()});
   function p5Render(areas,dados){
     if(!window.MRG_P5_RENDER)return;
+    p5AreasRodada=areas;
+    if(p5FiltroAtivo==="TODAS"){const t=Date.parse(dados?.historico?.[0]?.data_hora);if(Number.isFinite(t))p5TempoRodada=Math.max(p5TempoRodada,t)}
+    dados=window.MRG_P5_RENDER.sincronizarRodada(dados,p5FiltroAtivo,p5RodadaEvento);
     if(areas.length===3&&window.MRG_P5_ANDROID){
       window.MRG_P5_ANDROID.render(areas[0],dados,{filter:p5FiltroAtivo,onFilter:f=>{p5FiltroAtivo=f;void p5AtualizarHistorico(areas)}});
       return;
@@ -5654,7 +5670,7 @@ function mrgAbrirP4Online(){
     finally{p5Lendo=false;if(p5Pendente&&p5Modo==='P5'){p5Pendente=false;void p5AtualizarHistorico(areas)}}
   }
   async function p5Parar(){
-    clearInterval(p5Timer);p5Timer=null;window.MRG_P5_ANDROID?.close();
+    clearInterval(p5Timer);p5Timer=null;p5PararRodada();window.MRG_P5_ANDROID?.close();
     if(p5Sessao)await p5Sessao.sair();
   }
   function p5Preparar(){
@@ -5690,7 +5706,7 @@ function mrgAbrirP4Online(){
     document.documentElement.classList.add('mrg-p5-nativo-modo');
     try{
       const ok=await p5Visual.alternar(destino);
-      if(ok){p5Modo=destino;document.documentElement.classList.toggle('mrg-p5-nativo-modo',destino==='P5');p5AtualizarNavegacao(destino);return true}
+      if(ok){p5Modo=destino;document.documentElement.classList.toggle('mrg-p5-nativo-modo',destino==='P5');p5AtualizarNavegacao(destino);if(destino==='P5')p5AssinarRodada();return true}
       await p5Parar();irP1();return false;
     }catch(e){await p5Parar();irP1();return false}
     finally{p5Ocupado=false;}

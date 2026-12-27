@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/><meta content="#041017" name="theme-color"/><title>MRG Exterminador de Sinais — P2 Analista</title><script src="https://unpkg.com/@supabase/supabase-js@2"></script><script src="/mrg-projecoes-15-v1.js"></script><style>
+<html lang="pt-BR"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/><meta content="#041017" name="theme-color"/><title>MRG Exterminador de Sinais — P2 Analista</title><script src="https://unpkg.com/@supabase/supabase-js@2"></script><script src="/mrg-projecoes-15-v1.js"></script><script src="/mrg-rodada-realtime.js?v=13"></script><style>
 :root{--p2pred:#f6f8fa;--p2pred-rgb:246,248,250;--verde:#12e999;--borda:#273a37}
 *{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:#030709;color:#eef4f0;font:13px Arial,sans-serif;overflow-x:hidden}button{cursor:pointer;font:inherit}
 body{background:radial-gradient(ellipse at 35% 0,rgba(19,62,69,.38),transparent 54%),linear-gradient(180deg,#06141d,#040608 45%,#030405)}
@@ -429,7 +429,7 @@ html.modo-split .mrg-web-p2 .mrg-p2-acoes .p2-alerta-toggle{font-size:8px;min-he
 const SUPABASE_URL='https://bflptqejltvwfjhixwpj.supabase.co';
 const SUPABASE_KEY='sb_publishable_b2JbHd6f4drsWQIFgKEyRQ_QEDi4ODO';
 const MRG_SESSAO_CHAVE='mrg_session_token_unica';
-let db=null,contrato=null,usuario=null,permitido=false,p2Mais=50,p2Filtro='TODAS',p2Historico=[],p2UltimaChave='',p2UltimaVelaFechada=null,p2SnapshotChave='',p2Ocupado=false,p2HistoricoEmCurso=false,p2ResumoEmCurso=false,p2Timers=[],p2BridgeAtiva=false;
+let db=null,contrato=null,usuario=null,permitido=false,p2Mais=50,p2Filtro='TODAS',p2Historico=[],p2UltimaChave='',p2UltimaVelaFechada=null,p2UltimaDataFechada=-Infinity,p2SnapshotChave='',p2Ocupado=false,p2HistoricoEmCurso=false,p2ResumoEmCurso=false,p2Timers=[],p2BridgeAtiva=false;
 const byId=id=>document.getElementById(id);
 const set=(id,valor)=>{const n=byId(id);if(n)n.textContent=valor==null?'--':String(valor)};
 const first=(o,ks,def=null)=>{for(const k of ks){if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k]}return def};
@@ -475,7 +475,7 @@ function p2CortesiaFree(){return contrato?.cortesia_inicial?.concedida===true&&c
 function p2CortesiaBloquear(msg){
  if(p2CortesiaSaindo)return;p2CortesiaSaindo=true;permitido=false;
  clearInterval(p2CortesiaTimer);p2CortesiaTimer=null;clearTimeout(p2CortesiaPrazo);p2CortesiaPrazo=null;
- p2Timers.forEach(clearInterval);p2Timers=[];
+ p2Timers.forEach(clearInterval);p2Timers=[];p2PararRodada();
  byId('mrgPagina2').hidden=true;byId('mrgAcessoBloqueadoP2').hidden=false;p2Aviso(msg);
  const par=byId('mrgAcessoBloqueadoP2')?.querySelector('p');if(par)par.textContent=msg;
  const host=window.MRG_APP_SHELL;if(host&&typeof host.abrirPagina==='function')host.abrirPagina(1);
@@ -531,7 +531,7 @@ function p2VoltarLoginPorSessao(){
  if(p2RedirecionandoSessao)return;
  p2RedirecionandoSessao=true;permitido=false;
  const painel=byId('mrgPagina2');if(painel)painel.hidden=true;
- p2Timers.forEach(clearInterval);p2Timers=[];
+ p2Timers.forEach(clearInterval);p2Timers=[];p2PararRodada();
  const aviso=byId('mrgAcessoBloqueadoP2');if(aviso){aviso.hidden=false;const par=aviso.querySelector('p');if(par)par.textContent='Esta conta foi aberta em outro aparelho. Faça login novamente.'}
  // Nao eliminar o token local antes da P1 valida-lo: a P1 ja mostra a mensagem exata.
  // Nao revogar a sessao do outro dispositivo.
@@ -558,7 +558,7 @@ async function p2Abrir(){const ok=await p2ConferirAcesso();if(ok){try{if(!await 
 async function p2LerSnapshot(){if(!p2Ativo()||p2Ocupado)return;p2Ocupado=true;try{const {data,error}=await db.from('mrg_analista_snapshot_app').select('snapshot_json,atualizado_em').eq('id',1).maybeSingle();if(error)throw error;if(!data?.snapshot_json){p2Aviso('AGUARDANDO PUBLICAÇÃO DO ANALISTA');return}const s=typeof data.snapshot_json==='string'?JSON.parse(data.snapshot_json):data.snapshot_json;const generated=first(s,['gerado_em','publicado_em','data_hora','atualizado_em'],data.atualizado_em);const nextKey=String(first(s,['numero_rodada'],'')||'')+'|'+String(generated||'');if(nextKey===p2SnapshotChave)return;p2SnapshotChave=nextKey;
  const tipo=String(first(s,['proxima_tipo','leitura_tipo','tipo','previsao_tipo'],'AGUARDANDO')).toUpperCase();const conf=first(s,['proxima_confianca','proxima_forca','leitura_confianca','confianca']);const aud=first(s,['auditoria30'],{})||{};const alt=String(first(s,['proxima_segundo_tipo','alternativa_tipo'],'--')).toUpperCase(),af=first(s,['proxima_segundo_forca','alternativa_confianca']);const ce=first(s,['convergencia_expansao']);let cv=first(s,['convergencia','forca','proxima_convergencia'],'--');if(ce&&typeof ce==='object'){const x=[ce.alvo?String(ce.alvo).toUpperCase():'',ce.score!=null?pct(ce.score):'',Number(ce.total_fontes)>0?String(ce.fontes||0)+'/'+ce.total_fontes+' FONTES':'',ce.nivel?String(ce.nivel).toUpperCase():''].filter(Boolean);if(x.length)cv=x.join(' · ')}
  set('p2Tipo',tipo);set('p2Confianca',pct(conf));set('p2Status',first(s,['proxima_status','status'],'Leitura publicada pelo Analista'));
- set('p2Ultima',mult(first(s,['ultima','ultima_mult','ultima_vela'])));set('p2Conviccao',pct(first(s,['conviccao'])));
+ set('p2Conviccao',pct(first(s,['conviccao'])));
  set('p2Exato30',pct(first(aud,['exato_pct','exato30'],first(s,['exato_30','exato30']))));set('p2Familia30',pct(first(aud,['familia_pct','familia30'],first(s,['familia_30','familia30']))));
  set('p2Melhor',tipo+(conf!=null?' · '+pct(conf):''));set('p2Alternativa',alt==='--'?'--':alt+(af!=null?' · '+pct(af):''));set('p2Convergencia',cv);
  set('p2Atualizacao',p2LerHora(generated));p2Aviso('PUBLICADA · '+p2LerHora(generated));p2PintarTipo(tipo);
@@ -592,6 +592,7 @@ async function p2LerHistorico(){
  if(!p2Ativo()||p2HistoricoEmCurso)return;
  p2HistoricoEmCurso=true;
  try{
+  const historicoTodas=p2Filtro==='TODAS';
   let tabela='mrg_analista_velas_24h',separada=['50-100','100-200','200+'].includes(p2Filtro);
   if(separada)tabela='mrg_p2_velas_altas_historico';
   const busca=async(tab)=>{
@@ -604,6 +605,7 @@ async function p2LerHistorico(){
   if(error&&separada){console.warn('Arquivo histórico ainda não disponível; usando 24h',error);({data,error}=await busca('mrg_analista_velas_24h'));p2HistoricoLimitado=true}
   if(error)throw error;
   p2Historico=Array.isArray(data)?data:[];
+  if(historicoTodas&&p2Historico.length)p2AplicarRodadaFechada(p2Historico[0]);
   // cursor da coleta independente do filtro para manter a página viva.
   p2RenderHistorico();byId('p2HistoricoErro').textContent='';
  }catch(e){console.warn('MRG P2 velas:',e);byId('p2HistoricoErro').textContent='Histórico temporariamente indisponível.'}
@@ -612,11 +614,15 @@ async function p2LerHistorico(){
 async function p2ChecarUltima(){
  if(!p2Ativo()||p2HistoricoEmCurso)return;
  try{
+ // Mesmo intervalo de segurança; com evento recente não consulta a última linha de novo.
+ if(p2CanalRodadaOn&&Date.now()-p2CanalRodadaAt<30000&&p2CanalRodadaK){
+   if(p2CanalRodadaK!==p2UltimaChave){p2UltimaChave=p2CanalRodadaK;await Promise.all([p2LerHistorico(),p2NorteCarregar()])}
+   return;
+ }
  const{data,error}=await db.from('mrg_analista_velas_24h').select('numero_rodada,data_hora,multiplicador').order('data_hora',{ascending:false}).limit(1);
  if(error)return;const v=(data||[])[0];if(!v)return;
  // Somente a última vela FECHADA da fonte oficial; independente do snapshot de previsão.
- const m=Number(v.multiplicador);
- if(Number.isFinite(m)&&m>0){p2UltimaVelaFechada=v.multiplicador;set('p2Gatilho',p2FormatarGatilho(v.multiplicador));set('p2Ultima',mult(m))}
+ p2AplicarRodadaFechada(v);
  const k=String(v.numero_rodada||v.data_hora);
  if(k!==p2UltimaChave){p2UltimaChave=k;await Promise.all([p2LerHistorico(),p2NorteCarregar()])}
  }catch(e){console.warn('MRG P2: atualização de vela:',e)}
@@ -740,10 +746,16 @@ function p2FormatarGatilho(valor){
   if(int==='1' && dec==='20')dec='200';
   return int+'.'+dec+'x';
 }
+function p2AplicarRodadaFechada(v){
+  const m=Number(v?.multiplicador),t=Date.parse(v?.data_hora);
+  if(!Number.isFinite(m)||m<=0||!Number.isFinite(t)||t<p2UltimaDataFechada)return false;
+  p2UltimaDataFechada=t;p2UltimaVelaFechada=v.multiplicador;
+  p2GatilhoAtualizar({});return true;
+}
 function p2GatilhoAtualizar(s){
-  // Valor da ultima vela FECHADA; sem caixa adicional e sem exibir peso do bot.
-  if(p2UltimaVelaFechada!==null){set('p2Gatilho',p2FormatarGatilho(p2UltimaVelaFechada));return}
-  set('p2Gatilho',p2FormatarGatilho(first(s,['ultima','ultima_mult','ultima_vela'])));
+  // Os dois campos representam a mesma rodada fechada, sem regressão por snapshot antigo.
+  const v=p2UltimaVelaFechada??first(s,['ultima','ultima_mult','ultima_vela']);
+  set('p2Gatilho',p2FormatarGatilho(v));set('p2Ultima',mult(v));
 }
 function p2AlertasUI(){const b=byId('p2AlertaToggle');if(!b)return;b.classList.toggle('on',p2AlertaPreferencia);b.setAttribute('aria-pressed',String(p2AlertaPreferencia));b.textContent=p2AlertaPreferencia?'Desativar notificações':'Ativar notificações';b.title=b.textContent;b.setAttribute('aria-label',b.textContent);set('p2AlertaEstado',p2AlertaPreferencia?'TELA + SOM · ALERTAS LIGADOS':'ALERTAS OPCIONAIS')}
 async function mrgP2AlternarAlertas(){
@@ -796,8 +808,13 @@ function p2NotificarNovaLeitura(s){
 
 // Bridge preparada, sem criar segundo iframe nem iniciar sessão 1Win no browser.
 function p2TentarBridge(){if(!permitido||p2BridgeAtiva)return;const host=window.MRG_APP_SHELL;if(!host||typeof host.mountAviator!=='function')return;const platform=String(host.platform||'').toUpperCase();if(!['PC','WINDOWS','ELECTRON','ANDROID'].includes(platform))return;try{host.mountAviator({page:'P2',slotId:'p2AviatorSlot',shared:true});byId('mrgPagina2').classList.add('mrg-app-connected');p2BridgeAtiva=true;window.dispatchEvent(new CustomEvent('mrg:aviator:slot',{detail:{page:'P2',slotId:'p2AviatorSlot',shared:true}}))}catch(e){console.warn('MRG P2: encaixe do jogo depende da atualização do aplicativo:',e)}}
-function p2IniciarTimers(){p2Timers.forEach(clearInterval);p2Timers=[setInterval(p2HoraAgora,1000),setInterval(p2ChecarUltima,4500),setInterval(p2LerSnapshot,6000),setInterval(p2LerProResumo,30000),setInterval(p2NorteCarregar,20000),setInterval(p2CarregarRadar15,60000),setInterval(async()=>{if(document.visibilityState==='visible'&&!p2RedirecionandoSessao)await p2SessaoValida()},3000)];}
-document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&permitido&&!p2RedirecionandoSessao){const ok=await p2SessaoValida();if(ok!==true)return;p2LerSnapshot();p2ChecarUltima();p2LerProResumo();p2NorteCarregar();p2TentarBridge()}});
+let p2CanalRodada=null,p2CanalRodadaOn=false,p2CanalRodadaAt=0,p2CanalRodadaK='';
+function p2AssinarRodada(){if(!window.MRG_RODADA_REALTIME||!db||!p2Ativo())return;if(!p2CanalRodada)p2CanalRodada=window.MRG_RODADA_REALTIME.criar({db,fonte:'1WIN',permitido:p2Ativo,aoReceber:r=>{if(p2AplicarRodadaFechada(r)){p2CanalRodadaAt=Date.now();p2CanalRodadaK=String(r.numero_rodada||r.data_hora)}},aoEstado:on=>{p2CanalRodadaOn=on;if(!on){p2CanalRodadaAt=0;p2CanalRodadaK=''}}});p2CanalRodada.iniciar()}
+function p2PararRodada(){p2CanalRodada?.parar()}
+window.addEventListener('pagehide',p2PararRodada);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)p2PararRodada()});
+function p2IniciarTimers(){p2AssinarRodada();p2Timers.forEach(clearInterval);p2Timers=[setInterval(p2HoraAgora,1000),setInterval(p2ChecarUltima,4500),setInterval(p2LerSnapshot,6000),setInterval(p2LerProResumo,30000),setInterval(p2NorteCarregar,20000),setInterval(p2CarregarRadar15,60000),setInterval(async()=>{if(document.visibilityState==='visible'&&!p2RedirecionandoSessao)await p2SessaoValida()},3000)];}
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&permitido&&!p2RedirecionandoSessao){const ok=await p2SessaoValida();if(ok!==true)return;p2AssinarRodada();p2LerSnapshot();p2ChecarUltima();p2LerProResumo();p2NorteCarregar();p2TentarBridge()}});
 window.addEventListener('mrg-app-ready',p2TentarBridge);
 window.addEventListener('pageshow',()=>{if(permitido)p2TentarBridge()});
 (async()=>{if(new URLSearchParams(location.search).get('modo')==='split')document.documentElement.classList.add('modo-split');p2HoraAgora();p2NorteRenderizar([]);p2AlertasUI();if(!window.supabase){p2Aviso('CONEXÃO COM AUTENTICAÇÃO INDISPONÍVEL');return}db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);await p2Abrir()})();

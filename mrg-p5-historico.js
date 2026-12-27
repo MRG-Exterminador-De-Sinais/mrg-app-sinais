@@ -13,20 +13,29 @@ if(modoSplit){
 }
 const key='mrg_session_token_unica';
 let contrato=null,sessaoFree=null,filter='TODAS',busy=false,rerun=false,rev=0,active=false,heartbeat=0,expireTimer=null;
+let canalRodada=null,rodadaEvento=null,tempoRodada=-Infinity;
 function bloquear(msg){
- active=false;rev++;el('p5Conteudo').hidden=true;el('p2HistoricoGrid').replaceChildren();el('p5Norte').replaceChildren();el('p5LeituraEsquerda')?.replaceChildren();el('p5LeituraDireita')?.replaceChildren();
+ pararRodada();active=false;rev++;el('p5Conteudo').hidden=true;el('p2HistoricoGrid').replaceChildren();el('p5Norte').replaceChildren();el('p5LeituraEsquerda')?.replaceChildren();el('p5LeituraDireita')?.replaceChildren();
  set('p5Status',msg);set('p2StatusAcesso','ACESSO INDISPONÍVEL');
  for(const i of ['p5P2','p5P3','p5P4'])el(i).hidden=true;
 }
 const rpc=async(n,args={})=>{const {data,error}=await db.rpc(n,args);if(error)throw error;return data};
+function pararRodada(){canalRodada?.parar();rodadaEvento=null;tempoRodada=-Infinity}
+function assinarRodada(){
+ if(!window.MRG_RODADA_REALTIME||!active||document.hidden)return;
+ if(!canalRodada)canalRodada=window.MRG_RODADA_REALTIME.criar({db,fonte:'BOOM',permitido:()=>active,aoReceber:r=>{const t=Date.parse(r.data_hora);if(!Number.isFinite(t)||t<tempoRodada)return;tempoRodada=t;rodadaEvento=r;window.MRG_P5_RENDER.atualizarCamposRodada(el('p5Conteudo'),r.multiplicador)},aoEstado:on=>{if(!on)rodadaEvento=null}});
+ canalRodada.iniciar();
+}
 function render(d){
+ if(filter==='TODAS'){const t=Date.parse(d?.historico?.[0]?.data_hora);if(Number.isFinite(t))tempoRodada=Math.max(tempoRodada,t)}
+ d=window.MRG_P5_RENDER.sincronizarRodada(d,filter,rodadaEvento);
  window.MRG_P5_RENDER?.render([el("p5LeituraEsquerda"),el("p5LeituraDireita")],d.leitura,d.norte,d.pro_fechados);
  window.MRG_P5_RENDER?.renderHistorico(el('p2HistoricoGrid'),d.historico);
  set('p5Meta',(d.historico||[]).length+' velas fechadas · fonte Aposta Boom · últimas 24h');
  set('p5Status','Histórico Aposta Boom atualizado.');
 }
 async function encerrar(){
- const id=sessaoFree;sessaoFree=null;heartbeat=0;
+ pararRodada();const id=sessaoFree;sessaoFree=null;heartbeat=0;
  if(id)try{await rpc('mrg_encerrar_sessao_free',{p_sessao_id:id})}catch{}
 }
 async function carregar(){
@@ -54,11 +63,13 @@ async function carregar(){
    if(!d?.permitido){bloquear('Limite FREE atingido. Retorne à P1.');void encerrar();return}
    heartbeat=Date.now();
   }
-  const dataHist=await rpc('mrg_p5_painel_v2',{p_filtro:filter,p_limite:filter==='TODAS'?50:100,p_sessao:sessaoFree,p_token:token});
+  const args={p_filtro:filter,p_limite:filter==='TODAS'?50:100,p_sessao:sessaoFree,p_token:token};
+  let dataHist;
+  try{dataHist=await rpc('mrg_p5_painel_rt_v1',args)}catch(e){if(e?.code!=='PGRST202'&&e?.code!=='42883')throw e;dataHist=await rpc('mrg_p5_painel_v2',args)}
   if(r!==rev||document.hidden)return;
   active=true;el('p5Conteudo').hidden=false;el('p5P2').hidden=false;el('p5P3').hidden=contrato.pagina_3!==true;el('p5P4').hidden=contrato.pagina_4!==true;
   set('p2StatusAcesso','ACESSO '+(contrato.regime_free?'FREE':'LIBERADO'));
-  render(dataHist);
+  render(dataHist);if(dataHist.realtime_habilitado===true)assinarRodada();else pararRodada();
   if(contrato.cortesia_inicial?.ativa===true&&expireTimer===null){
    const ms=Date.parse(contrato.cortesia_inicial.fim_em)-Date.parse(contrato.consultado_em);
    if(Number.isFinite(ms))expireTimer=setTimeout(()=>{bloquear('Cortesia encerrada. Retorne à P1.');void carregar()},Math.max(0,ms)+50);
