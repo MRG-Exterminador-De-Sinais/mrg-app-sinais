@@ -26,3 +26,9 @@ html.mrg-a5-p3.mrg-p5-nativo-modo #mrgA5Panel .a5-analyst-frame>[aria-hidden="tr
 #mrgP5AndroidCompact .b5-nhead{height:12px;border:0!important;text-align:left!important;background:transparent!important}
 #mrgP5AndroidCompact .b5-legal button{flex:0 0 auto}
 #mrgP5AndroidCompact{flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important}
+
+/* R22: mirror the P2 compact controls without changing the host/game geometry. */
+#mrgP5AndroidCompact [hidden]{display:none!important}
+#mrgP5AndroidCompact .b5-row{flex:0 0 19px}
+#mrgP5AndroidCompact .b5-vitrine-row{flex:0 0 30px}
+#mrgP5AndroidCompact{border-color:var(--b5-cor,#40b7ff)!important}

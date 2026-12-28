@@ -1395,6 +1395,10 @@ html.mrg-p5-nativo-modo #mrgPagina3 :is(.p3-left-real,.p3-right-real)>[aria-hidd
 html.mrg-p5-nativo-modo #mrgPagina3 .p5-history-host{margin-top:12px;display:block!important}
 html:not(.mrg-p5-nativo-modo) .p5-history-host{display:none!important}
 html.mrg-p5-nativo-modo #mrgPagina3 .p3-titlebar #p3TemaAnalista{display:none!important}
+ /* R22: o modal legado de avisos da P4 nunca deve aparecer na P5 gratuita.
+    A autorização real, bloqueios administrativos e sessão única não dependem deste modal. */
+html.mrg-p5-nativo-modo #mrgAvisoOverlay{display:none!important;pointer-events:none!important}
+html.mrg-p5-nativo-modo #mrgPagina3 :is(#mrgP3AlertaUnicoMobile,#mrgP3SomToggle,#mrgP3VibrarToggle){display:none!important}
 html.mrg-p5-nativo-modo #mrgA5Panel :is(.a5-signals,.a5-stats){display:none!important}
 html.mrg-p5-nativo-modo #mrgA5Panel .a5-analyst-frame>[aria-hidden="true"]{display:none!important}
 html.mrg-p5-nativo-modo #mrgA5Panel .a5-analyst-frame{overflow:auto!important;min-height:0!important}
@@ -3414,6 +3418,7 @@ async function mrgUsarOutraConta(){
 }
 
 function mrgAvisoFimCarenciaUmaVez(c,email){
+  if(MRG_PAGINA_ATUAL===5||document.documentElement.classList.contains("mrg-p5-nativo-modo"))return;
   const aviso=c?.aviso_pos_carencia;
   if(!aviso?.referencia||!aviso?.mensagem||!email||c.regime_free!==true||c.pagina_1!==true||c.cortesia_inicial?.ativa===true)return;
   const chave="mrg_aviso_fim_carencia_v1:"+String(email).trim().toLowerCase()+":"+aviso.referencia;
@@ -4368,12 +4373,13 @@ function mrgEstadoFinanceiroVazio(){
 }
 
 async function mrgSincronizarFinanceiro(opcoes={}){
+  if(MRG_PAGINA_ATUAL===5||document.documentElement.classList.contains("mrg-p5-nativo-modo"))return false;
   // Fonte única: o PC apenas interpreta obter_status_financeiro_login().
   // Nenhuma fase, mensagem, valor ou bloqueio é calculado localmente.
   if(MRG_FINANCEIRO_SINCRONIZANDO)return false;
 
   const sessaoAtual=await db.auth.getSession();
-  if(!sessaoAtual?.data?.session)return false;
+  if(!sessaoAtual?.data?.session||MRG_PAGINA_ATUAL===5||document.documentElement.classList.contains("mrg-p5-nativo-modo"))return false;
 
   MRG_FINANCEIRO_SINCRONIZANDO=true;
 
@@ -4389,6 +4395,7 @@ async function mrgSincronizarFinanceiro(opcoes={}){
 
   try{
     const resposta=await db.rpc("obter_status_financeiro_login");
+    if(MRG_PAGINA_ATUAL===5||document.documentElement.classList.contains("mrg-p5-nativo-modo"))return false;
 
     if(resposta.error){
       console.warn("[MRG] obter_status_financeiro_login:",resposta.error);
@@ -4517,11 +4524,12 @@ function mrgLimparCentralAvisos(){
   if(overlay)overlay.classList.add("escondido");
 }
 async function mrgCarregarAvisos(forcar=false){
-  if(!MRG_AVISOS_ATIVOS||!mrgLogado||MRG_AVISOS_BUSCANDO)return;
+  if(MRG_PAGINA_ATUAL===5||document.documentElement.classList.contains("mrg-p5-nativo-modo")||!MRG_AVISOS_ATIVOS||!mrgLogado||MRG_AVISOS_BUSCANDO)return;
   if(!forcar&&MRG_AVISO_ATUAL)return;
   MRG_AVISOS_BUSCANDO=true;
   try{
     const avisos=await mrgBuscarAvisosUsuario();
+    if(MRG_PAGINA_ATUAL===5||!mrgLogado||!MRG_AVISOS_ATIVOS)return;
 
     // A Central de Avisos apenas comunica; autorização efetiva vem de pagina_1/pagina_2/pagina_3/pagina_4.
     // Campos do aviso podem atualizar mensagem e ação financeira, nunca o gate de acesso.
@@ -4570,7 +4578,7 @@ async function mrgCarregarAvisos(forcar=false){
   }
 }
 function mrgMostrarProximoAviso(){
-  if(MRG_AVISO_ATUAL||!MRG_AVISOS_FILA.length||!MRG_AVISOS_ATIVOS)return;
+  if(MRG_PAGINA_ATUAL===5||MRG_AVISO_ATUAL||!MRG_AVISOS_FILA.length||!MRG_AVISOS_ATIVOS)return;
   const aviso=MRG_AVISOS_FILA.shift();
   MRG_AVISOS_IDS_FILA.delete(aviso.id);
   MRG_AVISO_ATUAL=aviso;
@@ -5513,7 +5521,7 @@ function mrgAbrirP4Online(){
   // Nao reposicionar o unico WebView por scroll ou foco.
 })();
 </script>
-<script src="/mrg-rodada-realtime.js?v=13"></script><script src="/mrg-p5-painel-render.js?v=13"></script><script src="/mrg-p5-android.js?v=13"></script><link rel="stylesheet" href="/mrg-p5-android.css?v=8"><script src="/mrg-p5-integracao.js?v=7"></script>
+<script src="/mrg-rodada-realtime.js?v=13"></script><script src="/mrg-free-bell.js?v=22"></script><script src="/mrg-p5-alerta.js?v=22"></script><script src="/mrg-p5-painel-render.js?v=13"></script><script src="/mrg-p5-android.js?v=22"></script><link rel="stylesheet" href="/mrg-p5-android.css?v=22"><script src="/mrg-p5-integracao.js?v=7"></script>
 <script id="mrg-p3-vercel-acesso-p1-notificacoes">/* P3 VERCEL 6.3.2 — render PRO do notebook; autorização fornecida pela P1. */
 (function(){
   'use strict';
@@ -5608,9 +5616,34 @@ function mrgAbrirP4Online(){
     }finally{carregando=false}
   }
 
-  let p5Visual=null,p5Sessao=null,p5Timer=null,p5Modo=null,p5Ocupado=false,p5EntradaInicial=false,p5FiltroAtivo="TODAS",p5Lendo=false,p5Pendente=false;
+  let p5Visual=null,p5Sessao=null,p5Timer=null,p5Modo=null,p5Ocupado=false,p5EntradaInicial=false,p5FiltroAtivo="TODAS",p5Lendo=false,p5Pendente=false,p5Limite=50;
+  const toastP5=document.createElement('div');toastP5.id='mrgP5NativeToast';toastP5.setAttribute('role','status');toastP5.setAttribute('aria-live','polite');toastP5.hidden=true;
+  toastP5.style.cssText='position:fixed;right:12px;top:12px;z-index:999999;padding:12px 14px;background:#0d201c;border:2px solid #ff4ba7;border-radius:10px;color:#fff;font-weight:800;max-width:min(420px,90vw);pointer-events:none';
+  document.body.append(toastP5);
+  const p5Alert=window.MRG_P5_ALERTA.create({isActive:()=>p5Modo==='P5'&&p5Sessao?.ativa===true,toast:()=>toastP5});
+  const p5DesktopBell=document.createElement('button');p5DesktopBell.type='button';p5DesktopBell.id='mrgP5DesktopBell';p5DesktopBell.hidden=true;
+  p5DesktopBell.onclick=()=>void p5Alert.toggle(p5DesktopBell);
+  document.querySelector('#mrgPagina3 .mrg-p3-nav-mini')?.append(p5DesktopBell);
+  p5Alert.paint(p5DesktopBell);
+  async function p5RadarAberto(target){
+    const active=()=>p5Modo==='P5'&&p5Sessao?.ativa&&target.isConnected&&document.getElementById('mrgP5AndroidDialog')?.hidden===false&&target.dataset.p5Radar==='1';
+    target.dataset.p5Radar='1';if(!window.MRGProjecoes15)return;
+    window.MRGProjecoes15.render(target,null);
+    try{const p=await conferir();if(!active())return;const d=p.contrato?.pagina_4===true?await window.MRGProjecoes15.ler(db):{permitido:false};if(active())window.MRGProjecoes15.render(target,d||{permitido:false},{compact:true,allowList:false});}
+    catch(e){if(active())window.MRGProjecoes15.render(target,null,{erro:true})}
+  }
+  function ocultarAvisoLegadoP5(){
+    // A P5 FREE não deve herdar o modal de cobrança da estrutura P4.
+    // O contrato P2, bloqueio administrativo e limite continuam validados pelo servidor.
+    if(MRG_PAGINA_ATUAL!==5)return;
+    const aviso=MRG_AVISO_ATUAL;
+    if(aviso&&(/PAGAMENTO|FINANCEIRO/i.test(aviso.tipoAcao||'')||aviso.codigoFinanceiro||/^ACESSO AOS SINAIS BLOQUEADO$/i.test(aviso.titulo||''))){
+      document.getElementById('mrgAvisoOverlay')?.classList.add('escondido');MRG_AVISO_ATUAL=null;
+    }
+  }
   function p5AtualizarNavegacao(modo){
     const p4=document.getElementById('mrgNavP4'),p5=document.getElementById('mrgNavP5');
+    p5DesktopBell.hidden=modo!=='P5'||window.MRG_APP_SHELL?.platform==='ANDROID';p5Alert.paint(p5DesktopBell);
     for(const [b,on] of [[p4,modo==='P4'],[p5,modo==='P5']])if(b){b.classList.toggle('ativo',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');}
     const mini=document.getElementById('mrgP3NavP5'),voltar=document.getElementById('mrgP5VoltarP4');
     if(mini){mini.hidden=MRG_ACESSO.pagina_2!==true;mini.disabled=false;mini.classList.toggle('mrg-p5-atual',modo==='P5');mini.setAttribute('aria-current',modo==='P5'?'page':'false')}
@@ -5642,8 +5675,9 @@ function mrgAbrirP4Online(){
     p5AreasRodada=areas;
     if(p5FiltroAtivo==="TODAS"){const t=Date.parse(dados?.historico?.[0]?.data_hora);if(Number.isFinite(t))p5TempoRodada=Math.max(p5TempoRodada,t)}
     dados=window.MRG_P5_RENDER.sincronizarRodada(dados,p5FiltroAtivo,p5RodadaEvento);
+    p5Alert.check(dados.leitura);p5Alert.paint(p5DesktopBell);
     if(areas.length===3&&window.MRG_P5_ANDROID){
-      window.MRG_P5_ANDROID.render(areas[0],dados,{filter:p5FiltroAtivo,onFilter:f=>{p5FiltroAtivo=f;void p5AtualizarHistorico(areas)}});
+      window.MRG_P5_ANDROID.render(areas[0],dados,{filter:p5FiltroAtivo,onFilter:f=>{p5FiltroAtivo=f;p5Limite=f==='TODAS'?50:100;void p5AtualizarHistorico(areas)},onMore:()=>{if(p5Limite<1000){p5Limite=Math.min(1000,p5Limite+100);void p5AtualizarHistorico(areas)}},onReset:()=>{p5FiltroAtivo='TODAS';p5Limite=50;void p5AtualizarHistorico(areas)},onAlert:b=>void p5Alert.toggle(b),paintAlert:b=>p5Alert.paint(b),onRadar:p5RadarAberto});
       return;
     }
     const [primeira,segunda,terceira,quarta]=areas;
@@ -5652,9 +5686,9 @@ function mrgAbrirP4Online(){
     const controls=document.createElement('div');controls.className='p5-history-tools';
     for(const [key,label] of [['TODAS','TODAS'],['AZUL','AZUIS'],['ROXO','ROXAS'],['ROSA','ROSAS'],['10-50','10–50'],['50-100','50–100'],['100-200','100–200'],['200+','200+']]){
       const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.filtro=key;button.classList.toggle('ativo',key===p5FiltroAtivo);
-      button.onclick=()=>{if(p5Modo!=='P5')return;p5FiltroAtivo=key;void p5AtualizarHistorico(areas);};controls.append(button);
+      button.onclick=()=>{if(p5Modo!=='P5')return;p5FiltroAtivo=key;p5Limite=key==='TODAS'?50:100;void p5AtualizarHistorico(areas);};controls.append(button);
     }
-    const grid=document.createElement('div');grid.className='p5-history-grid';hist.append(titulo,controls,grid);
+    const grid=document.createElement('div');grid.className='p5-history-grid';const histActions=document.createElement('div');histActions.className='p5-history-tools';for(const [label,fn] of [['CARREGAR MAIS',()=>{if(p5Limite<1000){p5Limite=Math.min(1000,p5Limite+100);void p5AtualizarHistorico(areas)}}],['ÚLTIMAS 50 VELAS',()=>{p5FiltroAtivo='TODAS';p5Limite=50;void p5AtualizarHistorico(areas)}]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;histActions.append(b)}hist.append(titulo,controls,grid,histActions);
     areas.forEach(x=>x.replaceChildren());
     if(areas.length===4){primeira.append(a);terceira.append(b);quarta.append(hist);}
     else{const compact=document.createElement('div');compact.className='p5-compact-layout';compact.append(a,b);primeira.append(compact,hist);}
@@ -5665,12 +5699,12 @@ function mrgAbrirP4Online(){
     if(p5Modo!=='P5')return;
     if(p5Lendo){p5Pendente=true;return;}
     p5Lendo=true;const filtro=p5FiltroAtivo;
-    try{const r=await p5Sessao.ler(filtro,filtro==='TODAS'?50:100);if(p5Modo==='P5'&&p5FiltroAtivo===filtro)p5Render(areas,r.dados)}
+    try{const r=await p5Sessao.ler(filtro,p5Limite);if(p5Modo==='P5'&&p5FiltroAtivo===filtro)p5Render(areas,r.dados)}
     catch(e){if(p5Modo==='P5'){for(const a of areas)a.replaceChildren();await p5Parar();irP1()}}
     finally{p5Lendo=false;if(p5Pendente&&p5Modo==='P5'){p5Pendente=false;void p5AtualizarHistorico(areas)}}
   }
   async function p5Parar(){
-    clearInterval(p5Timer);p5Timer=null;p5PararRodada();window.MRG_P5_ANDROID?.close();
+    clearInterval(p5Timer);p5Timer=null;p5PararRodada();p5Alert.reset();window.MRG_P5_ANDROID?.close();
     if(p5Sessao)await p5Sessao.sair();
   }
   function p5Preparar(){
@@ -5681,10 +5715,10 @@ function mrgAbrirP4Online(){
     p5Sessao=lab.criarSessaoP5Nativa({db,storage:localStorage,plataforma:host.platform==='ANDROID'?'ANDROID':'PC',admissaoInterna:true});
     p5Visual=lab.criarContornoP4P5({plataforma:host.platform,
       verificarPainel:async()=>(await conferir()).contrato,
-      pararPro:async()=>{mrgLogado=false;MRG_PAGINA_ATUAL=5;try{mrgPararRealtimeAoVivo()}catch(e){}try{window.mrgPararRealtimeAnalistaP3?.()}catch(e){}},
+      pararPro:async()=>{mrgLogado=false;MRG_PAGINA_ATUAL=5;ocultarAvisoLegadoP5();try{mrgPararRealtimeAoVivo()}catch(e){}try{window.mrgPararRealtimeAnalistaP3?.()}catch(e){}},
       limparPro:()=>{}, // no PRO data requested in P5; server policy remains unchanged.
       montarEstudos:async()=>{
-        p5FiltroAtivo='TODAS';const {dados}=await p5Sessao.ler('TODAS',50);
+        p5FiltroAtivo='TODAS';p5Limite=50;const {dados}=await p5Sessao.ler('TODAS',50);
         return areas=>{p5Render(areas,dados);clearInterval(p5Timer);
           p5Timer=setInterval(()=>void p5AtualizarHistorico(areas),30000);
         };

@@ -14,32 +14,11 @@ if(modoSplit){
 const key='mrg_session_token_unica';
 let contrato=null,sessaoFree=null,filter='TODAS',historyLimit=50,busy=false,rerun=false,rev=0,active=false,heartbeat=0,expireTimer=null;
 let canalRodada=null,rodadaEvento=null,tempoRodada=-Infinity,hipFechada=false,radarEm=0,radarBusy=false;
-const alertKey='mrg_p5_alertas_v1';let alertOn=false,lastPink=null,lastPub=-Infinity,alertAudio=null,toastTimer=null;
-try{alertOn=localStorage.getItem(alertKey)==='1'}catch{}
-function alertUI(){const b=el('p5AlertaToggle');b.hidden=!active;b.classList.toggle('on',alertOn);b.setAttribute('aria-pressed',String(alertOn));b.textContent=alertOn?'Desativar notificações':'Ativar notificações'}
-function alertToast(text){const e=el('p5AlertaToast');e.textContent=text;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.hidden=true},6000)}
-function triplo(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const a=alertAudio||new C();alertAudio=a;if(a.state==='suspended')void a.resume().catch(()=>{});const ini=a.currentTime+.03;for(let n=0;n<3;n++){const o=a.createOscillator(),v=a.createGain(),t=ini+n*.23;o.type='sine';o.frequency.setValueAtTime(650,t);o.frequency.exponentialRampToValueAtTime(400,t+.15);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.17,t+.03);v.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+.19)}}catch{}}
-async function alertToggle(){if(!active)return;alertOn=!alertOn;try{localStorage.setItem(alertKey,alertOn?'1':'0')}catch{}alertUI();if(!alertOn)return;
- let permissionPromise=null;try{if('Notification'in window&&Notification.permission==='default')permissionPromise=Notification.requestPermission()}catch{}
- try{const C=window.AudioContext||window.webkitAudioContext;if(C){alertAudio=alertAudio||new C();await alertAudio.resume()}}catch{}
- try{if(permissionPromise)await permissionPromise}catch{}
- if(!active||!alertOn)return;
- const granted='Notification'in window&&Notification.permission==='granted';alertToast(granted?'Notificações da P5 ativadas.':'Avisos na página ativados. A permissão de notificações do aparelho não está disponível ou autorizada.')}
-async function deviceNotify(msg){if(!active||!alertOn||!('Notification'in window)||Notification.permission!=='granted')return;try{const reg=await navigator.serviceWorker?.getRegistration();if(reg?.active&&typeof reg.showNotification==='function'){await reg.showNotification('MRG P5 · Atualização do painel',{body:msg,tag:'mrg-p5-painel'});return}}catch{}try{new Notification('MRG P5 · Atualização do painel',{body:msg,tag:'mrg-p5-painel'})}catch{}}
-function alertCheck(s){
- const type=String(s?.tipo_publicado||'').trim().toUpperCase();
- const raw=String(s?.gerado_em||s?.atualizado_em||'');const stamp=Date.parse(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(raw)?raw+'-03:00':raw);
- let confidence=Number(String(s?.confianca_publicada??'').replace('%','').replace(',','.'));
- if(!type||!Number.isFinite(stamp)||!Number.isFinite(confidence)||stamp<=lastPub)return;
- if(confidence>0&&confidence<=1)confidence*=100;
- const qualified=type.includes('ROSA')&&confidence>48;const prev=lastPink;lastPink=qualified;lastPub=stamp;
- if(prev!==false||!qualified||!alertOn||!active||Date.now()-stamp>300000||stamp>Date.now()+60000)return;
- const msg='Norte do Analista · atualização de classificação rosa. Classificação experimental, sem garantia de resultado.';
- alertToast(msg);triplo();try{navigator.vibrate?.([100,80,100,80,100])}catch{}void deviceNotify(msg);
-}
-el('p5AlertaToggle').onclick=()=>void alertToggle();
+const alert=window.MRG_P5_ALERTA.create({isActive:()=>active,toast:()=>el('p5AlertaToast')});
+function alertUI(){const b=el('p5AlertaToggle');b.hidden=!active;alert.paint(b)}
+el('p5AlertaToggle').onclick=()=>void alert.toggle(el('p5AlertaToggle'));
 function bloquear(msg){
- pararRodada();active=false;alertUI();lastPink=null;lastPub=-Infinity;el("p5AlertaToast").hidden=true;rev++;el('p5Conteudo').hidden=true;el('p2HistoricoGrid').replaceChildren();el('p5Norte').replaceChildren();el('p5LeituraEsquerda')?.replaceChildren();el('p5LeituraDireita')?.replaceChildren();
+ pararRodada();active=false;alertUI();alert.reset();rev++;el('p5Conteudo').hidden=true;el('p2HistoricoGrid').replaceChildren();el('p5Norte').replaceChildren();el('p5LeituraEsquerda')?.replaceChildren();el('p5LeituraDireita')?.replaceChildren();
  el('p5StatusPanel').hidden=false;el('p5Radar15').replaceChildren();el('p5ProResumo').replaceChildren();radarEm=0;set('p5Status',msg);set('p2StatusAcesso','ACESSO INDISPONÍVEL');
  for(const i of ['p5P2','p5P3','p5P4'])el(i).hidden=true;
 }
@@ -54,7 +33,7 @@ function render(d){
  if(filter==='TODAS'){const t=Date.parse(d?.historico?.[0]?.data_hora);if(Number.isFinite(t))tempoRodada=Math.max(tempoRodada,t)}
  d=window.MRG_P5_RENDER.sincronizarRodada(d,filter,rodadaEvento);
  window.MRG_P5_RENDER?.render([el("p5LeituraEsquerda"),el("p5LeituraDireita")],d.leitura,d.norte);
- renderResumo(d.pro_fechados);configHip();pintar(d.leitura?.tipo_publicado);alertUI();alertCheck(d.leitura);
+ renderResumo(d.pro_fechados);configHip();pintar(d.leitura?.tipo_publicado);alertUI();alert.check(d.leitura);
  window.MRG_P5_RENDER?.renderHistorico(el('p2HistoricoGrid'),d.historico);
  set('p5Meta',(d.historico||[]).length+' velas');
  el('p5StatusPanel').hidden=true;el('p5Mais').disabled=historyLimit>=1000||(d.historico||[]).length<historyLimit;
@@ -131,7 +110,7 @@ for(const b of el('p5Filtros').querySelectorAll('button')){
 }
 el('p5Mais').onclick=()=>{if(!active)return;historyLimit=Math.min(1000,historyLimit+(filter==='TODAS'?50:100));rev++;if(busy)rerun=true;else void carregar()};
 el('p5Inicio').onclick=()=>{if(!active)return;const b=el('p5Filtros').querySelector('[data-filtro="TODAS"]');b.click()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){lastPink=null;lastPub=-Infinity;el('p5AlertaToast').hidden=true;rev++;void encerrar()}else if(busy)rerun=true;else void carregar()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){alert.reset();rev++;void encerrar()}else if(busy)rerun=true;else void carregar()});
 window.addEventListener('pagehide',()=>{rev++;clearTimeout(expireTimer);void encerrar()});
 db.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){bloquear('Sessão encerrada. Retorne à P1.');void encerrar()}});
 setInterval(carregar,30000);void carregar();

@@ -380,7 +380,7 @@ html.modo-split .mrg-web-p2 .mrg-p2-acoes .p2-alerta-toggle{font-size:8px;min-he
  }
 }
 </style>
-</head><body><section hidden="" id="mrgAcessoBloqueadoP2" style="margin:20vh auto;max-width:420px;padding:20px;border:1px solid #355349;border-radius:14px;background:#071414;text-align:center"><h3>Acesso pela Página Inicial</h3><p>Entre pela P1 e utilize suas permissões de acesso.</p><button onclick="mrgVoltarPaginaInicial()" style="padding:9px 14px;border-radius:7px;color:#0d241a;background:#28d59d;border:0;font-weight:bold" type="button">← Voltar à página inicial</button></section><div class="mrg-pagina mrg-pagina-2 mrg-pagina-base mrg-web-p2" id="mrgPagina2">
+<script src="/mrg-free-bell.js?v=22"></script></head><body><section hidden="" id="mrgAcessoBloqueadoP2" style="margin:20vh auto;max-width:420px;padding:20px;border:1px solid #355349;border-radius:14px;background:#071414;text-align:center"><h3>Acesso pela Página Inicial</h3><p>Entre pela P1 e utilize suas permissões de acesso.</p><button onclick="mrgVoltarPaginaInicial()" style="padding:9px 14px;border-radius:7px;color:#0d241a;background:#28d59d;border:0;font-weight:bold" type="button">← Voltar à página inicial</button></section><div class="mrg-pagina mrg-pagina-2 mrg-pagina-base mrg-web-p2" id="mrgPagina2">
 <div class="mrg-faixa-seguranca-topo" aria-hidden="true"></div>
 <header class="mrg-identidade-pc mrg-identidade-compacta">
 <div class="mrg-identidade-main">
@@ -757,7 +757,7 @@ function p2GatilhoAtualizar(s){
   const v=p2UltimaVelaFechada??first(s,['ultima','ultima_mult','ultima_vela']);
   set('p2Gatilho',p2FormatarGatilho(v));set('p2Ultima',mult(v));
 }
-function p2AlertasUI(){const b=byId('p2AlertaToggle');if(!b)return;b.classList.toggle('on',p2AlertaPreferencia);b.setAttribute('aria-pressed',String(p2AlertaPreferencia));b.textContent=p2AlertaPreferencia?'Desativar notificações':'Ativar notificações';b.title=b.textContent;b.setAttribute('aria-label',b.textContent);set('p2AlertaEstado',p2AlertaPreferencia?'TELA + SOM · ALERTAS LIGADOS':'ALERTAS OPCIONAIS')}
+function p2AlertasUI(){const b=byId('p2AlertaToggle');if(!b)return;b.classList.toggle('on',p2AlertaPreferencia);b.setAttribute('aria-pressed',String(p2AlertaPreferencia));window.MRG_FREE_BELL.paint(b,p2AlertaPreferencia);set('p2AlertaEstado',p2AlertaPreferencia?'TELA + SOM · ALERTAS LIGADOS':'ALERTAS OPCIONAIS')}
 async function mrgP2AlternarAlertas(){
  p2AlertaPreferencia=!p2AlertaPreferencia;
  try{localStorage.setItem('mrg_p2_alertas_v2',p2AlertaPreferencia?'1':'0')}catch(e){}
@@ -884,7 +884,7 @@ function save(){try{localStorage.setItem(key,JSON.stringify(prefs))}catch(_){}}
 const shortcuts=el("div","b5-row"),hyp=btn("Hipóteses",()=>info("Hipóteses de curto prazo",["p2Hipoteses"])),map=btn("Mapa prospectivo",()=>info("Mapa prospectivo",["p2Melhor","p2Alternativa","p2Convergencia","p2Atualizacao"])),obs=btn("Observação",()=>info("Observação",["p2Observacao"]));shortcuts.append(hyp,map,obs,btn("Projeções",()=>{if(begin("Projeções Futuras · 15 min","radar15")){MRGProjecoes15.render(body,p2RadarDados);p2CarregarRadar15()}}));
 const pro=btn("",()=>info("Conheça a P3 PRO",["p2ProUltimos5"],true),"b5-pro"),proTitle=el("b","","SAIBA O QUE ESTÁ ACONTECENDO NA P3 PRO"),proHint=el("span","b5-pro-hint","Toque para conhecer os últimos 5 resultados  ›");pro.append(proTitle,proHint);
  proTitle.textContent="P3 · 1WIN PRO";proHint.textContent="Últimos 5 encerrados ›";const vitrines=el("div","b5-vitrine-row");vitrines.append(pro);
-const actions=el("div","b5-row"),alert=btn("Notificações",()=>{mrgP2AlternarAlertas();schedule()}),clock=el("div","b5-clock"),config=btn("⚙ Ajustes",()=>settings(false));actions.append(alert,clock,config);
+const actions=el("div","b5-row mrg-free-actions"),alert=btn("",async()=>{await mrgP2AlternarAlertas();schedule()}),clock=el("div","b5-clock"),config=btn("⚙ Ajustes",()=>settings(false));actions.append(alert,clock,config);
 const legal=el("div","b5-legal"),legalText=el("span","","18+ · APOSTA NÃO É INVESTIMENTO · JOGUE COM RESPONSABILIDADE"),hist=btn("▼ HISTÓRICO",openHistory);legal.append(legalText,hist);
 const candles=el("div","b5-candles");candles.tabIndex=0;candles.setAttribute("role","button");candles.setAttribute("aria-label","Últimas velas. Toque para abrir histórico FREE.");candles.onclick=openHistory;candles.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openHistory()}};
 frame.append(pred,norte,shortcuts,vitrines,actions,legal,candles);panel.append(nav,maint,frame);
@@ -952,7 +952,7 @@ const source=$("p2RoxoAssertividade")?.querySelector("b");set(bp,source?.textCon
 const parts=val("p2RoxoStatus").match(/(\d+)\s+acertos.*?(\d+)\s+proteções.*?(\d+)\s+erros/i);const summary=parts?parts.slice(1,4):["—","—","—"];if(counts.dataset.key!==summary.join("|")){counts.dataset.key=summary.join("|");counts.replaceChildren(...summary.map((v,i)=>el("b",["good","warn","bad"][i],v+["A","P","E"][i])))}
 const pct=Math.max(0,Math.min(100,parseFloat(source?.textContent)||0));fill.style.width=pct+"%";fill.style.backgroundSize=(pct?10000/pct:100)+"% 100%";bar.hidden=!prefs.bar;
 vitrines.hidden=!prefs.pro;
-set(clock,val("p2Relogio"));clock.hidden=!prefs.clock;set(alert,$("p2AlertaToggle")?.getAttribute("aria-pressed")==="true"?"🔔 Notif. ON":"Notificações");const m=$("mrgManutencaoP2");maint.hidden=!m?.textContent.trim()||getComputedStyle(m).display==="none";set(maint,m?.textContent||"");
+set(clock,val("p2Relogio"));clock.hidden=!prefs.clock;window.MRG_FREE_BELL.paint(alert,$("p2AlertaToggle")?.getAttribute("aria-pressed")==="true");const m=$("mrgManutencaoP2");maint.hidden=!m?.textContent.trim()||getComputedStyle(m).display==="none";set(maint,m?.textContent||"");
 if(document.querySelector('[data-p2f="TODAS"]')?.classList.contains("ativo")){const cells=[...$("p2HistoricoGrid")?.querySelectorAll(".mrg-vela-card")||[]].slice(0,50);if(cells.length)cache=cells.map(copyCandle)}
 const ckey=cache.map(x=>x.className+x.textContent).join("|");if(candles.dataset.key!==ckey){candles.dataset.key=ckey;candles.replaceChildren(...cache.map(x=>x.cloneNode(true)))}
 fitPanelText();if(!dialog.hidden&&["info","history"].includes(mode)){const ids=mode==="history"?["p2HistoricoGrid","p2HistoricoMeta"]:infoIds;const k=ids.map(id=>$(id)?.innerHTML||"").join("|")+(mode==='info'&&isPro?JSON.stringify(p2ProDetalhesAndroid):'');if(body.dataset.key!==k){body.dataset.key=k;renderDialog()}}
