@@ -2,7 +2,7 @@
 'use strict';
 (()=>{
  if(typeof chat==='undefined'||!$('mrgNaoLidasTotal'))return;
- let dados=new Map(), total=0, conta=0, pronto=false, carregando=false, versao=0, consulta=0, contexto='', ultimoPull=0;
+ let dados=new Map(), total=0, conta=0, pronto=false, carregando=false, versao=0, consulta=0, contexto='', ultimoPull=0, refreshPendente=false;
  let escolhidos=new Map(), todos=false, menuTimer, menuSeq=0, toastTimer, marcaVistos=new Map(), salto=false;
  const $tot=$('mrgNaoLidasTotal'), painel=$('mrgMencoesSugestoes'), fala=$('fala'), btnM=$('mrgMencaoIr'), voltar=$('mrgMencaoVoltar'), saltoBox=$('mrgPularMencao');
  const cap=n=>n>99?'99+':String(n);
@@ -35,12 +35,16 @@
    const d=resumo(el.dataset.alerta,el.dataset.alertaPrefix==='1');
    let badge=el.querySelector('.mrg-badges');
    if(!d.qtd&&!d.mencoes?.length){badge?.remove();continue;}
-   if(!badge){badge=markup('span');badge.className='mrg-badges';el.append(badge);}
+   if(!badge){badge=markup('span');badge.className='mrg-badges';const seta=el.lastElementChild;
+    if(seta?.textContent.trim()==='›')el.insertBefore(badge,seta);else el.append(badge);
+   }
    badge.replaceChildren();
    if(d.mencoes?.length){const x=markup('span','@');x.className='mrg-conta-arroba';x.setAttribute('aria-label','Você foi mencionado');badge.append(x);}
    if(d.qtd){const x=markup('span',cap(d.qtd));x.className='mrg-conta-naolida';x.setAttribute('aria-label',d.qtd+' não lidas');badge.append(x);}
   }
   const k=chave(), m=deGrupo()?resumo(k,false).mencoes||[]:[];
+  const topo=$('mrgNaoLidasGrupo'), qtd=k?resumo(k,false).qtd:0;
+  if(topo){topo.hidden=!qtd;topo.textContent=qtd?cap(qtd):'';topo.setAttribute('aria-label',qtd+' mensagens não lidas nesta conversa');}
   for(const card of $('stream').querySelectorAll('[data-id]'))card.classList.toggle('mrgCitado',m.some(id=>String(id)===card.dataset.id));
   btnM.hidden=!m.length;btnM.textContent='@ '+(m.length?cap(m.length):'')+' menç'+(m.length===1?'ão':'ões');
   voltar.hidden=!salto;saltoBox.hidden=!m.length&&!salto;
@@ -51,7 +55,9 @@
   toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.hidden=true;},4000);
  }
  async function atualizar(forcar=false){
-  if(!ativo||document.visibilityState!=='visible'||carregando||!forcar&&Date.now()-ultimoPull<10000)return;
+  if(!ativo||document.visibilityState!=='visible')return;
+  if(carregando){if(forcar)refreshPendente=true;return;}
+  if(!forcar&&Date.now()-ultimoPull<10000)return;
   carregarEstado();
  }
  async function carregarEstado(){
@@ -63,7 +69,7 @@
    const citado=[...d].some(([k,x])=>x.mencoes?.some(id=>!dados.get(k)?.mencoes?.includes(id)));
    if(pronto&&(novo>velho||citado))aviso(Math.max(1,novo-velho),citado);
    dados=d;total=novo;conta=mencao;pronto=true;pinta();if(novo!==velho)window.mrgPushAtualizar?.();
-  }catch{}finally{carregando=false;}
+  }catch{}finally{carregando=false;if(refreshPendente){refreshPendente=false;atualizar(true);}}
  }
  function visto(k,id){
   if(!ativo||!k||!Number.isSafeInteger(Number(id))||Number(id)<1||document.visibilityState!=='visible')return;
@@ -71,7 +77,7 @@
   const v=versao, uid=who;
   api('visto',{conversa:k,ultimo:n}).then(()=>{
    if(v!==versao||uid!==who||!ativo)return;
-   const x=dados.get(k);if(x?.qtd){total=Math.max(0,total-x.qtd);dados.set(k,{...x,qtd:0});pinta();}
+   // O servidor confirma a contagem após a leitura; não zera mensagens que chegaram durante a confirmação.
    window.mrgPushAtualizar?.();ultimoPull=0;atualizar(true);
   }).catch(()=>{if(v===versao&&marcaVistos.get(k)===n)marcaVistos.delete(k);});
  }
@@ -144,7 +150,7 @@
  window.mrgAlertasPintar=pinta;
  window.mrgMencoesReset=limparMencoes;
 
- window.mrgAlertasLogout=()=>{versao++;dados.clear();marcaVistos.clear();total=0;conta=0;pronto=false;ultimoPull=0;limparMencoes();$tot.hidden=true;for(const x of document.querySelectorAll('.mrg-badges'))x.remove();};
+ window.mrgAlertasLogout=()=>{versao++;dados.clear();marcaVistos.clear();total=0;conta=0;pronto=false;ultimoPull=0;refreshPendente=false;limparMencoes();$tot.hidden=true;const topo=$('mrgNaoLidasGrupo');if(topo)topo.hidden=true;for(const x of document.querySelectorAll('.mrg-badges'))x.remove();};
  const cont=$('com');new MutationObserver(()=>{if(cont.hidden)window.mrgAlertasLogout();else atualizar(true);}).observe(cont,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')atualizar(true);else fecharMenu();});
  setInterval(()=>atualizar(),10000);

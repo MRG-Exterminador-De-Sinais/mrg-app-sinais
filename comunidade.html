@@ -88,6 +88,39 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
 #directEnv>button{max-width:100%;overflow-wrap:anywhere}#directCompose>button:first-child{border-radius:50%;margin:0;padding:0;font-size:18px}
 :is(#directList,#mrgSalasLista):not(.arch7)>.mrgArchived,:is(#directList,#mrgSalasLista).arch7>:not(.mrgArchived),.bar7:not(:has(+div [data-title])),.search7:has(+[hidden]){display:none!important}
 @media(min-width:980px){body.mrg-fio main{max-width:960px}#stream .message,#directStream .message{max-width:74%}}
+
+/* Mobile: the chat fits the viewport. Preserve pinch zoom for accessibility. */
+@media(max-width:820px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ main,#com,#fio,#convLista,#privDireto,#novosGrupos,#mrgSalaMensagens,#stream,#directStream,form,section{min-width:0;max-width:100%}
+ #stream,#directStream,#mrgSalaMensagens{overflow-x:hidden}
+ #stream .message,#directStream .message,.mrg-sala-msg{min-width:0;max-width:88%;overflow-wrap:anywhere;word-break:break-word}
+ #stream .message p,#directStream .message p,.mrg-sala-msg p,.mrg-sala-msg .texto,.autor-linha,.conv-resumo,.metaMsg{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+ .metaMsg{flex-wrap:wrap}
+ #compose,#directCompose,#mrgSalaEnviar>div,.thread-actions,.mrg-cab-conversas{min-width:0;max-width:100%}
+ #compose textarea,#directCompose textarea,#mrgSalaTexto{min-width:0;flex:1 1 0;width:0}
+ #compose button,#directCompose button{flex-shrink:0}
+ #mrgSalaEnviar>div{display:flex;flex-wrap:wrap;gap:4px}
+ .message img,.message video,.message audio,.mrg-sala-msg img,.mrg-sala-msg video,.mrg-sala-msg audio{max-width:100%}
+ #convLista button,#comBarra button,dialog{max-width:100%;overflow-wrap:anywhere}
+ dialog{max-width:calc(100vw - 16px)}
+}
+#mrgEntradaAdmin{margin:8px 0;padding:10px;border:1px solid #426a7d;border-radius:10px;background:#19374a;overflow-wrap:anywhere}
+#mrgEntradaAdmin button{width:100%;margin-top:5px}
+#mrgEntradaAdmin ul{margin:6px 0;padding-left:20px}
+
+/* Keep each conversation's unread indicator inside the visible card. */
+#novosGrupos,#mrgSalasLista{grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
+#convLista,#directList,#mrgAtendimentoCaixa,#mrgSalasLista{min-width:0;max-width:100%}
+#convLista .linhaConversa,#directList .directItem,#mrgAtendimentoCaixa .conv-linha{
+ display:flex;flex-direction:row;align-items:center;width:100%;min-width:0;max-width:100%;
+}
+#convLista .conv-resumo,#directList .conv-resumo,#mrgAtendimentoCaixa .conv-resumo{min-width:0;flex:1 1 0;overflow:hidden}
+#convLista .conv-resumo strong,#convLista .conv-resumo small,#directList .conv-resumo strong,#directList .conv-resumo small,#mrgAtendimentoCaixa .conv-resumo strong,#mrgAtendimentoCaixa .conv-resumo small{white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+.mrg-badges{flex:0 0 auto;margin-left:0;max-width:100%;align-self:center}
+.mrg-badges .mrg-conta-naolida,#mrgNaoLidasGrupo{background:#31a96b;color:#062317;font-weight:750;white-space:nowrap;flex:none}
+#mrgNaoLidasGrupo{margin-left:auto}
+@media(max-width:420px){#convLista .linhaConversa,#directList .directItem,#mrgAtendimentoCaixa .conv-linha{gap:6px;padding:10px 8px}.mrg-badges{gap:3px}}
 </style>
 <body><main><header><a id="voltarP1" href="/p1.html" style="display:inline-flex;align-items:center;min-height:44px;padding:6px 11px;border:1px solid #526d86;border-radius:9px;text-decoration:none">‹ Voltar à P1</a><h1>Comunidade MRG</h1><p class="muted" id="subtitulo">Grupo da Comunidade em teste. Suporte interno disponível para associados.</p></header>
 <form id="login" hidden><h2 style="margin:0 0 12px">Já tenho cadastro MRG</h2><label>E-mail do MRG<input id="email" type="email" autocomplete="username" required></label><label>Senha<input id="senha" type="password" autocomplete="current-password" required></label><button>Entrar na Comunidade</button><p style="margin:8px 0 0"><a href="/p1.html">Esqueci a senha · Recuperar pela P1</a></p></form>
@@ -110,10 +143,12 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
  <details><summary>Não apareceu essa opção?</summary><p>Se esta página abriu dentro de outro app, use o menu dele e toque em <strong>Abrir no Safari</strong>. Já no Safari, role a lista do menu Compartilhar até encontrar <strong>Adicionar à Tela de Início</strong>.</p></details>
 </section><button id="instalarMobile" type="button" hidden>📲 Adicionar ao Android</button><section id="instalar" hidden><h2>Atalho da Comunidade</h2><nav><button type="button" id="android">Android</button><button type="button" id="iphone">iPhone</button></nav><p id="passos">Não vai pela loja de apps. Para enviar, adicione o atalho e abra a Comunidade pelo ícone na tela inicial do celular.</p><p id="desktop" hidden>Abra no Chrome para adicionar à tela inicial: <a href="/comunidade.html" target="_blank" rel="noopener" id="endereco">Comunidade MRG</a> <button type="button" id="copiar">Copiar link</button></p></section><p id="info" role="status"></p><button id="trocar" type="button" hidden>Usar outra conta</button><p id="toast" role="status" hidden></p>
 
-<div id="com" hidden><nav id="comBarra" aria-label="Conversa"><button id="voltarConversas" type="button" aria-label="Voltar para conversas" hidden>‹ Conversas</button><button type="button" id="fotoGrupoBarra" class="avatar-foto grupo-mini" aria-label="Informações do Grupo Livre" hidden></button><h2 id="titulo" hidden>Grupo Livre</h2><button type="button" hidden id="verLivre"><strong>Grupo Livre</strong>Integrantes</button><details id="menuFio" hidden><summary aria-label="Opções da conversa" title="Opções da conversa">⋮</summary><div id="menuFioItens"><button type="button" id="fotoNoMenu">Minha foto de perfil</button><button type="button" id="grupoNoMenu" hidden>Integrantes e informações</button><details id="prazoWrap" hidden><summary>Histórico do grupo · <span id="prazoAtual">Manter</span></summary>
+<div id="com" hidden><nav id="comBarra" aria-label="Conversa"><button id="voltarConversas" type="button" aria-label="Voltar para conversas" hidden>‹ Conversas</button><button type="button" id="fotoGrupoBarra" class="avatar-foto grupo-mini" aria-label="Informações do Grupo Livre" hidden></button><h2 id="titulo" hidden>Grupo Livre</h2><span id="mrgNaoLidasGrupo" class="mrg-conta-naolida" aria-label="Mensagens não lidas nesta conversa" hidden></span><button type="button" hidden id="verLivre"><strong>Grupo Livre</strong>Integrantes</button><details id="menuFio" hidden><summary aria-label="Opções da conversa" title="Opções da conversa">⋮</summary><div id="menuFioItens"><button type="button" id="fotoNoMenu">Minha foto de perfil</button><button type="button" id="grupoNoMenu" hidden>Integrantes e informações</button><details id="prazoWrap" hidden><summary>Histórico do grupo · <span id="prazoAtual">Manter</span></summary>
 <label>Prazo só pra mim<select id="prazo"><option value="0">Manter</option><option value="1">24 horas</option><option value="7">7 dias</option><option value="30">30 dias</option></select></label>
 <small>Novos participantes autorizados podem ler o histórico do grupo. O prazo abaixo vale para mensagens enviadas e recebidas na sua conta. Não apaga para os outros. A escolha também se aplica ao histórico que já está na sua tela.</small></details><button id="zerarGrupo" type="button" hidden>Zerar grupo</button><button type="button" id="limparAdm" hidden>Excluir da minha lista</button></div></details></nav>
-<section id="convLista"><div class="mrg-cab-conversas"><h2>Conversas <span id="mrgNaoLidasTotal" class="mrg-conta-naolida" hidden></span></h2><details id="menuLista" class="mrg-menu-perfil"><summary aria-label="Opções de conversas" title="Opções de conversas">⋮</summary><div><button type="button" id="fotoMenuLista">Minha foto de perfil</button><button type="button" id="ajustesMenuLista">Ajustes da Comunidade</button></div></details></div>
+<section id="convLista"><aside id="mrgEntradaAdmin" hidden>
+<strong id="mrgEntradaTitulo">Novos acessos à Comunidade</strong><ul id="mrgEntradaLista"></ul>
+<button id="mrgEntradaLidos" type="button">Marcar avisos como lidos</button></aside><div class="mrg-cab-conversas"><h2>Conversas <span id="mrgNaoLidasTotal" class="mrg-conta-naolida" hidden></span></h2><details id="menuLista" class="mrg-menu-perfil"><summary aria-label="Opções de conversas" title="Opções de conversas">⋮</summary><div><button type="button" id="fotoMenuLista">Minha foto de perfil</button><button type="button" id="ajustesMenuLista">Ajustes da Comunidade</button></div></details></div>
 
 <div id="linhaGrupo"><button type="button" id="fotoGrupoLista" class="avatar-foto grupo-mini" aria-label="Informações do Grupo Livre"></button><button class="conv-linha linhaConversa" type="button" id="geral"><span class="conv-resumo"><strong>Grupo Livre</strong><small id="infoGrupo">Chat da Comunidade</small></span><span aria-hidden="true">›</span></button></div>
 <div id="novosGrupos" hidden><input hidden type="search" id="mrgBuscaSalas" placeholder="Buscar grupos por nome ou descrição" aria-label="Buscar grupos por nome ou descrição" maxlength="80"><div id="mrgSalasLista"></div><button id="mrgAtendimentoAbrir" type="button" class="conv-linha linhaConversa"><span class="conv-avatar" aria-hidden="true">AT</span><span class="conv-resumo"><strong>Atendimento e Orientação</strong><small>Equipe MRG · atendimento compartilhado</small></span><span aria-hidden="true">›</span></button><details id="mrgCriarSala" hidden><summary>＋ Criar grupo privado</summary><form id="mrgSalaCriarForm"><label>Nome do grupo<input id="mrgNovaSalaNome" required minlength="2" maxlength="60"></label><button type="submit">Criar grupo</button></form></details></div>
@@ -175,4 +210,4 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
 const SUPABASE_URL="https://bflptqejltvwfjhixwpj.supabase.co";
 const SUPABASE_KEY="sb_publishable_b2JbHd6f4drsWQIFgKEyRQ_QEDi4ODO";
 </script>
-<script src="/comunidade-piloto.js?v=43" defer></script><script src="/mrg-comunidade-salas-v1.js?v=10" defer></script><script src="/mrg-comunidade-alertas-v3.js?v=2" defer></script><script src="/mrg-comunidade-push.js?v=18" defer></script><script defer src="/mrg-comunidade-ferramentas.js?v=4"></script><script defer src="/mrg-festas-2026.js?v=2"></script><script defer src="/mrg-live.js?v=6"></script></body></html>
+<script src="/comunidade-piloto.js?v=44" defer></script><script src="/mrg-comunidade-salas-v1.js?v=10" defer></script><script src="/mrg-comunidade-alertas-v3.js?v=3" defer></script><script src="/mrg-comunidade-push.js?v=18" defer></script><script defer src="/mrg-comunidade-ferramentas.js?v=4"></script><script defer src="/mrg-festas-2026.js?v=2"></script><script defer src="/mrg-live.js?v=6"></script></body></html>

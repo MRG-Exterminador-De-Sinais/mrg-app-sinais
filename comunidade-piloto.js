@@ -173,7 +173,7 @@ async function ativarNesteCelular(nova){
 }
 function scopeData(){return {canal,pessoa,...(canal==='privado-grupo'?window.mrgSalasContext?.()||{}:{})}}
 function erase(){disciplina.limpar();limparPin();fecharMenuMsg();fecharInfo();window.mrgTools?.reset();window.mrgMencoesReset?.();mrgJumpPrev=null;version++;limparVozDoChat();visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
-function reset(){disciplina.sair();
+function reset(){mrgLimparUsoAdmin();disciplina.sair();
  $('perfilInicial').close();$('formInicial').reset();$('avisoInicial').textContent='';
  window.mrgAlertasLogout?.();window.mrgSalasReset?.();
  fecharCartaoEGrupo();fotoGrupoAtual=null;fotosGrupo.clear();pintarFotoGrupo();document.body.classList.remove('mrg-fio');$('menuFio').open=false;$('menuLista').open=false;$('menuDiretas').open=false;if($('dialogFotoPerfil').open)$('dialogFotoPerfil').close();retornoSuporte='';marcaGrupo=null;fecharZerarGrupo();fecharContatoGrupo();fecharTecladosEmoji();diretoLimpar();directFotos.clear();directFotosDono='';fecharMenuMsg();ativo=false;adm=false;grupo=false;canal=entradaSuporte?'adm':'lista';pessoa='';scope++;erase();
@@ -579,9 +579,42 @@ const disciplina=(()=>{
  }
  return {opcoes,limpar,sair,verificar};
 })();
+
+let mrgUsoUltimo=0,mrgUsoIdentidade='',mrgUsoEmCurso=false,mrgEntradaUltimo=0,mrgEntradaIds=[],mrgEntradaEmCurso=false;
+function mrgLimparUsoAdmin(){
+ mrgUsoUltimo=0;mrgUsoIdentidade='';mrgEntradaUltimo=0;mrgEntradaIds=[];
+ $('mrgEntradaAdmin').hidden=true;$('mrgEntradaLista').replaceChildren();
+}
+async function mrgRegistrarUsoChat(force=false){
+ if(!ativo||!who||document.visibilityState!=='visible'||mrgUsoEmCurso)return;
+ const plataforma=ios?'IOS':(/Android/i.test(navigator.userAgent)?'ANDROID':(!mobile?'PC':'OUTRO'));
+ const forma=standalone&&!inline&&!veioDaP1?'ICONE':'NAVEGADOR';
+ const ident=who+':'+plataforma+':'+forma;
+ if(!force&&ident===mrgUsoIdentidade&&Date.now()-mrgUsoUltimo<5*60*1000)return;
+ mrgUsoIdentidade=ident;mrgUsoUltimo=Date.now();mrgUsoEmCurso=true;
+ try{await chat.rpc('mrg_comunidade_registrar_uso_v1',{p_plataforma:plataforma,p_forma:forma});}catch{}finally{mrgUsoEmCurso=false;}
+}
+async function mrgAvisosEntradaAdmin(force=false,lidos=[]){
+ if(!ativo||!adm||canal!=='lista'||document.visibilityState!=='visible'||mrgEntradaEmCurso)return;
+ if(!force&&Date.now()-mrgEntradaUltimo<60000)return;
+ mrgEntradaUltimo=Date.now();mrgEntradaEmCurso=true;
+ const identidade=who;
+ try{
+  const {data,error}=await chat.rpc('mrg_comunidade_avisos_entrada_v1',{p_lidos:lidos});
+  if(error||!data||!ativo||who!==identidade||!adm)return;
+  mrgEntradaIds=(data.avisos||[]).map(a=>a.id);
+  const lista=$('mrgEntradaLista');lista.replaceChildren();
+  $('mrgEntradaTitulo').textContent='🔔 '+data.naolidos+' novo(s) aviso(s) de acesso';
+  for(const a of data.avisos||[]){const li=document.createElement('li');li.textContent=(a.nome||'Associado')+(a.tipo==='RETORNO'?' voltou à Comunidade após 30 dias sem acesso.':' entrou na Comunidade pela primeira vez.'); const small=document.createElement('small');small.style.display='block';small.textContent=new Date(a.hora).toLocaleString('pt-BR');li.append(small);lista.append(li);}
+  $('mrgEntradaAdmin').hidden=!data.naolidos;
+ }catch{}finally{mrgEntradaEmCurso=false;}
+}
+$('mrgEntradaLidos').onclick=()=>mrgAvisosEntradaAdmin(true,mrgEntradaIds.slice());
+
 async function tick(force=false){
  if(!ativo||(!force&&document.visibilityState!=='visible'))return;
  if(!await disciplina.verificar())return;
+ void mrgRegistrarUsoChat();if(canal==='lista')void mrgAvisosEntradaAdmin();
  if(canal==='privado-grupo'){await window.mrgSalasTick?.(force);return;}
  if(canal==='lista')void window.mrgSalasTick?.(force);
  if(canal==='direto'){await diretoAtualizar();return;}
@@ -623,7 +656,7 @@ async function enter(nova=false){
   try{$('mute').checked=localStorage.getItem(keyMute())!=='0'}catch{}
   show('com',true);show('login',false);show('cadastroPorta',false);show('piloto',adm);show('equipe',!!r.dono);say('');nav();sincronizarFotoGrupo(r.grupo_foto_id);
   if(grupo&&!r.apelido&&!entradaSuporte&&!$('perfilInicial').open)$('perfilInicial').showModal();
-  await tick(true);
+  void mrgRegistrarUsoChat(true);void mrgAvisosEntradaAdmin(true);await tick(true);
  }catch(e){reset();show('login',!inline&&!deny(e));show('trocar',!inline&&deny(e));say(error(e));}
 }
 $('verLivre').onclick=()=>{abrirInfoGrupo();if($('dialogInfoGrupo').open)$('mrgGeralRIntegrantes').open=true;};

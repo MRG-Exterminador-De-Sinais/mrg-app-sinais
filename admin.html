@@ -191,6 +191,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 
 <div class="menu-adm">
   <button id="menuResumo" class="ativo" onclick="mostrarSecaoAdm('resumo')">📊 RESUMO</button>
+  <button id="menuComunidade" onclick="mostrarSecaoAdm('comunidade')">💬 CONTROLE DA COMUNIDADE</button>
   <button id="menuClientes" onclick="mostrarSecaoAdm('clientes')">👥 CLIENTES</button>
   <button id="menuVencimentos" onclick="mostrarSecaoAdm('vencimentos')">📅 VENCIMENTOS / GRUPOS</button>
   <button id="menuFinanceiro" onclick="mostrarSecaoAdm('financeiro')">💰 FINANCEIRO</button>
@@ -203,6 +204,17 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
   <button id="menuElite" onclick="mostrarSecaoAdm('elite')">♛ ELITE</button>
   <button class="bloquear" onclick="sair()">SAIR</button>
 </div>
+
+<section id="secaoComunidade" class="secao-adm escondido"><div class="card">
+<div class="titulo">CONTROLE DA COMUNIDADE</div>
+<p class="linha">Acesso ao chat independente do plano. Instalação confirmada somente quando o associado abre pelo ícone.</p>
+<div id="mrgUsoResumo" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px" aria-live="polite"></div>
+<label for="mrgUsoFiltro">Mostrar:</label><select id="mrgUsoFiltro">
+<option value="todos">Todos os associados</option><option value="abriu">Já acessaram</option><option value="instalado">Abriram pelo ícone</option><option value="nenhum">Sem acesso registrado</option><option value="recentes">Acessaram nos últimos 30 dias</option><option value="afastados">30 dias ou mais sem acesso</option><option value="bloqueado">Sem acesso autorizado</option>
+</select><input id="mrgUsoBusca" placeholder="Buscar nome ou e-mail" type="search">
+<button id="mrgUsoAtualizar" type="button">ATUALIZAR CONTROLE</button>
+<p id="mrgUsoInfo" class="linha" aria-live="polite"></p><div id="mrgUsoUsuarios"></div>
+</div></section>
 
 <section id="secaoResumo" class="secao-adm">
   <div class="card">
@@ -774,11 +786,12 @@ async function mrgTesteFreeAdmAlternar(){
 }
 
 function mostrarSecaoAdm(nome){
-  ["Resumo","Clientes","Vencimentos","Elite","Financeiro","Avisos","Conteudos","Contato","Operacional","ListasFuturas","ProjecoesAcesso"].forEach(n=>{
+  ["Resumo","Comunidade","Clientes","Vencimentos","Elite","Financeiro","Avisos","Conteudos","Contato","Operacional","ListasFuturas","ProjecoesAcesso"].forEach(n=>{
     const sec=$("secao"+n),btn=$("menu"+n);
     if(sec)sec.classList.toggle("escondido",n.toLowerCase()!==nome);
     if(btn)btn.classList.toggle("ativo",n.toLowerCase()===nome);
   });
+  if(nome==="comunidade")mrgUsoAdmCarregar();
   if(nome==="conteudos"){carregarContratosAdm();carregarConteudosAdm();}
   if(nome==="contato"){carregarContatoAdm();}
   if(nome==="operacional"){carregarPlataformasAdm();mrgP4CarregarControle(true);}
@@ -2583,5 +2596,6 @@ verificarAdmin();
   btn.addEventListener('click',()=>acao('salvar'));
 })();
 </script>
+<script src="/mrg-controle-comunidade.js?v=1"></script>
 </body>
 </html>
