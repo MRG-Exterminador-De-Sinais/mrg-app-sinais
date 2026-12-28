@@ -187,13 +187,14 @@ function nav(){
  show('privDireto',dir);show('ajustesChat',lista);$('direto').disabled=!grupo;
  show('convLista',lista);show('voltarConversas',!lista);show('fio',fio);if(!lista)$('menuLista').open=false;if(!dir)$('menuDiretas').open=false;
  show('titulo',fio&&!sala&&!(g&&grupo));show('menuFio',fio&&!sala);
- document.body.classList.toggle('mrg-fio',fio&&podeEnviar);
+ const finSomente=sala&&scopeData().sala==='df902bbc-2fdf-4938-b598-c8785f51c5bc';
+ document.body.classList.toggle('mrg-fio',fio&&podeEnviar&&!finSomente);
  if(!fio)$('menuFio').open=false;
  show('fotoGrupoBarra',g&&grupo);show('grupoNoMenu',g&&grupo);show('verLivre',g&&grupo);
  $('fotoGrupoLista').disabled=!grupo;
  $('geral').disabled=!grupo;$('infoGrupo').textContent=grupo?'Todos os associados ativos · Histórico completo':'Piloto: o grupo ainda não está liberado para esta conta';
  $('privNome').textContent=adm?'Caixa de suporte':'Suporte ADM';
- show('inbox',adm&&pv&&!pessoa);show('env',fio&&podeEnviar);show('envBloqueado',fio&&!podeEnviar);show('prazoWrap',g);show('zerarGrupo',false);show('limparAdm',adm&&pv&&!!pessoa);
+ show('inbox',adm&&pv&&!pessoa);show('env',fio&&podeEnviar&&!finSomente);show('envBloqueado',fio&&!podeEnviar&&!finSomente);show('prazoWrap',g);show('zerarGrupo',false);show('limparAdm',adm&&pv&&!!pessoa);
  const sel=$('pessoa');const nm=sel.options[sel.selectedIndex]?.label;
  $('titulo').textContent=g?'Grupo Livre':adm&&pessoa?(nm||'Conversa privada'):'Falar com o ADM';
  const volta=adm&&pv&&pessoa?(retornoSuporte==='geral'?'‹ Grupo Livre':'‹ Caixa de suporte'):'‹ Conversas';

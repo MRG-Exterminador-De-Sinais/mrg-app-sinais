@@ -217,7 +217,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
     <div id="mrgParceriaMentoriaContadores" style="margin:12px 0"></div>
     <button id="mrgParceriaAvisoSaqueV3" type="button" hidden style="background:#ffcf6a;color:#161616;font-weight:bold" onclick="mrgAbrirParceriaV2(true)">SOLICITAÇÃO DE SAQUE</button>
     <button type="button" onclick="mrgAbrirParceriaV2(false)">VISUALIZAR COMO LEANDRO</button>
-    <button type="button" onclick="mrgAbrirParceriaV2(true)">REVISÃO / REPASSES / HISTÓRICO</button>
+    <button id="mrgFinanceiroPendenciasV2" type="button" hidden onclick="mrgAbrirParceriaV2(true)"></button><button type="button" onclick="mrgAbrirParceriaV2(true)">REVISÃO / REPASSES / HISTÓRICO</button>
     <button type="button" onclick="mrgAbrirParceriaV2(true,true)">MENTORIA ELITE DO TIO</button>
     <button type="button" id="mrgParceriaAtualizarV1">ATUALIZAR</button>
   </div>
@@ -295,7 +295,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
   <div class="card">
     <div class="titulo">FINANCEIRO E PAGBANK</div>
     <div class="linha">Valores, planos, descontos e cobranças ficam concentrados nesta área.</div>
-    <button class="cobranca" onclick="abrirConfigFinanceira()">⚙️ EDITAR VALORES E PLANOS</button>
+    <button class="cobranca" onclick="mrgAbrirParceriaV2(true)">FINANCEIRO MRG · TARIFAS, DESCONTOS E PIX</button><button class="cobranca" onclick="abrirConfigFinanceira()">CONFIGURAÇÃO DE COBRANÇAS LEGADA</button>
     <button class="hist" onclick="abrirGerenciadorModelos()">MENSAGENS FINANCEIRAS AUTOMÁTICAS</button>
   </div>
 </section>
@@ -551,12 +551,12 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <div id="modalHistorico" class="modal-fundo escondido" onclick="fecharHistorico()"><div class="modal-caixa" onclick="event.stopPropagation()"><div class="titulo">HISTÓRICO FINANCEIRO</div><div id="conteudoHistorico" class="vazio">Carregando histórico...</div><button class="btn-fechar" onclick="fecharHistorico()">FECHAR</button></div></div>
 <div id="modalPago" class="modal-fundo escondido"><div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="pagoTitulo">
 <div class="mrg-pago-cabecalho"><div id="pagoTitulo" class="titulo">REGISTRAR PAGAMENTO</div><div id="pagoUsuario" class="nome"></div><input id="pagoPerfilId" type="hidden"></div>
-<div id="pagoConteudo" class="mrg-pago-conteudo">
-<label for="pagoTipo" class="linha"><b>Tipo de registro:</b></label><select id="pagoTipo" onchange="atualizarTipoPago()"><option value="PAGO">PAGAMENTO NORMAL</option><option value="CORTESIA">CORTESIA PRO+ — R$ 0,00</option></select>
-<div id="pagoCamposNormais"><div class="duas-colunas"><div><div class="linha"><b>Mensalidade:</b></div><input id="pagoMensalidade" type="number" min="0" step="0.01"></div><div><div class="linha"><b>Inscrição/reinscrição:</b></div><input id="pagoInscricao" type="number" min="0" step="0.01" value="0"></div></div><div class="linha"><b>Total recebido:</b></div><input id="pagoTotal" type="number" min="0" step="0.01"><div class="duas-colunas"><div><div class="linha"><b>Data:</b></div><input id="pagoData" type="date"></div><div><div class="linha"><b>Validade:</b></div><input id="pagoValidade" type="date"></div></div><div class="linha"><b>Plano deste pagamento:</b></div>
+<div id="pagoConteudo" class="mrg-pago-conteudo"><p class="aviso-modal">Pagamentos normais usam tarifas vigentes. Para recebimentos antes do cadastro, abra Financeiro MRG em Revisão / Repasses / Histórico.</p>
+<label for="pagoTipo" class="linha"><b>Tipo de registro:</b></label><select id="pagoTipo" onchange="atualizarTipoPago()"><option value="">Selecione o tipo...</option><option value="PAGO">PAGAMENTO NORMAL · tarifas do sistema</option><option value="LEGADO">REGISTRO EXCEPCIONAL · histórico anterior</option><option value="CORTESIA">CORTESIA PRO+ — R$ 0,00</option></select>
+<div id="pagoCamposNormais"><div id="pagoCamposTarifaV2" hidden><label>Tipo de pagamento *</label><select id="pagoOperacaoV2" onchange="mrgCalcularTarifasAdmV2()"><option value="">Selecione...</option><option value="ADESAO">Primeira inscrição</option><option value="RENOVACAO">Mensalidade / reajuste</option><option value="REINSCRICAO">Reinscrição</option><option value="UPGRADE_ELITE">Upgrade PRO → ELITE</option><option value="MENTORIA">Pacote PRO ELITE + mentoria</option></select><div class="duas-colunas"><label>Desconto na inscrição / pacote (%)<input id="pagoDescontoAdesaoV2" type="number" min="0" max="99.99" step=".01" value="0" oninput="mrgCalcularTarifasAdmV2()"></label><label>Desconto na mensalidade (%)<input id="pagoDescontoMensalV2" type="number" min="0" max="99.99" step=".01" value="0" oninput="mrgCalcularTarifasAdmV2()"></label></div><div id="pagoTarifaV2Status" class="linha" role="status"></div></div><div class="duas-colunas"><div><div class="linha"><b>Mensalidade:</b></div><input id="pagoMensalidade" type="number" min="0" step="0.01"></div><div><div class="linha"><b>Inscrição/reinscrição:</b></div><input id="pagoInscricao" type="number" min="0" step="0.01" value="0"></div></div><div class="linha"><b>Total recebido:</b></div><input id="pagoTotal" type="number" min="0" step="0.01"><div class="duas-colunas"><div><div class="linha"><b>Data:</b></div><input id="pagoData" type="date"></div><div><div class="linha"><b>Validade:</b></div><input id="pagoValidade" type="date"></div></div><div class="linha"><b>Plano deste pagamento:</b></div>
 <select id="pagoPlanoP4" onchange="mrgPlanoAtualizar(true);atualizarPreviaPlanoP4()">
-<option value="PRO">PRO — R$ 200/mês · P3 e P4 + páginas FREE</option>
-<option value="ELITE">ELITE — R$ 350/mês · PRO + grupo ELITE + janela 1K P3/P4</option>
+<option value="">Selecione o plano...</option><option value="PRO">PRO — R$ 200/mês · P3 e P4 + páginas FREE</option>
+<option value="ELITE">ELITE — R$ 350/mês · PRO + grupo ELITE + janela 1K P3/P4</option><option value="MENTORIA" id="pagoPlanoMentoriaV2" hidden>PRO ELITE + mentoria</option>
 </select>
 <div id="pagoPlanoFinanceiroStatus" class="aviso-modal" role="status"></div>
 <div id="pagoPlanoP4Status" class="aviso-modal">PRO: P1, P2, P3, P4 e P5.</div>
@@ -566,7 +566,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <details id="mrgParceriaPagamentoV3" style="margin:8px 0;border:1px solid #365b48;padding:8px;border-radius:8px"><summary>Bonificação da parceria · recebimento real</summary><div id="mrgParceriaPlanoInfo" class="linha" role="status"></div>
 <label style="display:block;margin:8px 0"><input id="mrgParceriaRealV3" type="checkbox" style="width:auto"> Confirmo que recebi dinheiro de verdade (não cortesia)</label>
 <div id="mrgParceriaCamposV3" hidden style="padding:6px">
-<label>Recebido por<select id="mrgParceriaRecebedorV3"><option value="MRG">MRG</option><option value="LEANDRO">Leandro</option></select></label>
+<label>Recebido por<select id="mrgParceriaRecebedorV3" required><option value="">Selecione...</option><option value="MRG">MRG</option><option value="LEANDRO">Leandro</option></select></label>
 <label>Referência única do pagamento<input id="mrgParceriaRefV3" maxlength="200" placeholder="Identificador do recebimento"></label>
 <label style="display:block;margin:8px 0"><input id="mrgParceriaPrimeiraV3" type="checkbox" style="width:auto"> Se houver adesão, confirmo que é a primeira adesão real (não reinscrição)</label>
 <small>A primeira adesão elegível ou o upgrade PRO → Elite pago cria o vínculo. As mensalidades posteriores do vinculado geram 30%. PRO antigo sem upgrade e sem vínculo não entra. Não há comissão sobre cortesia ou valor simbólico.</small></div></details></div>
@@ -1414,6 +1414,7 @@ function mrgP4AlternarGeral(){return}
 function mrgP4DefinirIndividual(id,on){return}
 function atualizarPreviaPlanoP4(){
  const status=$("pagoPlanoP4Status");if(!status)return;
+ if($("pagoPlanoP4").value==="MENTORIA"){status.textContent="PRO ELITE + mentoria · inclui 30 dias.";return}if(!$("pagoPlanoP4").value){status.textContent="Selecione o plano.";return}
  status.textContent=$("pagoPlanoP4").value==="ELITE"?"ELITE: todas as páginas PRO (P1 a P5) + grupo ELITE + direito a 15 dias na janela 1K da P3 e P4 (rodízio vigente).":"PRO: P3 1WIN PRO + P4 APOSTA BOOM PRO, além de P1, P2 e P5 FREE.";
 }
 // Plano pago e vínculo da parceria: sempre consultados no servidor.
@@ -1448,8 +1449,10 @@ function mrgPlanoApuracaoObrigatoria(u,plano,mensalidade,inscricao,total){
  return total>0&&total!==0.01&&total!==0.10&&(mrgPlanoUpgrade(u,plano)||(mrgPlanoEstado(u?.id)?.vinculado===true&&mensalidade>0&&inscricao===0));
 }
 function mrgPlanoAtualizar(aplicarValores){
+ if(mrgPagamentoNovoV2()){mrgCalcularTarifasAdmV2();return}
  const u=usuario($("pagoPerfilId").value),x=mrgPlanoEstado(u?.id),plano=$("pagoPlanoP4").value;
  const upgrade=mrgPlanoUpgrade(u,plano),inscricao=$("pagoInscricao"),mensal=$("pagoMensalidade");
+ if(!plano){mensal.value="";inscricao.value="";$("pagoTotal").value="";$("pagoPlanoFinanceiroStatus").textContent="Selecione o plano antes de continuar.";return}
  if(aplicarValores){mensal.value=plano==="ELITE"?"350.00":"200.00";if(upgrade)inscricao.value="0";else if(plano==="ELITE"&&x?.plano==="PRO"&&x?.pro_pago_vigente!==true)inscricao.value="280.00";else inscricao.value="0";atualizarTotal()}
  inscricao.readOnly=upgrade;mensal.readOnly=upgrade;
  if(upgrade){inscricao.value="0";mensal.value="350.00";atualizarTotal()}
@@ -1460,11 +1463,67 @@ function mrgPlanoAtualizar(aplicarValores){
  info.textContent=upgrade?"Upgrade cria vínculo da parceria; R$ 105,00 para Leandro. Confirme o recebimento real e a referência.":x.vinculado?"Vínculo existente: mensalidade real gera 30% para Leandro.": "PRO anterior sem vínculo: mensalidade isolada não gera bonificação.";
  if(obrig)$("mrgParceriaPagamentoV3").open=true;
 }
+let mrgTarifasAdmV2=null;
+let mrgTarifasGeracaoV2=0;
+function mrgPagamentoNovoV2(){return $("pagoTipo").value==="PAGO"}
+function mrgTarifasRenderV2(){
+ const padrao=mrgPagamentoNovoV2(),ativo=$("pagoTipo").value!=="CORTESIA";
+ $("pagoCamposTarifaV2").hidden=!padrao;
+ $("pagoMensalidade").readOnly=padrao;$("pagoInscricao").readOnly=padrao;$("pagoTotal").readOnly=padrao;$("pagoValidade").readOnly=padrao;
+ $("pagoPlanoMentoriaV2").hidden=!padrao;
+ if(!ativo)return;
+ if(!padrao&&$("pagoPlanoP4").value==="MENTORIA")$("pagoPlanoP4").value="";
+ if(padrao){$("mrgParceriaPagamentoV3").open=true;$("mrgParceriaCamposV3").hidden=false;mrgCalcularTarifasAdmV2()}
+}
+async function mrgTarifasCarregarV2(){
+ const seq=++mrgTarifasGeracaoV2;mrgTarifasAdmV2=null;
+ $("pagoTarifaV2Status").textContent="Consultando tarifas...";
+ try{const {data,error}=await db.rpc('mrg_parceria_v1',{p_acao:'financeiro_tarifas_leitura_v2',p_dados:{}});if(error)throw error;if(seq!==mrgTarifasGeracaoV2)return;
+ mrgTarifasAdmV2=data;
+ for(const [p,v] of [['PRO',data.tarifas.pro_cent],['ELITE',data.tarifas.elite_cent],['MENTORIA',data.mentoria_cent]]){
+ const option=Array.from($("pagoPlanoP4").options).find(o=>o.value===p);option.textContent=p==='MENTORIA'?'PRO ELITE + mentoria · '+moeda(v/100)+' (mês incluso)':p+' · '+moeda(v/100)+'/mês';
+ }
+ mrgTarifasRenderV2()
+ }catch(e){if(seq===mrgTarifasGeracaoV2)$("pagoTarifaV2Status").textContent="Tarifas indisponíveis. Atualize e tente novamente."}
+}
+function mrgCalcularTarifasAdmV2(){
+ if(!mrgPagamentoNovoV2())return null;
+ const status=$("pagoTarifaV2Status"),p=$("pagoPlanoP4").value,k=$("pagoOperacaoV2").value,t=mrgTarifasAdmV2;
+ const a=$("pagoInscricao"),m=$("pagoMensalidade"),total=$("pagoTotal");
+ a.value=m.value=total.value="";
+ if(!t||!p||!k){status.textContent=!t?"Tarifas ainda indisponíveis.":"Escolha plano e tipo de pagamento.";return null}
+ const da=Number($("pagoDescontoAdesaoV2").value),dm=Number($("pagoDescontoMensalV2").value);
+ let ab=0,mb=0;
+ if(p==="MENTORIA"){if(k!=="MENTORIA"){status.textContent="Selecione o tipo pacote completo.";return null}ab=Number(t.mentoria_cent)}
+ else{if(k==="MENTORIA"||(k==="UPGRADE_ELITE"&&p!=="ELITE")){status.textContent="Escolha tipo e plano compatíveis.";return null}
+ ab=["ADESAO","REINSCRICAO"].includes(k)?Number(t.tarifas.adesao_cent):0;mb=Number(p==="PRO"?t.tarifas.pro_cent:t.tarifas.elite_cent)}
+ if(!(da>=0&&da<=99.99&&dm>=0&&dm<=99.99)||(!ab&&da)||(!mb&&dm)||(k==="UPGRADE_ELITE"&&(da||dm))){status.textContent="Desconto não aplicável. Upgrade Elite exige mensalidade integral.";return null}
+ let aa=Math.round(ab*(100-da)/100),mm=Math.round(mb*(100-dm)/100);
+ if(aa+mm<=10||(ab&&!aa)||(mb&&!mm)){status.textContent="Para cortesia use a opção de cortesia.";return null}
+ const dt=$("pagoData").value;if(dt){let f=new Date(dt+"T12:00:00Z");f.setUTCDate(f.getUTCDate()+30);$("pagoValidade").value=f.toISOString().slice(0,10)}
+ a.value=(aa/100).toFixed(2);m.value=(mm/100).toFixed(2);total.value=((aa+mm)/100).toFixed(2);
+ status.textContent=p==="MENTORIA"?"Pacote completo com 30 dias: 70% Leandro / 30% Maicon.":"Mensalidade e inscrição calculadas. Bonificação de 30% somente quando elegível.";
+ return{p,k,da,dm,cent:aa+mm,versao:t.tarifas.versao}
+}
+async function salvarPagamentoTarifaV2(){
+ const q=mrgCalcularTarifasAdmV2(),u=usuario($("pagoPerfilId").value),b=$("pagoSalvar"),ref=$("mrgParceriaRefV3").value.trim(),recebedor=$("mrgParceriaRecebedorV3").value;
+ if(!q||!u||!recebedor||ref.length<3||!$("mrgParceriaRealV3").checked||!$("pagoData").value){alert("Escolha plano, tipo, recebedor, valor e confirme o recebimento real com referência.");return}
+ if(q.k==="ADESAO"&&!$("mrgParceriaPrimeiraV3").checked){alert("Confirme a primeira inscrição real.");return}
+ if(q.p==="MENTORIA"&&recebedor!=="LEANDRO"){alert("O pacote de mentoria é recebido pelo Leandro.");return}
+ if(!confirm("Registrar "+q.p+" · "+q.k+" · "+moeda(q.cent/100)+" para "+u.nome+"? Recebido por "+recebedor+". Validade a partir do pagamento real."))return;
+ b.disabled=true;
+ try{
+ const {data,error}=await db.rpc('mrg_parceria_v1',{p_acao:'financeiro_adm_registrar_v2',p_dados:{nome:u.nome,email:u.email,tipo:q.k,plano:q.p,recebedor,data:$("pagoData").value,referencia:ref,real:true,versao:q.versao,desconto_adesao:q.da,desconto_mensal:q.dm,recebido_cent:q.cent,observacao:$("pagoObservacao").value.trim()}});
+ if(error)throw error;if(!data?.ok)throw Error('Registro não confirmado');
+ fecharModalPago();await recarregarMantendoBusca();$("mrgParceriaAtualizarV1")?.click();alert("Pagamento registrado e vinculado ao cadastro.")
+ }catch(e){alert("Pagamento não confirmado: "+(e.message||e)+". Confira o histórico antes de repetir.")}finally{b.disabled=false}
+}
+
 let mrgPagoScroll=0;
-function abrirModalPago(id){const u=usuario(id);if(!u)return;if(mrgTesteFreeAdmMinhaConta(u)&&mrgTesteFreeAdmAtivo){if(confirm("Você está em modo FREE de teste. Restaurar o plano real sem registrar pagamento?"))mrgTesteFreeAdmDefinir(false);return;}$("pagoPerfilId").value=id;$("pagoUsuario").innerText=`${u.nome} — ${u.email}`;$("pagoMensalidade").value="";$("pagoInscricao").value="0";$("pagoTotal").value="";$("pagoData").value=hojeISO();$("pagoValidade").value=fimMesSeguinte();$("pagoObservacao").value="";$("pagoPlanoP4").value=mrgPlanoEstado(id)?.plano==="ELITE"?"ELITE":"PRO";$("pagoTipo").value="PAGO";$("mrgParceriaRealV3").checked=false;$("mrgParceriaPrimeiraV3").checked=false;$("mrgParceriaRefV3").value="";$("mrgParceriaRecebedorV3").value="MRG";$("mrgParceriaCamposV3").hidden=true;$("mrgParceriaPagamentoV3").open=false;$("pagoCortesiaDias").value="";$("pagoCortesiaAtual").textContent=cortesiaInicialAtivaAdm(u)?"Cortesia vigente até "+formatarDataHoraBR(u._cortesiaInicial.fim_em)+". Nova concessão substituirá o prazo da cortesia atual.":"";mrgPlanoAtualizar(true);atualizarPreviaPlanoP4();atualizarTipoPago();mrgPagoScroll=window.scrollY||0;document.body.style.setProperty("--mrg-pago-top",(-mrgPagoScroll)+"px");document.body.classList.add("mrg-pago-aberto");$("modalPago").classList.remove("escondido");$("pagoConteudo").scrollTop=0}
-function atualizarTipoPago(){const cortesia=$("pagoTipo").value==="CORTESIA";$("pagoCamposNormais").classList.toggle("escondido",cortesia);$("pagoCortesiaInicial").classList.toggle("escondido",!cortesia);$("pagoTitulo").textContent=cortesia?"REGISTRAR CORTESIA":"REGISTRAR PAGAMENTO";$("pagoSalvar").textContent=cortesia?"CONFIRMAR CORTESIA":"SALVAR PAGAMENTO";if(cortesia)atualizarPreviaCortesia()}
+function abrirModalPago(id){const u=usuario(id);if(!u)return;if(mrgTesteFreeAdmMinhaConta(u)&&mrgTesteFreeAdmAtivo){if(confirm("Você está em modo FREE de teste. Restaurar o plano real sem registrar pagamento?"))mrgTesteFreeAdmDefinir(false);return;}$("pagoPerfilId").value=id;$("pagoUsuario").innerText=`${u.nome} — ${u.email}`;$("pagoMensalidade").value="";$("pagoInscricao").value="0";$("pagoTotal").value="";$("pagoData").value=hojeISO();$("pagoValidade").value=fimMesSeguinte();$("pagoObservacao").value="";$("pagoPlanoP4").value="";$("pagoTipo").value="";$("pagoOperacaoV2").value="";$("pagoDescontoAdesaoV2").value="0";$("pagoDescontoMensalV2").value="0";mrgTarifasCarregarV2();$("mrgParceriaRealV3").checked=false;$("mrgParceriaPrimeiraV3").checked=false;$("mrgParceriaRefV3").value="";$("mrgParceriaRecebedorV3").value="";$("mrgParceriaCamposV3").hidden=true;$("mrgParceriaPagamentoV3").open=false;$("pagoCortesiaDias").value="";$("pagoCortesiaAtual").textContent=cortesiaInicialAtivaAdm(u)?"Cortesia vigente até "+formatarDataHoraBR(u._cortesiaInicial.fim_em)+". Nova concessão substituirá o prazo da cortesia atual.":"";mrgPlanoAtualizar(true);atualizarPreviaPlanoP4();atualizarTipoPago();mrgPagoScroll=window.scrollY||0;document.body.style.setProperty("--mrg-pago-top",(-mrgPagoScroll)+"px");document.body.classList.add("mrg-pago-aberto");$("modalPago").classList.remove("escondido");$("pagoConteudo").scrollTop=0}
+function atualizarTipoPago(){const cortesia=$("pagoTipo").value==="CORTESIA";$("pagoCamposNormais").classList.toggle("escondido",cortesia);$("pagoCortesiaInicial").classList.toggle("escondido",!cortesia);$("pagoTitulo").textContent=cortesia?"REGISTRAR CORTESIA":"REGISTRAR PAGAMENTO";$("pagoSalvar").textContent=cortesia?"CONFIRMAR CORTESIA":"SALVAR PAGAMENTO";if(cortesia)atualizarPreviaCortesia();mrgTarifasRenderV2()}
 function atualizarPreviaCortesia(){const dias=Number($("pagoCortesiaDias").value);$("pagoCortesiaPrevia").textContent=Number.isSafeInteger(dias)&&dias>0&&dias<=2147483647?dias+" dia(s) · "+(dias*24)+" horas a partir da confirmação":"Informe um número inteiro positivo de dias."}
-function salvarRegistroPago(){if($("pagoSalvar").disabled)return;if($("pagoTipo").value==="CORTESIA")return concederCortesiaAdm();return salvarPagamento()}
+function salvarRegistroPago(){if($("pagoSalvar").disabled)return;if(!$("pagoTipo").value){alert("Selecione o tipo de registro.");return}if($("pagoTipo").value==="CORTESIA")return concederCortesiaAdm();if(mrgPagamentoNovoV2())return salvarPagamentoTarifaV2();return salvarPagamento()}
 function cortesiaInicialAtivaAdm(u){return u?._cortesiaInicial?.ativa===true&&Date.parse(u._cortesiaInicial.fim_em)>Date.now()&&!u.bloqueio_administrativo&&nivelAcessoReal(u)!=="BLOQUEADO"}
 function cortesiaInicialElegivelAdm(u){return !!u&&!u.bloqueio_administrativo&&nivelAcessoReal(u)!=="BLOQUEADO"}
 async function carregarCortesiasIniciaisAdm(){window.MRG_CORTESIAS_PRONTAS=false;try{const{data,error}=await db.rpc("admin_mrg_listar_cortesias_iniciais");if(error)throw error;const m=new Map((data||[]).map(t=>[String(t.perfil_id),t]));for(const u of window.USUARIOS_CACHE)u._cortesiaInicial=m.get(String(u.id))||null;window.MRG_CORTESIAS_PRONTAS=true}catch(e){console.warn("Controle de cortesias indisponível",e)}}
@@ -1481,6 +1540,7 @@ async function concederCortesiaAdm(){
 }
 function fecharModalPago(){$("modalPago").classList.add("escondido");document.body.classList.remove("mrg-pago-aberto");document.body.style.removeProperty("--mrg-pago-top");window.scrollTo(0,mrgPagoScroll)}
 function atualizarTotal(){const v=Number($("pagoMensalidade").value||0)+Number($("pagoInscricao").value||0);$("pagoTotal").value=v.toFixed(2)}
+$("pagoData").addEventListener("change",mrgCalcularTarifasAdmV2);
 $("pagoMensalidade").addEventListener("input",()=>{atualizarTotal();mrgPlanoAtualizar(false)});$("pagoInscricao").addEventListener("input",()=>{atualizarTotal();mrgPlanoAtualizar(false)});
 async function salvarPagamento(){
   const id=$("pagoPerfilId").value,u=usuario(id),mensalidade=Number($("pagoMensalidade").value||0),inscricao=Number($("pagoInscricao").value||0),total=Number($("pagoTotal").value||0),data=$("pagoData").value,fim=$("pagoValidade").value,obs=$("pagoObservacao").value.trim();
@@ -1488,9 +1548,9 @@ async function salvarPagamento(){
   const parceriaReal=$("mrgParceriaRealV3").checked,parceriaRef=$("mrgParceriaRefV3").value.trim(),parceriaPrimeira=$("mrgParceriaPrimeiraV3").checked,parceriaRecebedor=$("mrgParceriaRecebedorV3").value;
   if(!u||!estado||!["PRO","ELITE"].includes(plano)){alert("Não foi possível consultar o plano. Atualize a lista e tente novamente.");return}
   if(total<=0||!data||!fim||Math.abs(total-mensalidade-inscricao)>0.001){alert("Informe os valores, data e validade. O total deve corresponder à mensalidade + adesão.");return}
-  if(upgrade&&(mensalidade!==350||inscricao!==0||total!==350)){alert("Upgrade Elite: R$ 350 de mensalidade, sem nova adesão.");return}
+  if(upgrade&&(mensalidade<350||inscricao!==0||total!==mensalidade)){alert("Upgrade Elite: mínimo R$ 350 de mensalidade, sem nova adesão.");return}
   if(mrgPlanoApuracaoObrigatoria(u,plano,mensalidade,inscricao,total)&&!parceriaReal){$("mrgParceriaPagamentoV3").open=true;alert("Confirme o recebimento real para apurar a parceria automaticamente.");return}
-  if(parceriaReal&&parceriaRef.length<3){$("mrgParceriaPagamentoV3").open=true;alert("Informe a referência única do recebimento.");return}
+  if(parceriaReal&&(!parceriaRecebedor||parceriaRef.length<3)){$("mrgParceriaPagamentoV3").open=true;alert("Escolha quem recebeu e informe a referência única do recebimento.");return}
   const descricao=upgrade?"UPGRADE PRO → ELITE (adesão já paga)":plano;
   if(!confirm(`Confirmar pagamento real de ${moeda(total)}?\n\nPlano: ${descricao}\nCliente: ${u.nome}\nAdesão: ${moeda(inscricao)}\nMensalidade: ${moeda(mensalidade)}\nValidade: ${formatarDataBR(fim)}${upgrade?"\nBonificação do Leandro: R$ 105,00.":""}\n\nA operação será registrada de uma só vez no Supabase.`))return;
   const botao=$("pagoSalvar");
@@ -2391,7 +2451,7 @@ verificarAdmin();
         ['Clientes pagaram direto ao Leandro',m.recebido_leandro],['Ganho do Leandro já recebido (70%)',m.ganho_leandro],
         ['Ganho do Maicon já recebido via repasse',m.recebido_maicon],['Parte do Maicon quitada por abatimento',m.abatido_maicon],['Leandro ainda deve ao Maicon',m.pendente_maicon]]));
       const qtd=Number(data.saques_pendentes||0),aviso=document.getElementById('mrgParceriaAvisoSaqueV3'),banner=document.getElementById('mrgSaqueBannerV3');
-      aviso.hidden=qtd<=0;banner.hidden=qtd<=0;
+      aviso.hidden=qtd<=0;banner.hidden=qtd<=0;const fin=document.getElementById('mrgFinanceiroPendenciasV2');const pend=Number(data.financeiro_declaracoes_pendentes||0)+Number(data.financeiro_repasses_pendentes||0);if(fin){fin.hidden=pend===0;fin.textContent=pend+' pendência(s) financeira(s) · conferir recebimentos e repasses';}
       if(qtd>0){const texto=qtd+' solicitação(ões) de saque · '+br(data.saques_reservados);aviso.textContent=texto;document.getElementById('mrgSaqueBannerTextoV3').textContent=texto;}
     }catch(e){saldo.textContent='—';detalhe.textContent='Parceria indisponível. As demais funções do ADM não foram afetadas.'}
     finally{pendente=false}

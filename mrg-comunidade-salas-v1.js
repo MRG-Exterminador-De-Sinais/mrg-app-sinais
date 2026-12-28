@@ -216,7 +216,7 @@
  }
  function abre(g){
   apagarTela();atual=g;detalhes(g);atuaForm();
-  switchTo('privado-grupo',false);gestao.hidden=!(chefe&&g.tipo==='convite');diz('Carregando…');le(false);
+  switchTo('privado-grupo',false);gestao.hidden=!(chefe&&g.tipo==='convite'&&g.id!=='df902bbc-2fdf-4938-b598-c8785f51c5bc');diz('Carregando…');le(false);
  }
  function atuaForm(){
   if(compartilhado){form.hidden=true;$('mrgSalaSomente').hidden=true;anterior.hidden=true;fluxo.hidden=true;return;}
@@ -324,9 +324,9 @@
  $('mrgSalaTirar').onclick=membro('retirar');
  window.mrgSalasContext=()=>atual&&!(atual.tipo==='atendimento'&&atual.caixa)?atual.tipo==='atendimento'?{sala_tipo:'atendimento',associado:atual.id}:{sala_tipo:'sala',sala:atual.id}:{};
  window.mrgSalasUsaFio=()=>compartilhado&&!!atual&&!(atual.tipo==='atendimento'&&atual.caixa);
- window.mrgSalasEditavel=()=>compartilhado&&!!atual&&atual.tipo!=='atendimento';
+ window.mrgSalasEditavel=()=>compartilhado&&!!atual&&atual.tipo!=='atendimento'&&atual.id!=='df902bbc-2fdf-4938-b598-c8785f51c5bc';
  window.mrgDestinoConvite=id=>salas.some(g=>g.id===id&&g.tipo==='convite');
- window.mrgSalasGerente=()=>chefe||!!atual?.moderador;
+ window.mrgSalasGerente=()=>atual?.id!=='df902bbc-2fdf-4938-b598-c8785f51c5bc'&&(chefe||!!atual?.moderador);
  window.mrgSalasNav=atualizaNav;
  window.mrgSalasReset=()=>{limparEquipe();painel.open=false;busca.value='';busca.hidden=true;rosterClear('mrgGeralR',true);salas=[];chefe=false;tocado=0;apagarTela();lista.replaceChildren();sala.hidden=true;};
  window.mrgSalasTick=(forcar)=>{
