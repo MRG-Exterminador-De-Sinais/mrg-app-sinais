@@ -48,6 +48,8 @@ details.mrg-acomp[hidden]{display:none!important}
 .fin-preview{border:1px solid #ffcf6a;padding:8px;border-radius:8px;color:#ffcf6a;margin-bottom:10px}
 #finLegacy details>summary{cursor:pointer}
 
+
+.fin-report-total{padding:12px;margin:8px 0 12px;border:1px solid #397e5b;border-radius:10px;background:#0e2019;overflow-wrap:anywhere}.fin-report-total strong{display:block;font-size:clamp(23px,7vw,31px);line-height:1.25;color:#8aecb3;margin:3px 0}.fin-report-total small{display:block;color:#c1d7cb;line-height:1.35}.fin-actions button[data-id="finPartnerReport"]{grid-column:1/-1;border-color:#65e9a0;color:#caffdf;background:#173e2c}#finPartnerReport h4{font-size:15px;margin:18px 0 9px;color:#cbd9e6}#finPartnerReport .stat strong{font-size:clamp(17px,5vw,21px)}#finPartnerReport .stat small{display:block;min-height:36px}#finPartnerReport button{width:100%;margin-top:10px}#finPartnerReport .grid{margin-bottom:10px}
 </style></head><body><main><div class="top"><div><h1>MRG · Bonificação da parceria</h1><div class="muted">Leandro · desde 07/12/2026 · 30%</div></div><a id="voltar" class="btn" href="/admin.html" hidden>← ADM</a></div><p id="status" role="status">Verificando acesso...</p>
 <section class="card" id="login" hidden><h2>Acessar parceria</h2><form id="loginForm" autocomplete="on"><label for="email">E-mail</label><input type="email" id="email" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><div class="senha-mrg"><input type="password" id="senha" name="password" required autocomplete="current-password"><button id="olhoSenha" type="button" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/><path class="risco-olho" d="m3 3 18 18"/></svg></button></div><label class="lembrar-mrg"><input type="checkbox" id="lembrarAcesso"> Salvar login e senha neste dispositivo</label><small class="nota-login-mrg">A senha é guardada pelo gerenciador de senhas do navegador, quando disponível. Use apenas em dispositivo pessoal.</small><button type="submit">Entrar</button></form></section>
 <section id="painel" hidden><div class="top"><span id="modo" class="muted"></span><div><button id="atualizar">Atualizar</button><button id="alternar" hidden>Gerenciar parceria</button><button id="sair">Sair</button></div></div>
@@ -99,7 +101,7 @@ function msg(s,err=false){$('status').textContent=s;$('status').className=err?'e
 async function rpc(acao,d={}){if(ponteADM)return await ponteADM.rpc(window,acao,d);const {data,error}=await db.rpc('mrg_parceria_v1',{p_acao:acao,p_dados:d});if(error)throw Error(error.message);return data}
 /* Painel financeiro MRG: usa a RPC autenticada já existente. */
 const finV2=(()=>{
- let state=null, tab=new URLSearchParams(location.search).get('aba')||'resumo', busy=false, target=null;
+ let state=null, tab=new URLSearchParams(location.search).get('aba')||'resumo', busy=false, target=null, periodoRelatorio='todos';
  const root=()=>document.getElementById('financeiroV2'), out=()=>target||document.getElementById('finV2conteudo');
  const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
  const cents=s=>{let v=String(s??'').trim().replace(',','.');if(!/^\d+(\.\d{1,2})?$/.test(v))throw Error('Informe valor com até dois centavos');return Math.round(Number(v)*100)};
@@ -145,14 +147,64 @@ const finV2=(()=>{
  function jump(id){let e=$(id);if(e){if(e.tagName==='DETAILS')e.open=true;e.scrollIntoView({behavior:'smooth',block:'start'})}}
  function section(id,title,desc){return '<section class="fin-pane" id="'+id+'"><h3>'+title+'</h3><p class="fin-subtitle">'+desc+'</p><div id="'+id+'Body"></div></section>'}
  function pixCard(c){return '<div class="fin-pix"><span>Chave Pix do MRG (Maicon)</span><strong id="finPix">'+esc(c.pix_tipo||'')+' '+esc(c.pix_chave||'Ainda não cadastrada pelo Maicon')+'</strong>'+(c.pix_chave?btn('copy','COPIAR CHAVE PIX MRG'):'<small>O Maicon precisa cadastrar a chave antes do próximo repasse.</small>')+'</div>'}
+ function mesesRelatorio(){
+ const hj=hoje().slice(0,7),[y,m]=hj.split('-').map(Number),list=[];
+ for(let i=0;i<6;i++){let d=new Date(Date.UTC(y,m-1-i,1));list.push(d.toISOString().slice(0,7))}
+ return list;
+ }
+ function legendaMes(mes){if(mes==='todos')return 'Acumulado geral';const d=new Date(mes+'-01T00:00:00Z');let txt=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(d);return (mes===hoje().slice(0,7)?'Mês atual · ':'')+txt}
+ function relatorioValores(){
+ const tudo=periodoRelatorio==='todos';
+ const p=tudo?dados:(dados.meses||[]).find(x=>x.mes===periodoRelatorio)||{};
+ const m=tudo?(dados.mentoria||{}):(state.mentoria_meses||[]).find(x=>x.mes===periodoRelatorio)||{};
+ const reg=Number(p.bonus||0),ment=Number(m.ganho_leandro||0);
+ return '<div class="fin-report-total"><small>Ganhos registrados · '+esc(legendaMes(periodoRelatorio))+'</small><strong>'+br(reg+ment)+'</strong></div>'+
+ '<h4>Parceria normal · bonificação de 30%</h4><div class="grid">'+
+ metric(tudo?'Bonificação acumulada':'Bonificação do mês',br(reg))+
+ (tudo?metric('Bonificação neste mês',br(dados.mes_bonus)):'')+
+ metric('Recebimentos elegíveis',br(p.recebido))+
+ metric('Clientes pagaram ao Leandro',br(p.direto))+
+ metric('MRG transferiu ao Leandro',br(p.enviado))+
+ metric('Leandro repassou ao MRG',br(p.devolvido))+'</div>'+
+ '<h4>Mentoria Elite · 70% Leandro / 30% MRG</h4><div class="grid">'+
+ metric('Clientes pagaram ao Leandro',br(m.recebido_leandro))+
+ metric('Ganho do Leandro (70%)',br(ment))+
+ metric('MRG recebeu por repasse',br(m.recebido_maicon))+
+ metric('Parte do MRG quitada por abatimento',br(m.abatido_maicon))+
+ metric(tudo?'Leandro ainda deve ao MRG':'Pendência atual das mentorias do mês',br(m.pendente_maicon))+'</div>'+
+ '<p class="fin-subtitle">A mentoria é contabilizada separadamente, sem duplicar a bonificação normal.'+(!tudo?' Transferências antigas da mentoria são agrupadas pela data registrada; novas, pela data do Pix informada.':'')+'</p>';
+ }
+ function relatorioParceiro(){
+ const meses=mesesRelatorio();if(periodoRelatorio!=='todos'&&!meses.includes(periodoRelatorio))periodoRelatorio='todos';
+ return '<section class="fin-pane" id="finPartnerReport"><h3>Relatório de ganhos e repasses</h3><p class="fin-subtitle">Últimos seis meses ou acumulado geral. O saldo disponível para saque continua sendo o saldo atual.</p><label>Período do relatório<select id="finPeriodoRelatorio"><option value="todos" '+(periodoRelatorio==='todos'?'selected':'')+'>Acumulado geral</option>'+meses.map(x=>'<option value="'+esc(x)+'" '+(periodoRelatorio===x?'selected':'')+'>'+esc(legendaMes(x))+'</option>').join('')+'</select></label><div id="finReportValores">'+relatorioValores()+'</div>'+
+ (admin()?btn('tab','VER EXTRATO COMPLETO E LANÇAMENTOS','historico'):btn('jump','VER EXTRATO COMPLETO E LANÇAMENTOS','finExtratoParceiro'))+'</section>';
+ }
+ let anoRelatorio=hoje().slice(0,4);
+ function anosFinanceiro(){
+ let a=state.anos_financeiro||[],years=[...new Set([hoje().slice(0,4),...a.map(x=>String(x.ano))])].sort().reverse();
+ if(!years.includes(anoRelatorio))anoRelatorio=years[0];
+ return years;
+ }
+ function valoresAnuais(){
+ let r=(state.anos_financeiro||[]).find(x=>String(x.ano)===anoRelatorio)||{};
+ return '<div class="fin-report-total"><small>Bruto lançado no histórico financeiro MRG</small><strong>'+br(r.bruto_historico_cent)+'</strong><small>'+Number(r.pagamentos||0)+' pagamento(s) registrados no ano</small></div>'+
+ (Number(r.sem_data||0)>0?'<p class="fin-subtitle">'+Number(r.sem_data)+' registros sem data do pagamento: usados os anos de lançamento.</p>':'')+
+ '<h4>Totais das duas categorias da parceria</h4><div class="grid">'+metric('Bruto elegível · parceria',br(r.parceria_bruto))+metric('Bonificação do Leandro',br(r.parceria_bonus))+metric('Bruto mentoria',br(r.mentoria_bruto))+metric('Ganho do Leandro na mentoria',br(r.mentoria_leandro))+metric('Parte do MRG na mentoria',br(r.mentoria_mrg))+metric('Parte do MRG na parceria (após bonificação)',br(Number(r.parceria_bruto||0)-Number(r.parceria_bonus||0)))+'</div>'+
+ '<p class="fin-subtitle">Totais consolidados. As categorias podem já constar no histórico geral: não some ao bruto MRG novamente. A parte do MRG não representa lucro líquido, pois despesas externas não estão incluídas.</p>';
+ }
+ function relatorioAnual(){
+ if(!admin())return '';
+ const anos=anosFinanceiro();
+ return '<section class="fin-pane" id="finAnual"><h3>Resumo anual do MRG</h3><p class="fin-subtitle">Somente totais por ano, sem listagem individual.</p><label>Ano<select id="finAnoRelatorio">'+anos.map(y=>'<option value="'+esc(y)+'" '+(anoRelatorio===y?'selected':'')+'>'+esc(y)+'</option>').join('')+'</select></label><div id="finAnoValores">'+valoresAnuais()+'</div></section>';
+ }
  function renderPartner(){
  $('finV2tabs').replaceChildren();let c=state.tarifas, saldo=Number(dados.saldo||0),pend=Number(dados.mentoria?.pendente_maicon||0);
  let rows=state.vendas||[],reps=state.repasses||[],espera=rows.filter(x=>x.status==='PENDENTE'||x.status==='APROVADO');
  const avulsas=espera.filter(x=>x.recebedor==='LEANDRO').reduce((sum,x)=>sum+Math.max(0,Number(x.parte_mrg)-reps.filter(r=>r.declaracao_id===x.id).reduce((s,r)=>s+Number(r.valor_cent),0)),0);
  const rootOut=$('finV2conteudo');target=null;
  rootOut.innerHTML=(readOnly()?'<p class="fin-preview">Visualização do Leandro · mesmos dados e funções; nenhum pagamento será registrado nesta prévia.</p>':'')+
- '<div class="fin-hero"><h3>Seu financeiro, Leandro</h3><div class="grid">'+metric('Disponível para sacar',br(dados.saldo_disponivel))+metric('A repassar ao MRG',br(Math.max(0,-saldo)+pend))+'</div><p class="fin-subtitle">Bonificação acumulada: '+br(dados.bonus)+' · '+espera.length+' recebimento(s) aguardando conferência/cadastro.'+(avulsas?' · '+br(avulsas)+' a repassar dessas vendas ainda não vinculadas.':'')+'</p></div>'+
- pixCard(c)+'<div class="fin-actions">'+btn('jump','1. REGISTRAR PAGAMENTO','finPartnerVenda')+btn('jump','2. ENVIAR COMPROVANTE PIX','finPartnerRepasse')+btn('jump','3. SOLICITAR SAQUE','saquesBox')+btn('jump','MEUS RECEBIMENTOS','finPartnerRecebimentos')+'</div>'+
+ '<div class="fin-hero"><h3>Seu financeiro, Leandro</h3><div class="fin-report-total"><small>Total de ganhos registrados</small><strong>'+br(Number(dados.bonus||0)+Number(dados.mentoria?.ganho_leandro||0))+'</strong><small>Parceria '+br(dados.bonus)+' + mentoria '+br(dados.mentoria?.ganho_leandro)+'</small></div><div class="grid">'+metric('Disponível para sacar',br(dados.saldo_disponivel))+metric('A repassar ao MRG',br(Math.max(0,-saldo)+pend))+'</div><p class="fin-subtitle">'+espera.length+' recebimento(s) aguardando conferência/cadastro.'+(avulsas?' · '+br(avulsas)+' a repassar dessas vendas ainda não vinculadas.':'')+'</p></div>'+
+ pixCard(c)+'<div class="fin-actions">'+btn('jump','1. REGISTRAR PAGAMENTO','finPartnerVenda')+btn('jump','2. ENVIAR COMPROVANTE PIX','finPartnerRepasse')+btn('jump','3. SOLICITAR SAQUE','saquesBox')+btn('jump','MEUS RECEBIMENTOS','finPartnerRecebimentos')+btn('jump','RELATÓRIO DE GANHOS E REPASSES','finPartnerReport')+'</div>'+relatorioParceiro()+
  section('finPartnerVenda','1. Recebi um pagamento','Declare a venda ou mensalidade, mesmo se o cliente ainda não se cadastrou.')+
  section('finPartnerRepasse','2. Fiz um Pix ao MRG','Depois de fazer o Pix no banco, escolha o pagamento e envie o comprovante.')+
  section('finPartnerRecebimentos','Meus recebimentos','Veja o que já declarou, o que está aguardando aprovação e o que foi vinculado.');
@@ -162,11 +214,11 @@ const finV2=(()=>{
  }
  function renderV2(){if(!state)return;
  if(!admin()){renderPartner();return}
- let menu=[['pix','MINHA CHAVE PIX MRG'],['nova','Registrar pagamento'],['vendas','Conferir recebimentos'],['acerto','Conferir comprovantes'],['saques','Pagar saques'],['config','Valores e planos'],['historico','Histórico financeiro'],['mentoria','Mentoria'],['associados','Associados'],['revisar','Revisão antiga'],['antigos','Acertos antigos']];
+ let menu=[['pix','MINHA CHAVE PIX MRG'],['nova','Registrar pagamento'],['vendas','Conferir recebimentos'],['acerto','Conferir comprovantes'],['saques','Pagar saques'],['config','Valores e planos'],['relatorios','Relatório mensal e anual'],['historico','Histórico financeiro'],['mentoria','Mentoria'],['associados','Associados'],['revisar','Revisão antiga'],['antigos','Acertos antigos']];
  if(tab!=='resumo'&&!menu.some(x=>x[0]===tab))tab='resumo';
  $('finV2tabs').replaceChildren();target=null;
- if(tab==='resumo'){renderPane('resumo',$('finV2conteudo'));$('finV2conteudo').insertAdjacentHTML('beforeend','<div class="fin-actions">'+menu.map(([a,b])=>btn('tab',b,a)).join('')+'</div>')}
- else{$('finV2tabs').innerHTML='<button class="fin-back" type="button" data-fin="tab" data-id="resumo">← Voltar ao Financeiro</button>';$('finV2conteudo').innerHTML='<h3>'+esc(menu.find(x=>x[0]===tab)?.[1]||'Financeiro')+'</h3><div id="finAdmPane"></div>';renderPane(tab,$('finAdmPane'))}
+ if(tab==='resumo'){renderPane('resumo',$('finV2conteudo'));$('finV2conteudo').insertAdjacentHTML('beforeend','<div class="fin-actions">'+menu.map(([a,b])=>btn('tab',b,a)).join('')+'</div>'+relatorioParceiro()+relatorioAnual())}
+ else{$('finV2tabs').innerHTML='<button class="fin-back" type="button" data-fin="tab" data-id="resumo">← Voltar ao Financeiro</button>';$('finV2conteudo').innerHTML='<h3>'+esc(menu.find(x=>x[0]===tab)?.[1]||'Financeiro')+'</h3><div id="finAdmPane"></div>';if(tab==='relatorios')$('finAdmPane').innerHTML=relatorioParceiro()+relatorioAnual();else renderPane(tab,$('finAdmPane'))}
  legacy(tab);
  }
  function renderPane(view,container){const original=tab,oldTarget=target;tab=view;target=container;
@@ -182,12 +234,12 @@ const finV2=(()=>{
  if(!confirm('Registrar '+types[q.k]+' · '+q.p+' · '+br(q.total)+' · recebido por '+$('finRecebe').value+'? Ainda não ativa o associado.'))return;
  await rpc('financeiro_declarar_v2',{tipo:q.k,plano:q.p,recebedor:$('finRecebe').value,nome:$('finNome').value,email:$('finEmail').value,data:$('finData').value,versao:c.versao,desconto_adesao:q.da,desconto_mensal:q.dm,recebido_cent:q.total,referencia:$('finRef').value,real:$('finReal').checked,...await proof($('finProva'),!admin())});tab='vendas';await loadV2();msg('Recebimento declarado; aguardando conferência.')})};
  }else if(tab==='vendas'){
- out().innerHTML=rows.length?rows.map(x=>'<div class="line"><strong>'+esc(x.nome)+' · '+br(Number(x.adesao_cent)+Number(x.mensal_cent))+'</strong><p>'+esc(types[x.tipo])+' · '+esc(x.plano)+' · '+esc(status[x.status])+' · '+esc(fmt(x.pago_em))+'</p><small>Recebido por '+esc(x.recebedor)+' | Leandro '+br(x.parte_leandro)+' / MRG '+br(x.parte_mrg)+' | descontos '+esc(x.desconto_adesao)+'% / '+esc(x.desconto_mensal)+'%</small><div>'+(x.tem_comprovante?btn('proof','Ver comprovante',x.id):'')+(admin()&&x.status==='PENDENTE'?btn('approve','Aprovar recebimento / desconto',x.id)+btn('reject','Recusar',x.id):'')+(admin()&&x.status==='APROVADO'?btn('link','Vincular cadastro e registrar pagamento',x.id):'')+'</div></div>').join(''):'<p class="muted">Nenhuma declaração.</p>';
+ const visRows=finExtratoVisivel(rows,'pago_em',x=>['PENDENTE','APROVADO'].includes(x.status));out().innerHTML=visRows.length?visRows.map(x=>'<div class="line"><strong>'+esc(x.nome)+' · '+br(Number(x.adesao_cent)+Number(x.mensal_cent))+'</strong><p>'+esc(types[x.tipo])+' · '+esc(x.plano)+' · '+esc(status[x.status])+' · '+esc(fmt(x.pago_em))+'</p><small>Recebido por '+esc(x.recebedor)+' | Leandro '+br(x.parte_leandro)+' / MRG '+br(x.parte_mrg)+' | descontos '+esc(x.desconto_adesao)+'% / '+esc(x.desconto_mensal)+'%</small><div>'+(x.tem_comprovante?btn('proof','Ver comprovante',x.id):'')+(admin()&&x.status==='PENDENTE'?btn('approve','Aprovar recebimento / desconto',x.id)+btn('reject','Recusar',x.id):'')+(admin()&&x.status==='APROVADO'?btn('link','Vincular cadastro e registrar pagamento',x.id):'')+'</div></div>').join(''):'<p class="muted">Nenhuma declaração.</p>';
  }else if(tab==='acerto'){
  let v=rows.filter(x=>x.recebedor==='LEANDRO'&&x.status!=='RECUSADO'&&Number(x.parte_mrg)>(reps.filter(r=>r.declaracao_id===x.id).reduce((s,r)=>s+Number(r.valor_cent),0)));
  out().innerHTML=(admin()?pixCard(c):'')+
  (!admin()?'<form id="finRep">'+label('Venda recebida *',select('finVendaRep',v.map(x=>[x.id,x.nome+' · parte MRG '+br(x.parte_mrg)])))+label('Valor transferido *','<input id="finRepValor" required inputmode="decimal">')+label('Data real do Pix *','<input id="finRepData" type="date" required max="'+hoje()+'">')+label('Referência *','<input id="finRepRef" required minlength="3" maxlength="140">')+label('Comprovante obrigatório *','<input id="finRepProva" type="file" required accept="application/pdf,image/png,image/jpeg,image/webp">')+'<label><input type="checkbox" id="finRepReal" required> Já efetuei a transferência.</label><button>Enviar para confirmação do Maicon</button></form>':'')+
- (reps.length?reps.map(r=>'<div class="line">Repasse #'+r.id+' · '+br(r.valor_cent)+' · '+(r.confirmado_em?'Confirmado':'Aguardando conferência')+'<br>'+btn('repProof','Ver comprovante',r.id)+(admin()&&!r.confirmado_em?btn('settle','Confirmar recebimento',r.id):'')+'</div>').join(''):'<p class="muted">Sem repasses declarados.</p>');
+ (finExtratoVisivel(reps,'data_repasse',r=>!r.confirmado_em).length?finExtratoVisivel(reps,'data_repasse',r=>!r.confirmado_em).map(r=>'<div class="line">Repasse #'+r.id+' · '+br(r.valor_cent)+' · '+(r.confirmado_em?'Confirmado':'Aguardando conferência')+'<br>'+btn('repProof','Ver comprovante',r.id)+(admin()&&!r.confirmado_em?btn('settle','Confirmar recebimento',r.id):'')+'</div>').join(''):'<p class="muted">Sem repasses declarados.</p>');
  if(!admin())$('finRep').onsubmit=e=>{e.preventDefault();if(readOnly())return;guard(async()=>{if(!confirm('Confirmar declaração do Pix efetuado? Nenhuma transferência será iniciada.'))return;await rpc('financeiro_repasse_v2',{id:Number($('finVendaRep').value),valor_cent:cents($('finRepValor').value),data:$('finRepData').value,referencia:$('finRepRef').value,real:$('finRepReal').checked,...await proof($('finRepProva'),true)});await loadV2()})};
  }else if(tab==='config'&&admin()){
  out().innerHTML='<p class="muted">Novas tarifas somente; valores de vendas já declaradas não mudam.</p><form id="finRates">'+[['pro_cent','Mensalidade PRO'],['elite_cent','Mensalidade ELITE'],['adesao_cent','Adesão'],['mentoria_cent','Pacote PRO ELITE + mentoria']].map(([k,l])=>label(l,'<input required id="fin_'+k+'" inputmode="decimal" value="'+val(k==='mentoria_cent'?state.mentoria_cent:c[k]).toFixed(2)+'">')).join('')+'<button>Salvar tarifas</button></form>';
@@ -199,6 +251,7 @@ const finV2=(()=>{
   target=oldTarget;tab=original;
  }
  async function showProof(id,tipo){let a=await rpc('financeiro_prova_v2',{id,tipo});if(!a?.comprovante)throw Error('Comprovante não anexado');let data=Uint8Array.from(atob(a.comprovante),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([data],{type:a.mime})),anchor=document.createElement('a');anchor.href=url;anchor.download='comprovante-'+id+(a.mime==='application/pdf'?'.pdf':a.mime==='image/png'?'.png':a.mime==='image/webp'?'.webp':'.jpg');anchor.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+ document.addEventListener('change',e=>{if(e.target.id==='finPeriodoRelatorio'){periodoRelatorio=e.target.value;if($('finReportValores'))$('finReportValores').innerHTML=relatorioValores()}else if(e.target.id==='finAnoRelatorio'&&admin()){anoRelatorio=e.target.value;if($('finAnoValores'))$('finAnoValores').innerHTML=valoresAnuais()}});
  document.addEventListener('click',e=>{let b=e.target.closest('[data-fin]');if(!b)return;let a=b.dataset.fin,id=Number(b.dataset.id);
  if(a==='tab'){tab=b.dataset.id;renderV2();root().scrollIntoView({block:'start'});return}if(a==='jump'){jump(b.dataset.id);return}
  guard(async()=>{if(a==='copy'){await navigator.clipboard.writeText(state.tarifas.pix_chave);msg('Chave copiada.');return}
@@ -442,6 +495,8 @@ function rotuloAssociado(x){
  if((atual==='PRO vigente'||atual==='Elite vigente')&&x.codigo&&dados.mentorias?.has(x.codigo))return 'PRO ELITE';
  return atual==='Elite vigente'?'PRO ELITE':atual;
 }
+function finRecente(d){const h=hoje().slice(0,7),[y,m]=h.split('-').map(Number),lim=new Date(Date.UTC(y,m-6,1)).toISOString().slice(0,7);return !!d&&String(d).slice(0,7)>=lim}
+function finExtratoVisivel(rows,field,pending=()=>false){return (adm&&gestao)?(rows||[]):(rows||[]).filter(x=>pending(x)||finRecente(x[field]))}
 function renderAssociados(){
  const rootPlano=document.getElementById('partBeneficiosAtuais');
  if(!rootPlano){const d=document.createElement('p');d.id='partBeneficiosAtuais';d.className='muted';d.textContent="PRO: "+partBeneficiosPlano("PRO")+" · ELITE: "+partBeneficiosPlano("ELITE");const alvo=document.getElementById("filtro");if(alvo)alvo.insertAdjacentElement("afterend",d);}
@@ -460,8 +515,8 @@ function renderAssociados(){
    const d=line(grupo,nomeAssociado(x),'Cadastro '+fmt(x.cadastro)+' · '+(rotuloAssociado(x)||x.situacao));
    if(x.teste_ate)d.append(el('small','Teste até '+fmt(x.teste_ate)));
    const detalhe=el('details');detalhe.append(el('summary','Detalhes do associado'),el('p',rotuloAssociado(x)||'','muted'),el('p',x.elegibilidade||x.situacao||'','muted'),el('p','Referência interna: '+x.codigo,'muted'));
-   const rs=(dados.recebimentos||[]).filter(r=>r.codigo===x.codigo);
-   if(!rs.length)detalhe.append(el('p','Nenhum recebimento da parceria registrado.','muted'));
+   const rs=finExtratoVisivel(dados.recebimentos,'data').filter(r=>r.codigo===x.codigo);
+   if(!rs.length)detalhe.append(el('p',adm&&gestao?'Nenhum recebimento da parceria registrado.':'Nenhum recebimento nos últimos seis meses.','muted'));
    else rs.forEach(r=>line(detalhe,fmt(r.data)+' · '+partDescricaoPlano(r),'Bonificação vigente '+br(r.bonus_vigente)+(r.estornado_em?' · ESTORNADO':'')));
    d.append(detalhe)
   });node.append(grupo)
@@ -473,9 +528,9 @@ if(m)$('partMentoriaIndicadores').replaceChildren(
  stat('Clientes pagaram direto ao Leandro',br(m.recebido_leandro)),stat('Ganho do Leandro já recebido (70%)',br(m.ganho_leandro)),
  stat('Ganho do Maicon já recebido via repasse',br(m.recebido_maicon)),stat('Parte do Maicon quitada por abatimento',br(m.abatido_maicon)),
  stat('Leandro ainda deve ao Maicon',br(m.pendente_maicon)));
-table($('meses'),['Mês','Recebido','Bônus','Direto','Enviado','Devolvido','Saldo'],(d.meses||[]).map(m=>[m.mes,br(m.recebido),br(m.bonus),br(m.direto),br(m.enviado),br(m.devolvido),br(m.saldo)]));
-renderAssociados();const r=$('recebimentos');r.replaceChildren();if(!(d.recebimentos||[]).length)empty(r);(d.recebimentos||[]).forEach(x=>{const a=line(r,fmt(x.data)+' · '+nomeAssociado((dados.associados||[]).find(a=>a.codigo===x.codigo)||x),partDescricaoPlano(x)+' | Bônus vigente '+br(x.bonus_vigente)+' | Recebedor '+x.recebedor+(x.estornado_em?' · ESTORNADO':''));if(adm&&gestao&&!x.estornado_em)btn(a,'Registrar estorno',()=>estornar('estornar_recebimento',x.id),'danger')});
-const p=$('repasses');p.replaceChildren();if(!(d.repasses||[]).length)empty(p);(d.repasses||[]).forEach(x=>{const a=line(p,fmt(x.data)+' · '+br(x.valor),(x.direcao==='MRG_LEANDRO'?'MRG → Leandro':'Leandro → MRG')+(x.tem_comprovante?' · Comprovante registrado':'')+(x.estornado_em?' · ESTORNADO':''));if(!gestao&&x.tem_comprovante&&x.direcao==='MRG_LEANDRO'){const h=a.firstElementChild;h.textContent=fmt(x.data)+' · ';btn(h,br(x.valor)+' · Ver comprovante',()=>abrirComprovante(x.id,true))}if(adm&&gestao&&x.tem_comprovante)btn(a,'Abrir comprovante',()=>abrirComprovante(x.id));if(adm&&gestao&&!x.estornado_em)btn(a,'Registrar estorno',()=>estornar('estornar_repasse',x.id),'danger')})}
+table($('meses'),['Mês','Recebido','Bônus','Direto','Enviado','Devolvido','Saldo'],finExtratoVisivel(d.meses,'mes').map(m=>[m.mes,br(m.recebido),br(m.bonus),br(m.direto),br(m.enviado),br(m.devolvido),br(m.saldo)]));
+renderAssociados();const r=$('recebimentos');r.replaceChildren();const recibVis=finExtratoVisivel(d.recebimentos,'data');if(!recibVis.length)empty(r);recibVis.forEach(x=>{const a=line(r,fmt(x.data)+' · '+nomeAssociado((dados.associados||[]).find(a=>a.codigo===x.codigo)||x),partDescricaoPlano(x)+' | Bônus vigente '+br(x.bonus_vigente)+' | Recebedor '+x.recebedor+(x.estornado_em?' · ESTORNADO':''));if(adm&&gestao&&!x.estornado_em)btn(a,'Registrar estorno',()=>estornar('estornar_recebimento',x.id),'danger')});
+const p=$('repasses');p.replaceChildren();const repasVis=finExtratoVisivel(d.repasses,'data');if(!repasVis.length)empty(p);repasVis.forEach(x=>{const a=line(p,fmt(x.data)+' · '+br(x.valor),(x.direcao==='MRG_LEANDRO'?'MRG → Leandro':'Leandro → MRG')+(x.tem_comprovante?' · Comprovante registrado':'')+(x.estornado_em?' · ESTORNADO':''));if(!gestao&&x.tem_comprovante&&x.direcao==='MRG_LEANDRO'){const h=a.firstElementChild;h.textContent=fmt(x.data)+' · ';btn(h,br(x.valor)+' · Ver comprovante',()=>abrirComprovante(x.id,true))}if(adm&&gestao&&x.tem_comprovante)btn(a,'Abrir comprovante',()=>abrirComprovante(x.id));if(adm&&gestao&&!x.estornado_em)btn(a,'Registrar estorno',()=>estornar('estornar_repasse',x.id),'danger')})}
 async function estornar(acao,id){const motivo=prompt('Confirme a devolução/estorno real e descreva o motivo.');if(!motivo||!confirm('Registrar estorno auditável?'))return;await rpc(acao,{id,motivo});await load()}
 async function abrirComprovante(id,leitor=false){let x;
 if(leitor){
@@ -523,7 +578,7 @@ function renderSaques(){
  const total=$('saqueIndicadores');total.replaceChildren(stat('Disponível para saque',br(dados.saldo_disponivel)),stat('Solicitações pendentes',br(dados.saques_reservados)));
  $('saqueEnviar').disabled=adm||Number(dados.saldo_disponivel||0)<=0;
  $('saqueNota').textContent=adm&&gestao?'Modo de conferência do administrador. Somente o parceiro pode enviar solicitações.':Number(dados.saldo_disponivel||0)>0?'O valor solicitado fica reservado até pagamento ou cancelamento.':'Sem saldo disponível para saque.';
- const root=$('saquesHistorico');root.replaceChildren();const rows=dados.saques||[];if(!rows.length)empty(root);
+ const root=$('saquesHistorico');root.replaceChildren();const rows=finExtratoVisivel(dados.saques,'solicitado_em',x=>x.status==='PENDENTE');if(!rows.length)empty(root);
  rows.forEach(x=>{const a=line(root,br(x.valor_cent)+' · '+(estadosSaque[x.status]||x.status),'Solicitação #'+x.id+' · '+fmt(x.solicitado_em)+' · '+x.tipo_pix+(x.decidido_em?' · Atualizado '+fmt(x.decidido_em):''));if((!adm||!gestao)&&x.status==='PENDENTE'){const cancel=btn(a,'Cancelar solicitação',async()=>{if(adm)return;if(!confirm('Cancelar esta solicitação de saque?'))return;await rpc('cancelar_saque',{id:x.id});await load()});if(adm)cancel.disabled=true}})
 }
 function cancelarSelecaoSaque(){saqueSelecionado=null;$('direcao').disabled=false;$('valor').readOnly=false;$('repasseSaqueNota').hidden=true;$('repasseSaqueCancelar').hidden=true}
@@ -580,8 +635,8 @@ const ment = {
    if(!$('mentValor').value)$('mentValor').value=(t.preco/100).toFixed(2).replace('.',',');
    if(!$('mentPrice').value)$('mentPrice').value=(t.preco/100).toFixed(2).replace('.',',');
    root.replaceChildren();
-   if(!t.linhas.length)empty(root);
-   for(const row of t.linhas){
+   const mentorVis=finExtratoVisivel(t.linhas,'pago_em',x=>Number(x.pendente||0)>0||String(x.elite_ate||'')>=hoje());if(!mentorVis.length)empty(root);
+   for(const row of mentorVis){
     const quitado=Number(row.pendente)===0;
     const card=line(root,row.nome+' · '+br(row.valor)+' recebido em '+fmt(row.pago_em),'Parceiro: '+br(row.leandro)+' · Maicon: '+br(row.maicon)+' · '+(quitado?'Quitado':'Pendente '+br(row.pendente)));
     if(row.valor>0&&row.pago_em<=hoje()&&hoje()<row.elite_ate&&Date.parse(hoje())<Date.parse(row.pago_em)+30*86400000)card.append(el('strong','PRO ELITE · benefício inicial até '+fmt(new Date(Date.parse(row.pago_em)+29*86400000).toISOString().slice(0,10))+' inclusive'));

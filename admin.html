@@ -221,7 +221,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
       <button type="button" onclick="mrgAbrirParceriaV2(true,'acerto')">RECEBER PIX / COMPROVANTES</button>
       <button type="button" onclick="mrgAbrirParceriaV2(true,'saques')">SAQUES DO LEANDRO</button>
       <button type="button" onclick="mrgAbrirParceriaV2(true,'config')">VALORES E PLANOS</button>
-      <button type="button" onclick="mrgAbrirParceriaV2(true,'historico')">HISTÓRICO FINANCEIRO</button>
+      <button type="button" onclick="mrgAbrirParceriaV2(true,'historico')">HISTÓRICO FINANCEIRO</button><button type="button" onclick="mrgAbrirParceriaV2(true,'relatorios')" style="grid-column:1/-1;background:#173e2c;color:#caffdf;border:1px solid #65e9a0">RELATÓRIO MENSAL E ANUAL</button>
     </div>
     <button id="mrgParceriaAvisoSaqueV3" type="button" hidden style="background:#ffcf6a;color:#161616;font-weight:bold" onclick="mrgAbrirParceriaV2(true,'saques')">SOLICITAÇÃO DE SAQUE</button>
     <button id="mrgFinanceiroPendenciasV2" type="button" hidden onclick="mrgAbrirParceriaV2(true,'vendas')"></button>
@@ -304,7 +304,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
   <div class="card">
     <div class="titulo">FINANCEIRO E PAGBANK</div>
     <div class="linha">Valores, planos, descontos e cobranças ficam concentrados nesta área.</div>
-    <button class="cobranca" onclick="mrgAbrirParceriaV2(true,'pix')">MINHA CHAVE PIX MRG</button><button class="cobranca" onclick="mrgAbrirParceriaV2(true,'config')">VALORES E PLANOS</button><button class="cobranca" onclick="mrgAbrirParceriaV2(true,'nova')">REGISTRAR PAGAMENTO</button><button class="cobranca" onclick="mrgAbrirParceriaV2(true,'resumo')">PAINEL FINANCEIRO COMPLETO</button><button class="cobranca" onclick="abrirConfigFinanceira()">CONFIGURAÇÃO DE COBRANÇAS LEGADA</button>
+    <button class="cobranca" onclick="mrgAbrirParceriaV2(true,'pix')">MINHA CHAVE PIX MRG</button><button class="cobranca" onclick="mrgAbrirParceriaV2(true,'config')">VALORES E PLANOS</button><button class="cobranca" onclick="mrgAbrirParceriaV2(true,'nova')">REGISTRAR PAGAMENTO</button><button class="cobranca" onclick="mrgAbrirParceriaV2(true,'relatorios')">RELATÓRIO MENSAL E ANUAL</button><button class="cobranca" onclick="mrgAbrirParceriaV2(true,'resumo')">PAINEL FINANCEIRO COMPLETO</button><button class="cobranca" onclick="abrirConfigFinanceira()">CONFIGURAÇÃO DE COBRANÇAS LEGADA</button>
     <button class="hist" onclick="abrirGerenciadorModelos()">MENSAGENS FINANCEIRAS AUTOMÁTICAS</button>
   </div>
 </section>
@@ -2522,7 +2522,7 @@ verificarAdmin();
    overflowAnterior=document.body.style.overflow;
    document.body.style.overflow='hidden';
    modal.hidden=false;modal.style.display='flex';
-   frame.src='/parceria.html?modo='+(gestao?'adm':'parceiro')+'&origem=adm&v=19'+(aba?'&aba='+encodeURIComponent(aba===true?'mentoria':aba):'');
+   frame.src='/parceria.html?modo='+(gestao?'adm':'parceiro')+'&origem=adm&v=20'+(aba?'&aba='+encodeURIComponent(aba===true?'mentoria':aba):'');
   }catch(e){alert(e.message||'Não foi possível abrir a parceria.')}
   finally{abrindo=false}
  };
