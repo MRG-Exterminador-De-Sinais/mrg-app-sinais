@@ -186,7 +186,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <div class="header"><h1>MRG ADMIN</h1><div class="sub">Painel de Liberação e Financeiro</div></div>
 <div id="loginBox" class="card"><div class="titulo">ENTRAR COMO ADMINISTRADOR</div><input id="loginEmail" type="email" placeholder="E-mail do administrador"><input id="loginSenha" type="password" placeholder="Senha"><button onclick="entrar()">ENTRAR</button><div id="loginMsg" class="msg">Use seu login cadastrado no Supabase.</div></div>
 <div id="adminBox" class="escondido">
-<div class="usuario-admin">Administrador: <span id="adminEmail"></span></div><div id="mrgSaqueBannerV3" hidden style="background:#423317;border:1px solid #ffcf6a;border-radius:8px;padding:10px;margin:8px 0;color:#fff"><strong id="mrgSaqueBannerTextoV3"></strong><button type="button" onclick="mrgAbrirParceriaV2(true)">VER SOLICITAÇÕES</button></div>
+<div class="usuario-admin">Administrador: <span id="adminEmail"></span></div><div id="mrgSaqueBannerV3" hidden style="background:#423317;border:1px solid #ffcf6a;border-radius:8px;padding:10px;margin:8px 0;color:#fff"><strong id="mrgSaqueBannerTextoV3"></strong><button type="button" onclick="mrgAbrirParceriaV2(true,'saques')">VER SOLICITAÇÕES</button></div>
 <div id="mrgTesteFreeAdmBox" class="card" style="border:1px solid #b9a057;margin:8px 0;padding:10px"><div class="linha"><b>TESTE DE ACESSO DA MINHA CONTA</b></div><div id="mrgTesteFreeAdmEstado" class="linha" aria-live="polite">Consultando modo de teste...</div><button type="button" id="mrgTesteFreeAdmBtn" onclick="mrgTesteFreeAdmAlternar()" disabled>CONSULTANDO...</button><small style="display:block;color:#ccc">Teste FREE apenas na sua conta; o ADM e os pagamentos originais ficam preservados. Use o botão para restaurar seu plano real.</small></div>
 
 <div class="menu-adm">
@@ -210,16 +210,25 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
     <div id="resumoFinanceiro" class="vazio">Carregando resumo...</div>
   </div>
   <div id="mrgParceriaResumoV1" class="card" style="border:1px solid #365b48;margin:10px 0">
-    <div class="titulo">BONIFICAÇÃO DA PARCERIA · LEANDRO</div>
-    <div class="linha" id="mrgParceriaSaldoTituloV1">Saldo acumulado a repassar</div>
+    <div class="titulo">FINANCEIRO MRG · PARCERIA</div>
+    <div class="linha" id="mrgParceriaSaldoTituloV1">Saldo da parceria</div>
     <div id="mrgParceriaSaldoV1" style="font-size:26px;font-weight:bold;color:#6ce6a0" aria-live="polite">—</div>
     <div class="linha" id="mrgParceriaDetalheV1">Consultando parceria...</div>
-    <div id="mrgParceriaMentoriaContadores" style="margin:12px 0"></div>
-    <button id="mrgParceriaAvisoSaqueV3" type="button" hidden style="background:#ffcf6a;color:#161616;font-weight:bold" onclick="mrgAbrirParceriaV2(true)">SOLICITAÇÃO DE SAQUE</button>
-    <button type="button" onclick="mrgAbrirParceriaV2(false)">VISUALIZAR COMO LEANDRO</button>
-    <button id="mrgFinanceiroPendenciasV2" type="button" hidden onclick="mrgAbrirParceriaV2(true)"></button><button type="button" onclick="mrgAbrirParceriaV2(true)">REVISÃO / REPASSES / HISTÓRICO</button>
-    <button type="button" onclick="mrgAbrirParceriaV2(true,true)">MENTORIA ELITE DO TIO</button>
-    <button type="button" id="mrgParceriaAtualizarV1">ATUALIZAR</button>
+    <div class="mrg-fin-atalhos" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0">
+      <button type="button" onclick="mrgAbrirParceriaV2(true,'pix')" style="grid-column:1/-1;background:#00ff88;color:#071b10">MINHA CHAVE PIX MRG<br><small>Configurar chave para o Leandro copiar</small></button>
+      <button type="button" onclick="mrgAbrirParceriaV2(true,'nova')">REGISTRAR PAGAMENTO</button>
+      <button type="button" onclick="mrgAbrirParceriaV2(true,'vendas')">CONFERIR RECEBIMENTOS</button>
+      <button type="button" onclick="mrgAbrirParceriaV2(true,'acerto')">RECEBER PIX / COMPROVANTES</button>
+      <button type="button" onclick="mrgAbrirParceriaV2(true,'saques')">SAQUES DO LEANDRO</button>
+      <button type="button" onclick="mrgAbrirParceriaV2(true,'config')">VALORES E PLANOS</button>
+      <button type="button" onclick="mrgAbrirParceriaV2(true,'historico')">HISTÓRICO FINANCEIRO</button>
+    </div>
+    <button id="mrgParceriaAvisoSaqueV3" type="button" hidden style="background:#ffcf6a;color:#161616;font-weight:bold" onclick="mrgAbrirParceriaV2(true,'saques')">SOLICITAÇÃO DE SAQUE</button>
+    <button id="mrgFinanceiroPendenciasV2" type="button" hidden onclick="mrgAbrirParceriaV2(true,'vendas')"></button>
+    <button type="button" onclick="mrgAbrirParceriaV2(false)" style="background:#263c50;color:#fff;border:1px solid #7f9db4">VISUALIZAR EXATAMENTE COMO LEANDRO</button>
+    <button type="button" onclick="mrgAbrirParceriaV2(true,'resumo')" style="background:#222;color:#fff;border:1px solid #555">ABRIR PAINEL FINANCEIRO COMPLETO</button>
+    <details style="margin-top:12px"><summary style="color:#b6c5c5;cursor:pointer">Detalhes dos valores já movimentados</summary><div id="mrgParceriaMentoriaContadores" style="margin:12px 0"></div></details>
+    <button type="button" id="mrgParceriaAtualizarV1" style="background:#222;color:#fff">ATUALIZAR RESUMO</button>
   </div>
 
   <div class="card">
@@ -295,7 +304,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
   <div class="card">
     <div class="titulo">FINANCEIRO E PAGBANK</div>
     <div class="linha">Valores, planos, descontos e cobranças ficam concentrados nesta área.</div>
-    <button class="cobranca" onclick="mrgAbrirParceriaV2(true)">FINANCEIRO MRG · TARIFAS, DESCONTOS E PIX</button><button class="cobranca" onclick="abrirConfigFinanceira()">CONFIGURAÇÃO DE COBRANÇAS LEGADA</button>
+    <button class="cobranca" onclick="mrgAbrirParceriaV2(true,'pix')">MINHA CHAVE PIX MRG</button><button class="cobranca" onclick="mrgAbrirParceriaV2(true,'config')">VALORES E PLANOS</button><button class="cobranca" onclick="mrgAbrirParceriaV2(true,'nova')">REGISTRAR PAGAMENTO</button><button class="cobranca" onclick="mrgAbrirParceriaV2(true,'resumo')">PAINEL FINANCEIRO COMPLETO</button><button class="cobranca" onclick="abrirConfigFinanceira()">CONFIGURAÇÃO DE COBRANÇAS LEGADA</button>
     <button class="hist" onclick="abrirGerenciadorModelos()">MENSAGENS FINANCEIRAS AUTOMÁTICAS</button>
   </div>
 </section>
@@ -2504,7 +2513,7 @@ verificarAdmin();
    return data;
   }
  });
- window.mrgAbrirParceriaV2=async function(gestao,mentoria=false){
+ window.mrgAbrirParceriaV2=async function(gestao,aba=false){
   if(abrindo||!modal.hidden)return;
   abrindo=true;
   try{
@@ -2513,7 +2522,7 @@ verificarAdmin();
    overflowAnterior=document.body.style.overflow;
    document.body.style.overflow='hidden';
    modal.hidden=false;modal.style.display='flex';
-   frame.src='/parceria.html?modo='+(gestao?'adm':'parceiro')+'&origem=adm&v=5'+(mentoria?'&aba=mentoria':'');
+   frame.src='/parceria.html?modo='+(gestao?'adm':'parceiro')+'&origem=adm&v=19'+(aba?'&aba='+encodeURIComponent(aba===true?'mentoria':aba):'');
   }catch(e){alert(e.message||'Não foi possível abrir a parceria.')}
   finally{abrindo=false}
  };
