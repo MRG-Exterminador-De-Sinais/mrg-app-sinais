@@ -68,7 +68,7 @@ window.mrgTools=(()=>{
  for(const [emoji,n] of Object.entries(m.extras?.reacoes||{}))box.append(podeEnviar?button(emoji+' '+n,()=>act({acao:'reagir',emoji})):markup('span',emoji+' '+n));
  if(podeEnviar){
  function opcoes(target){
- const buttons=[button('Responder',()=>{dialog.close();stamp=token;replyId=m.id;quote.replaceChildren(markup('span','↪ '+m.texto.slice(0,80)),button('×',()=>{replyId=undefined;quote.remove()}));$(d?'directEnv':'env').prepend(quote);$(d?'directFala':'fala').focus()}),button('Copiar texto',async()=>{await navigator.clipboard.writeText(m.texto);dialog.close()})];
+ const buttons=[button('Responder',()=>{dialog.close();stamp=token;replyId=m.id;quote.replaceChildren(markup('span','↪ '+m.texto.slice(0,80)),button('×',()=>{replyId=undefined;quote.remove()}));$(d?'directEnv':'env').prepend(quote);$(d?'directFala':'fala').focus()}),button('Copiar texto',async()=>{try{await (window.MRGCopy?window.MRGCopy.copyText(m.texto,'Texto copiado com sucesso'):navigator.clipboard.writeText(m.texto));dialog.close()}catch(_){}})];
  if(!m.texto)buttons.pop();
  if(!m.arquivo&&(c==='geral'||m.minha&&(d||!m.extras?.resposta)))buttons.push(button('Encaminhar texto',()=>{
  const choices=[];function add(para,destino,title){if(c===para&&destino===g)return;choices.push(button(title,()=>menu('Enviar para '+title+'?',button('Enviar',()=>act({acao:'encaminhar',para,destino})))))}

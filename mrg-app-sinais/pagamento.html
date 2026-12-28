@@ -27,7 +27,7 @@
   <div class="sub">PAGAMENTO VIA PIX</div>
   <div id="conteudo"><div class="status">CARREGANDO COBRANÇA...</div></div>
 </main>
-<script>
+<script src="/mrg-copy-feedback.js?v=1"></script><script>
 const EDGE="https://bflptgejltvwfjnlxwpj.supabase.co/functions/v1/rapid-task";
 const qs=new URLSearchParams(location.search);
 const codigo=qs.get("codigo")||"";
@@ -60,7 +60,7 @@ function render(j){
   }
   if(!e.pago&&!e.expirou&&e.tem_pix){
     if(c.qr_code_url)h+='<img class="qr" src="'+esc(c.qr_code_url)+'" alt="QR Code PIX">';
-    h+='<textarea id="pix" class="pix" readonly>'+esc(c.pix_copia_cola||"")+'</textarea><button class="btn" onclick="copiarPix()">COPIAR PIX</button>';
+    h+='<textarea id="pix" class="pix" readonly>'+esc(c.pix_copia_cola||"")+'</textarea><button class="btn" onclick="copiarPix(event)">COPIAR PIX</button>';
     setTimeout(carregar,20000);
   }
   h+='<div class="info">Código: '+esc(c.codigo)+'<br>Expira em: '+esc(c.expira_em?new Date(c.expira_em).toLocaleString("pt-BR"):"-")+'</div>';
@@ -80,10 +80,12 @@ async function gerarPix(){
     await carregar();
   }catch(e){erro.textContent=e.message||"Não foi possível gerar o PIX.";btn.disabled=false;btn.textContent="GERAR PIX DO PLANO ESCOLHIDO"}
 }
-async function copiarPix(){
+async function copiarPix(ev){
   const v=document.getElementById("pix")?.value||"";
-  await navigator.clipboard.writeText(v);
-  event.target.innerText="PIX COPIADO";
+  try{await MRGCopy.copyText(v,"Código Pix copiado com sucesso");
+    const b=ev?.currentTarget||ev?.target;
+    if(b){clearTimeout(b.mrgCopyTimer);b.innerText="✓ PIX COPIADO";b.mrgCopyTimer=setTimeout(()=>{if(b.isConnected)b.innerText="COPIAR PIX"},2300);}
+  }catch(_){const campo=document.getElementById("pix");if(campo){campo.focus();campo.select();}}
 }
 carregar();
 </script>

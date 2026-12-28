@@ -277,7 +277,7 @@ function setup(s,e,R,T){
   link.setAttribute('aria-label','Endereço da live');link.onclick=()=>link.select();
   help.append(make('small','Cole no Chrome do PC. Use a mesma conta. Feche a janela flutuante antes de entrar pelo navegador, sem encerrar a live.'),link);
   btn('Copiar link da live',async()=>{
-   try{await navigator.clipboard.writeText(link.value);ui.status('Link copiado. Cole no Chrome.')}
+   try{await (window.MRGCopy?window.MRGCopy.writeText(link.value,"Link da live copiado com sucesso"):navigator.clipboard.writeText(link.value));ui.status('Link copiado. Cole no Chrome.')}
    catch{link.focus();link.select();ui.status('Use Ctrl+C para copiar o link.')}
   },help);
   const external=btn('Abrir live no navegador',()=>{

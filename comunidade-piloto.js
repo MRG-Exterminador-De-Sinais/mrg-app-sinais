@@ -961,7 +961,7 @@ if(!mobile){
   show('mrgInstalarPCPassos',true);
  }
  $('mrgCopiarPC').onclick=async()=>{
-  try{await navigator.clipboard.writeText(pcUrl);pcPassos.textContent='Link copiado. Cole no Chrome ou Edge.';}
+  try{await (window.MRGCopy?window.MRGCopy.writeText(pcUrl,"Link copiado com sucesso"):navigator.clipboard.writeText(pcUrl));pcPassos.textContent='Link copiado. Cole no Chrome ou Edge.';}
   catch{$('mrgLinkPC').focus();$('mrgLinkPC').select();pcPassos.textContent='Copie o endereço selecionado e abra no Chrome ou Edge.';}
   show('mrgInstalarPCPassos',true);
  };
@@ -985,7 +985,7 @@ window.addEventListener('appinstalled',()=>{
  for(const id of ['instalarMobile','instalar','atalhoIOS','instalarIOSP1'])show(id,false);
 });
 $('endereco').textContent=location.origin+'/comunidade.html';
-$('copiar').onclick=async()=>{try{await navigator.clipboard.writeText($('endereco').href);say('Link copiado. Abra no celular.')}catch{say('Copie o endereço mostrado acima.')}};
+$('copiar').onclick=async()=>{try{await (window.MRGCopy?window.MRGCopy.copyText($('endereco').href,'Link copiado com sucesso'):navigator.clipboard.writeText($('endereco').href));say('Link copiado. Abra no celular.')}catch{say('Copie o endereço mostrado acima.')}};
 $('android').onclick=async()=>{
  if(eventoInstalar&&mobile&&!inline){const e=eventoInstalar;eventoInstalar=null;try{await e.prompt();const x=await e.userChoice;if(x.outcome==='accepted'){$('passos').textContent='Abra agora Comunidade MRG pela tela inicial.';return;}}catch{}}
  $('passos').textContent='No Android, abra o link abaixo no Chrome. No menu ⋮, escolha Adicionar à tela inicial → Instalar. Depois abra a Comunidade pelo novo ícone.';
@@ -1002,7 +1002,7 @@ show('instalarIOSP1',ofertaAtalhoIOS);
 async function copiarInstalacaoIOS(){
  const campo=$('linkComunidadeIOS'),status=$('statusInstalarIOS');
  campo.value=location.origin+'/comunidade.html';
- try{await navigator.clipboard.writeText(campo.value);status.textContent='Endereço copiado. Abra o Safari agora.';}
+ try{await (window.MRGCopy?window.MRGCopy.writeText(campo.value,"Endereço copiado com sucesso"):navigator.clipboard.writeText(campo.value));status.textContent='Endereço copiado. Abra o Safari agora.';}
  catch{campo.focus();campo.select();status.textContent='Toque e segure o endereço para copiar.';}
 }
 $('instalarIOSP1').textContent=orientarIOS?'📲 Adicionar ao '+dispositivoIOS:'📲 Baixar via Safari';
@@ -1218,7 +1218,7 @@ function ativarMenuMensagem(card,row,direta){
    if(grupoAtual){
     $('menuLegenda').textContent='Escolha uma ação';
     card.mrgOpcoes?.(menu);disciplina.opcoes(menu,x);
-    if(!podeEnviar&&x.texto)menu.append(botaoGrupo('Copiar texto',()=>navigator.clipboard.writeText(x.texto)));
+    if(!podeEnviar&&x.texto)menu.append(botaoGrupo('Copiar texto',()=>(window.MRGCopy?window.MRGCopy.copyText(x.texto,"Texto copiado com sucesso"):navigator.clipboard.writeText(x.texto)).catch(()=>{})));
     if(pinEstado?.gerir){
      if(pinEstado.id===x.id)menu.append(botaoGrupo('Desafixar',()=>pinRPC('desafixar',x.id)));
      else{

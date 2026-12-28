@@ -27,7 +27,7 @@
   <div class="sub">PAGAMENTO VIA PIX</div>
   <div id="conteudo"><div class="status">CARREGANDO COBRANÇA...</div></div>
 </main>
-<script>
+<script src="/mrg-copy-feedback.js?v=1"></script><script>
 const EDGE="https://bflptqejltvwfjhixwpj.supabase.co/functions/v1/rapid-task";
 const qs=new URLSearchParams(location.search);
 const codigo=qs.get("codigo")||"";
@@ -111,8 +111,10 @@ async function confirmarEGerarPix(){
 
 async function copiarPix(ev){
   const v=document.getElementById("pix")?.value||"";
-  await navigator.clipboard.writeText(v);
-  if(ev?.target)ev.target.innerText="PIX COPIADO";
+  try{await MRGCopy.copyText(v,"Código Pix copiado com sucesso");
+    const b=ev?.currentTarget||ev?.target;
+    if(b){clearTimeout(b.mrgCopyTimer);b.innerText="✓ PIX COPIADO";b.mrgCopyTimer=setTimeout(()=>{if(b.isConnected)b.innerText="COPIAR PIX"},2300);}
+  }catch(_){const campo=document.getElementById("pix");if(campo){campo.focus();campo.select();}}
 }
 carregar();
 </script>
