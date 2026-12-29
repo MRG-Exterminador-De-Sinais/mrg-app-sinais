@@ -1256,15 +1256,23 @@ $('infoMsg').onclick=async()=>{
   if(error)throw error;if(!valido())return;
   box.replaceChildren();
   const fmt=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium'});
-  const label=m.x.tipo==='audio'?'Reprodução de áudio iniciada':m.x.tipo==='video'?'Reprodução de vídeo iniciada':'Visualizada';
-  if(!data.length)box.textContent='Sem confirmações com horário disponível. Recibos antigos não registravam horários.';
-  for(const item of data){
-   const row=markup('article'),pic=markup('span');pic.className='avatar-foto';
-   desenharAvatar(pic,item.foto,item.nome);
-   row.append(pic,markup('strong',item.nome));
-   for(const [title,stamp] of [['Entregue',item.entregue],[label,item.visto]])
-     row.append(markup('small',title+' · '+(stamp?fmt.format(new Date(stamp)):'Sem confirmação com horário')));
-   box.append(row);
+  const label=m.x.tipo==='audio'?'Áudio reproduzido':m.x.tipo==='video'?'Vídeo reproduzido':m.x.arquivo?'Visualizada':'Lida';
+  if(!data.length){box.textContent='Nenhuma confirmação disponível para esta mensagem.';return;}
+  const grupos=[{estado:3,titulo:label,icone:'✓✓'},{estado:2,titulo:'Entregue, ainda não lida',icone:'✓✓'},{estado:1,titulo:'Aguardando confirmação de entrega',icone:'✓'}];
+  const estadoItem=item=>Number(item.estado)||(item.visto?3:item.entregue?2:1);
+  for(const g of grupos){
+    const itens=data.filter(item=>estadoItem(item)===g.estado);
+    const sec=markup('div');sec.className='info-recibo-grupo';sec.dataset.estado=String(g.estado);
+    const cab=markup('h3',g.icone+' '+g.titulo+' ('+itens.length+')');sec.append(cab);
+    if(!itens.length){sec.append(markup('small','Nenhum participante'));box.append(sec);continue;}
+    for(const item of itens){
+      const row=markup('article'),pic=markup('span'),meta=markup('div');pic.className='avatar-foto';
+      desenharAvatar(pic,item.foto,item.nome);meta.append(markup('strong',item.nome||'Associado'));
+      if(g.estado>=2)meta.append(markup('small','Entregue · '+(item.entregue?fmt.format(new Date(item.entregue)):'Horário não registrado')));
+      if(g.estado===3)meta.append(markup('small',label+' · '+(item.visto?fmt.format(new Date(item.visto)):'Horário não registrado')));
+      row.append(pic,meta);sec.append(row);
+    }
+    box.append(sec);
   }
  }catch{if(valido())box.textContent='Informações indisponíveis.';}
 };

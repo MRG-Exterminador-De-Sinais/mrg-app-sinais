@@ -74,11 +74,14 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
 #menuGrupo button{width:auto;min-height:34px;padding:6px 8px;margin:0}
 #acoesMsg{overflow:auto;max-height:85dvh}
 #stream .mrgCitado{box-shadow:inset 3px 0 #f2bd61}
-#infoEnvio{width:min(92vw,390px);box-sizing:border-box;max-height:85dvh;overflow:auto;overflow-wrap:anywhere}
-#infoEnvio article{padding:8px 0;border-bottom:1px solid #456;display:grid;gap:5px}
-#infoEnvio .avatar-foto{width:30px;height:30px}
-#infoEnvio form{position:sticky;top:0;background:inherit}
-#infoEnvio small{display:block}#verLivre[hidden]{display:none}
+#infoEnvio{width:min(94vw,440px);box-sizing:border-box;max-height:85dvh;overflow:auto;overflow-wrap:anywhere;background:#15293d;color:#eef6ff;border:1px solid #527286;border-radius:16px;padding:14px}
+#infoEnvio::backdrop{background:#0009}#infoEnvio h2{font-size:18px;margin:12px 0}#infoEnvio .info-recibo-grupo{margin:12px 0;background:#0f2030;border-radius:12px;padding:10px}
+#infoEnvio h3{font-size:14px;margin:0 0 7px;color:#c6d9e9}#infoEnvio [data-estado="3"] h3{color:#76e4a8}
+#infoEnvio article{padding:8px 0;border-bottom:1px solid #354b5e;display:flex;align-items:flex-start;gap:9px}#infoEnvio article:last-child{border-bottom:0}
+#infoEnvio article div{min-width:0;flex:1}#infoEnvio article strong{display:block;font-size:14px;line-height:1.3}
+#infoEnvio .avatar-foto{width:32px;height:32px}
+#infoEnvio form{position:sticky;top:0;margin:0;padding:0;background:#15293d;z-index:1}#infoEnvio form button{padding:7px 10px;font-size:14px}
+#infoEnvio small{display:block;font-size:12px;line-height:1.45}#verLivre[hidden]{display:none}
 .mrg-integrantes [role=listitem]{overflow-wrap:anywhere}.mrg-integrantes .avatar-foto{width:32px;height:32px}
 .mrg-integrantes{margin:4px 0;padding:4px 8px;text-align:left}.mrg-integrantes [role=list]{max-height:34dvh;overflow:auto}.mrg-integrantes [role=listitem]{display:grid;gap:3px;border-bottom:1px solid #284554;padding:7px 4px;overflow-wrap:anywhere}.mrg-integrantes [role=listitem] small{color:#aac1cb}.mrg-integrantes p:empty{display:none}#mrgAtendimentoCaixa:not([hidden]){display:grid;gap:6px;max-height:56dvh;overflow:auto} #mrgAtendimentoAviso{font-size:.78rem;margin:4px 0} #mrgAtendimentoCaixa .conv-linha{text-align:left}#mrgSala{flex:none;margin:3px 0;padding:4px 6px} #mrgSalaNome{font-size:1.1rem;margin:3px 0} #mrgSalaRIntegrantes{margin:3px 0} #mrgSalaAviso:empty{display:none}.mrg-conta-naolida{display:inline-flex;background:#16754e;color:white;border-radius:99px;min-width:1.5em;padding:2px 7px;font-size:12px;align-items:center;justify-content:center;white-space:nowrap}.mrg-conta-arroba{color:#54e5b1;font-weight:700;font-size:14px}.mrg-badges{margin-left:auto;display:flex;align-items:center;gap:5px}#mrgPularMencao:not([hidden]){display:flex;justify-content:flex-end;gap:6px;margin:2px 0}#mrgPularMencao button{padding:4px 8px;font-size:12px;background:#215e4c}#mrgMencoesSugestoes:not([hidden]){display:grid;gap:3px;max-height:28dvh;overflow:auto;background:#183847;padding:4px;border-radius:8px}#mrgMencoesSugestoes button{text-align:left;padding:6px 8px}.mrg-destaque-mencao{outline:2px solid #55eeb0;outline-offset:-2px;animation:mrgMencao 1.8s ease-out}@keyframes mrgMencao{0%{background:#436f50}100%{background:inherit}}
 .mrgMenu7{color:#f2f8ff;background:#142b3c;border:1px solid #415e72;border-radius:18px;width:min(94vw,420px);max-height:78dvh;overflow:auto;overflow-wrap:anywhere}
@@ -191,7 +194,7 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
 <dialog id="dialogZerarGrupo" aria-labelledby="tituloZerarGrupo" style="max-width:min(90vw,360px);padding:16px"><strong id="tituloZerarGrupo">Zerar este grupo?</strong><p>Apaga para todos o histórico deste grupo, com fotos, vídeos e áudios. Não altera o suporte nem as conversas privadas. Não dá para desfazer.</p><label>Digite ZERAR GRUPO<input type="text" id="confirmacaoGrupo" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><p id="erroZerarGrupo" role="status"></p><button id="confirmarZerarGrupo" type="button" disabled>Zerar para todos</button> <form method="dialog" style="display:inline"><button type="submit">Voltar</button></form></dialog>
 <dialog id="contatoGrupo" aria-labelledby="contatoTitulo"><form method="dialog"><strong id="contatoTitulo">Conversa privada</strong><p>Abrir no Suporte MRG, fora do grupo.</p><button id="conversarGrupo" type="button">Conversar</button> <button id="contatoCancelar" type="submit" value="cancel">Voltar</button></form></dialog>
 <dialog id="infoEnvio" aria-labelledby="infoTitulo"><form method="dialog"><button>Voltar</button></form><h2 id="infoTitulo">Informações da mensagem</h2>
-<p>Horários locais das confirmações recebidas pelo servidor. Entrega indica chegada da mensagem ao app, sem garantir o download de anexos.</p>
+<small>Confirmações individuais, com os horários no seu aparelho. Notificação recebida não significa mensagem lida.</small>
 <div id="listaEnvio" role="status"></div></dialog>
 <dialog id="acoesMsg" aria-labelledby="acoesTitulo"><form method="dialog"><strong id="acoesTitulo">Mensagem do grupo</strong><p id="menuLegenda">Só a mensagem selecionada será alterada.</p><textarea id="editarTexto" aria-label="Mensagem editada" maxlength="1200" rows="3" hidden></textarea><button type="submit" value="cancel">Voltar</button> <div id="menuGrupo"></div><button id="infoMsg" type="button" hidden>Informações</button> <button id="editarMsg" type="button" hidden>Editar</button> <button id="salvarMsg" type="button" hidden>Salvar edição</button> <button id="apagarSoMim" type="button" hidden>Apagar só para mim</button> <button id="apagarMsg" type="button">Apagar para todos</button></form></dialog>
 <section id="fio" aria-labelledby="titulo" hidden>
@@ -211,4 +214,4 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
 const SUPABASE_URL="https://bflptqejltvwfjhixwpj.supabase.co";
 const SUPABASE_KEY="sb_publishable_b2JbHd6f4drsWQIFgKEyRQ_QEDi4ODO";
 </script>
-<script src="/comunidade-piloto.js?v=46" defer></script><script src="/mrg-comunidade-salas-v1.js?v=10" defer></script><script src="/mrg-comunidade-alertas-v3.js?v=4" defer></script><script src="/mrg-comunidade-push.js?v=18" defer></script><script defer src="/mrg-comunidade-ferramentas.js?v=5"></script><script defer src="/mrg-festas-2026.js?v=2"></script><script defer src="/mrg-live.js?v=6"></script></body></html>
+<script src="/comunidade-piloto.js?v=47" defer></script><script src="/mrg-comunidade-salas-v1.js?v=10" defer></script><script src="/mrg-comunidade-alertas-v3.js?v=4" defer></script><script src="/mrg-comunidade-push.js?v=19" defer></script><script defer src="/mrg-comunidade-ferramentas.js?v=5"></script><script defer src="/mrg-festas-2026.js?v=2"></script><script defer src="/mrg-live.js?v=6"></script></body></html>

@@ -21,8 +21,8 @@ async function notifyAndroid(total){
   }catch{}
 }
 self.addEventListener("push",event=>{
-  let total=1;
-  try{total=Math.min(99,Math.max(1,Number(event.data?.json()?.unread)||1));}catch{}
+  let total=1,entrega='';
+  try{const p=event.data?.json()||{};total=Math.min(99,Math.max(1,Number(p.unread)||1));if(typeof p.entrega==='string')entrega=p.entrega;}catch{}
   event.waitUntil((async()=>{
     if(/Android/i.test(self.navigator.userAgent||"")){
       const next=androidQueue.then(()=>notifyAndroid(total));
@@ -35,6 +35,13 @@ self.addEventListener("push",event=>{
     }
     if(typeof self.navigator.setAppBadge==="function"){
       try{await self.navigator.setAppBadge(total);}catch{}
+    }
+    // Only the device that successfully displayed the notification can acknowledge delivery.
+    if(entrega&&entrega.length<=8192&&/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(entrega)){
+      for(let tentativa=0;tentativa<2;tentativa++){
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
+        try{const r=await fetch("https://bflptqejltvwfjhixwpj.supabase.co/functions/v1/mrg-comunidade-push?entrega=1",{method:"POST",headers:{"Content-Type":"text/plain"},body:entrega,cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal});if(r.ok||r.status===401)break;}catch{}finally{clearTimeout(timer);}
+      }
     }
   })());
 });
