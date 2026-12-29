@@ -28,7 +28,18 @@
    let qtd=0,mencoes=[];for(const [ch,d] of dados)if(ch.startsWith(k)){qtd+=Number(d.qtd)||0;mencoes=mencoes.concat(d.mencoes||[]);}
    return {qtd,mencoes};
  }
+ const nomesPV=new Map();
+ function nomesPendentes(fonte){
+  return [...fonte].filter(([k,x])=>k.startsWith('direto:')&&Number(x.qtd)>0).map(([k])=>nomesPV.get(k)).filter(Boolean);
+ }
+ function mostrarPV(){
+  const el=$('direto')?.querySelector('.conv-resumo small');
+  if(!el)return;
+  const ns=nomesPendentes(dados);
+  el.textContent=ns.length?'Não lidas de '+ns.slice(0,3).join(', ')+(ns.length>3?' e mais '+(ns.length-3):''):'Converse com outros associados';
+ }
  function pinta(){
+  mostrarPV();
   if(!ativo)return;configFixa();
   $tot.hidden=!total;$tot.textContent=total?cap(total):'';
   for(const el of document.querySelectorAll('[data-alerta]')){
@@ -49,9 +60,9 @@
   btnM.hidden=!m.length;btnM.textContent='@ '+(m.length?cap(m.length):'')+' menç'+(m.length===1?'ão':'ões');
   voltar.hidden=!salto;saltoBox.hidden=!m.length&&!salto;
  }
- function aviso(n,m){
+ function aviso(n,m,origem){
   if(!n||$('mute').checked||document.visibilityState!=='visible')return;
-  const toast=$('toast');toast.textContent=m?'Você foi mencionado em um grupo':n===1?'Nova mensagem na Comunidade':n+' novas mensagens na Comunidade';
+  const toast=$('toast');toast.textContent=origem&&!m?'Conversa direta · '+origem:m?'Você foi mencionado em um grupo':n===1?'Nova mensagem na Comunidade':n+' novas mensagens na Comunidade';
   toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.hidden=true;},4000);
  }
  async function atualizar(forcar=false){
@@ -65,9 +76,21 @@
   try{
    const r=await api('resumo');if(v!==versao||id!==who||!ativo||q!==consulta)return;
    const d=new Map((r.conversas||[]).map(x=>[x.chave,x]));
+   const pv=[...d].filter(([k,x])=>k.startsWith('direto:')&&Number(x.qtd)>0);
+   for(const k of nomesPV.keys())if(!d.has(k))nomesPV.delete(k);
+   if(pv.some(([k,x])=>!nomesPV.has(k)||x.qtd!==dados.get(k)?.qtd)){
+    try{
+     const {data:lista,error}=await chat.rpc('mrg_comunidade_direto',{p_acao:'listar',p:{app_movel:podeEnviar,fotos_conhecidas:[...directFotos.keys()]}});if(error)throw error;
+     if(v!==versao||id!==who||!ativo||q!==consulta)return;
+     nomesPV.clear();
+     for(const c of lista.conversas||[])if(c.estado==='aceito'&&c.nome&&!c.nome.includes('@')&&d.has('direto:'+c.id))nomesPV.set('direto:'+c.id,c.nome);
+    }catch{}
+    if(v!==versao||id!==who||!ativo||q!==consulta)return;
+   }
+   const origem=nomesPendentes(pv.filter(([k,x])=>x.qtd>(dados.get(k)?.qtd||0))).slice(0,2).join(', ');
    const novo=Number(r.total)||0, velho=total, mencao=[...d.values()].reduce((n,x)=>n+(x.mencoes?.length||0),0);
    const citado=[...d].some(([k,x])=>x.mencoes?.some(id=>!dados.get(k)?.mencoes?.includes(id)));
-   if(pronto&&(novo>velho||citado))aviso(Math.max(1,novo-velho),citado);
+   if(pronto&&(novo>velho||citado||origem))aviso(Math.max(1,novo-velho),citado,origem);
    dados=d;total=novo;conta=mencao;pronto=true;pinta();if(novo!==velho)window.mrgPushAtualizar?.();
   }catch{}finally{carregando=false;if(refreshPendente){refreshPendente=false;atualizar(true);}}
  }
@@ -150,9 +173,10 @@
  window.mrgAlertasPintar=pinta;
  window.mrgMencoesReset=limparMencoes;
 
- window.mrgAlertasLogout=()=>{versao++;dados.clear();marcaVistos.clear();total=0;conta=0;pronto=false;ultimoPull=0;refreshPendente=false;limparMencoes();$tot.hidden=true;const topo=$('mrgNaoLidasGrupo');if(topo)topo.hidden=true;for(const x of document.querySelectorAll('.mrg-badges'))x.remove();};
+ window.mrgAlertasLogout=()=>{versao++;dados.clear();nomesPV.clear();mostrarPV();clearTimeout(toastTimer);$('toast').hidden=true;marcaVistos.clear();total=0;conta=0;pronto=false;ultimoPull=0;refreshPendente=false;limparMencoes();$tot.hidden=true;const topo=$('mrgNaoLidasGrupo');if(topo)topo.hidden=true;for(const x of document.querySelectorAll('.mrg-badges'))x.remove();};
  const cont=$('com');new MutationObserver(()=>{if(cont.hidden)window.mrgAlertasLogout();else atualizar(true);}).observe(cont,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')atualizar(true);else fecharMenu();});
  setInterval(()=>atualizar(),10000);
  atualizar(true);
 })();
+
