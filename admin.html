@@ -192,7 +192,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <div class="menu-adm">
   <button id="menuResumo" class="ativo" onclick="mostrarSecaoAdm('resumo')">📊 RESUMO</button>
   <button id="menuComunidade" onclick="mostrarSecaoAdm('comunidade')">💬 CONTROLE DA COMUNIDADE</button>
-  <button id="menuClientes" onclick="mostrarSecaoAdm('clientes')">👥 CLIENTES</button>
+  <button id="menuClientes" onclick="mostrarSecaoAdm('clientes')">👥 CLIENTES <span id="mrgCadastroPendentesMenuV1" hidden aria-live="polite" style="display:none;border-radius:999px;background:#ffcf6a;color:#171717;font-weight:900;padding:2px 7px"></span></button>
   <button id="menuVencimentos" onclick="mostrarSecaoAdm('vencimentos')">📅 VENCIMENTOS / GRUPOS</button>
   <button id="menuFinanceiro" onclick="mostrarSecaoAdm('financeiro')">💰 FINANCEIRO</button>
   <button id="menuAvisos" onclick="mostrarSecaoAdm('avisos')">📣 AVISOS</button>
@@ -245,6 +245,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 
   <div class="card">
     <div class="titulo">CONTROLE DE NOVOS CADASTROS</div>
+    <button type="button" id="mrgCadastroPendentesV1" style="background:#423317;color:#fff;border:1px solid #ffcf6a" onclick="mostrarSecaoAdm('clientes');selecionarCategoriaUsuario('AGUARDANDO');carregarUsuarios()" aria-live="polite">Consultando cadastros aguardando liberação...</button>
     <div class="cadastro-gate">
       <div class="cadastro-gate-topo">
         <div class="cadastro-gate-titulo">NOVOS CADASTROS</div>
@@ -893,6 +894,9 @@ function atualizarCategoriasUsuarios(){
   const c={AGUARDANDO:0,ATIVOS:0,FREE:0,INATIVOS:0,BLOQUEADOS:0};
   window.USUARIOS_CACHE.forEach(u=>c[categoriaUsuario(u)]++);
   $("nAguardando").innerText=c.AGUARDANDO;$("nAtivos").innerText=c.ATIVOS;$("nFree").innerText=c.FREE;$("nInativos").innerText=c.INATIVOS;$("nBloqueados").innerText=c.BLOQUEADOS;
+  const menuPendentes=$("mrgCadastroPendentesMenuV1"), resumoPendentes=$("mrgCadastroPendentesV1");
+  if(menuPendentes){menuPendentes.textContent=String(c.AGUARDANDO);menuPendentes.hidden=c.AGUARDANDO===0;menuPendentes.style.display=c.AGUARDANDO>0?"inline-block":"none";}
+  if(resumoPendentes)resumoPendentes.textContent=c.AGUARDANDO===1?"1 CADASTRO AGUARDANDO LIBERAÇÃO":c.AGUARDANDO+" CADASTROS AGUARDANDO LIBERAÇÃO";
 }
 function selecionarCategoriaUsuario(cat){
   window.CATEGORIA_USUARIO=cat;

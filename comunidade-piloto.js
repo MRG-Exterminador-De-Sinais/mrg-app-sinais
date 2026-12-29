@@ -211,7 +211,7 @@ function notify(){
  if($('mute').checked||document.visibilityState!=='visible')return;
  $('toast').textContent='Nova mensagem na Comunidade';show('toast',true);clearTimeout(toastTimer);toastTimer=setTimeout(()=>show('toast',false),3200);
 }
-// A marca de exclusão permanece no servidor; a ocultação é pessoal, neste aparelho.
+// A mensagem permanece no servidor; a ocultação é pessoal, neste aparelho. A mesma chave mantém exclusões locais anteriores.
 function chaveAvisosApagados(direta){
  if(!who)return null;
  const ctx=direta?['direto',directAtual?.id]:[canal,pessoa,scopeData().sala??null,scopeData().sala_tipo??null,scopeData().associado??null];
@@ -223,17 +223,17 @@ function avisosApagados(direta){
 }
 function filtrarAvisosApagados(rows,direta){
  const ocultos=avisosApagados(direta);
- return rows.filter(x=>!x.apagada||!ocultos.has(String(x.id)));
+ return rows.filter(x=>!ocultos.has(String(x.id)));
 }
 function ocultarAvisoApagado(m){
- if(!m?.x?.apagada||!ativo||m.ver!==version||m.direta&&directAtual?.id!==m.idDireto)return;
+ if(!m?.x||!ativo||m.ver!==version||m.direta&&directAtual?.id!==m.idDireto)return;
  const chave=chaveAvisosApagados(m.direta);if(!chave)return;
  try{
   const ids=avisosApagados(m.direta);ids.add(String(m.x.id));
   localStorage.setItem(chave,JSON.stringify([...ids]));
  }catch{$('menuLegenda').textContent='Não foi possível salvar a exclusão neste aparelho.';return;}
  fecharMenuMsg();
- if(m.direta)pintarDireto(directRecentes);else renderAtual();
+ if(m.direta)pintarDireto(directRecentes);else {if(pinEstado?.id===m.x.id){$('pinGrupo').hidden=true;$('pinGrupo').textContent='';}renderAtual();}
 }
 function render(rows){
  rows=filtrarAvisosApagados(rows,false);
@@ -438,7 +438,7 @@ function criarMensagem(x){
    if(e.autoFoto)e.carregarFoto=carregar;
  }
  card.append(header);
- if(x.apagada||grupoDeInfo()||canal!=='privado-grupo'&&x.minha&&podeEnviar)ativarMenuMensagem(card,()=>cards.get(x.id)?.row||x,false);
+ ativarMenuMensagem(card,()=>cards.get(x.id)?.row||x,false);
  if(x.apagada)botaoAvisoApagado(card);
  return e;
 }
@@ -683,10 +683,10 @@ async function enter(nova=false){
  try{
   const {data,error}=await chat.auth.getSession();if(error)throw error;
   if(!data.session){reset();show('cadastroPorta',!inline);show('login',!inline);if(inline)say('Entre no MRG pela P1 para acessar a Comunidade.');return;}
-  await ativarNesteCelular(nova);who=data.session.user.id;const r=await rpc('status');adm=!!r.adm;grupo=!!r.grupo;modLivre=!!r.mod_livre;ativo=true;$('apelidoChat').value=r.apelido||'';canal=entradaSuporte?'adm':'lista';setPrazo(r.dias);
+  await ativarNesteCelular(nova);who=data.session.user.id;const r=await rpc('status');adm=!!r.adm;grupo=!!r.grupo;modLivre=!!r.mod_livre;ativo=true;$('apelidoChat').value=r.apelido||'';const rotuloEquipe=r.rotulo_equipe||'';$('rotuloNomeEquipe').textContent=rotuloEquipe?'Identificação fixa: '+rotuloEquipe:'';show('rotuloNomeEquipe',!!rotuloEquipe);canal=entradaSuporte?'adm':'lista';setPrazo(r.dias);
   try{$('mute').checked=localStorage.getItem(keyMute())!=='0'}catch{}
   show('com',true);show('login',false);show('cadastroPorta',false);show('piloto',adm);show('equipe',!!r.dono);say('');nav();sincronizarFotoGrupo(r.grupo_foto_id);
-  if(grupo&&!r.apelido&&!entradaSuporte&&!$('perfilInicial').open)$('perfilInicial').showModal();
+  if(grupo&&!r.apelido&&!r.rotulo_equipe&&!entradaSuporte&&!$('perfilInicial').open)$('perfilInicial').showModal();
   void mrgRegistrarUsoChat(true);void mrgAvisosEntradaAdmin(true);await tick(true);
  }catch(e){reset();show('login',!inline&&!deny(e));show('trocar',!inline&&deny(e));say(error(e));}
 }
@@ -706,10 +706,10 @@ $('formInicial').onsubmit=async e=>{
 };
 $('nomeChat').onsubmit=async ev=>{
  ev.preventDefault();if(!ativo)return;
- const b=$('nomeChat').querySelector('button');b.disabled=true;
- try{const x=await rpc('nome_chat',{nome:$('apelidoChat').value});$('apelidoChat').value=x.apelido||'';
- say(x.apelido?'Nome de exibição atualizado.':'Você aparece como Associado nos grupos.');await tick(true);
- }catch(e){say(error(e));}finally{b.disabled=false;}
+ const b=$('nomeChat').querySelector('button'),v=scope,u=who;b.disabled=true;
+ try{const x=await rpc('nome_chat',{nome:$('apelidoChat').value});if(!ativo||v!==scope||u!==who)return;$('apelidoChat').value=x.apelido||'';
+ say(x.apelido?'Nome de exibição atualizado.':!$('rotuloNomeEquipe').hidden?'Nome oficial restaurado.':'Você aparece como Associado nos grupos.');await tick(true);
+ }catch(e){if(v===scope&&u===who)say(error(e));}finally{b.disabled=false;}
 };
 let geracaoFotoPerfil=0,perfilOcupado=false;
 async function mostrarFotoPerfil(){
@@ -781,6 +781,7 @@ async function salvarFotoPerfil(file){
 }
 $('fotoNoMenu').onclick=$('fotoNosAjustes').onclick=$('fotoMenuLista').onclick=$('fotoMenuDiretas').onclick=mostrarFotoPerfil;
 $('ajustesMenuLista').onclick=()=>{$('menuLista').open=false;const a=$('ajustesChat');a.open=true;a.scrollIntoView({block:'nearest'});};
+$('editarNomeMenuLista').onclick=()=>{$('menuLista').open=false;$('ajustesChat').open=true;const a=$('editarNomeChat');a.open=true;a.scrollIntoView({block:'nearest'});$('apelidoChat').focus();};
 $('escolherFotoPerfil').onclick=()=>$('arquivoFotoPerfil').click();
 $('arquivoFotoPerfil').onchange=()=>{const f=$('arquivoFotoPerfil').files[0];$('arquivoFotoPerfil').value='';if(f)salvarFotoPerfil(f);};
 $('removerFotoPerfil').onclick=()=>salvarFotoPerfil(null);
@@ -1233,7 +1234,7 @@ async function pinRPC(acao='ler',id=null,dias=null){
   if(seq!==pinSeq||ver!==version||sala!==(scopeData().sala||null))return;
   if(err)throw err;
   clearTimeout(pinTimer);pinEstado=data;
-  const b=$('pinGrupo');b.hidden=!data.id;b.textContent=data.id?'📌 '+data.resumo:'';
+  const b=$('pinGrupo');const visivel=data.id&&!avisosApagados(false).has(String(data.id));b.hidden=!visivel;b.textContent=visivel?'📌 '+data.resumo:'';
   if(data.id&&data.segundos!=null)pinTimer=setTimeout(()=>{if(seq===pinSeq){limparPin();atualizarPin();}},Math.min(2147483000,Math.max(50,data.segundos*1000)));
  }catch(err){if(seq===pinSeq){limparPin();if(acao!=='ler')say(error(err));}}
 }
@@ -1278,18 +1279,20 @@ function ativarMenuMensagem(card,row,direta){
  const abrir=()=>{
    clearTimeout(timer);const x=row();if(!x||!card.isConnected)return;
    menuMsg={x,direta,idDireto:directAtual?.id,ver:version};
-   $('apagarMsg').textContent=x.apagada?'Apagar só para mim':'Apagar para todos';
+   $('apagarMsg').textContent='Apagar para todos';show('apagarSoMim',true);
    if(x.apagada){
     $('menuLegenda').textContent='Remove este aviso apenas da sua tela neste aparelho.';
     $('menuGrupo').replaceChildren();
     for(const id of ['editarTexto','editarMsg','salvarMsg','infoMsg'])show(id,false);
-    show('apagarMsg',true);
+    show('apagarMsg',false);
     if(!$('acoesMsg').open)$('acoesMsg').showModal();
     return;
    }
    $('menuLegenda').textContent='Só a mensagem selecionada será alterada.';
-   show('editarTexto',false);show('editarMsg',x.minha&&podeEnviar&&!!x.texto);show('salvarMsg',false);const grupoAtual=!direta&&grupoDeInfo();
-   show('apagarMsg',!grupoAtual||x.minha&&podeEnviar||(canal==='geral'?(adm||modLivre):!!window.mrgSalasGerente?.()));
+   const grupoAtual=!direta&&grupoDeInfo();
+   const acoesAnteriores=grupoAtual||x.minha&&podeEnviar&&(direta||canal!=='privado-grupo');
+   show('editarTexto',false);show('editarMsg',acoesAnteriores&&x.minha&&podeEnviar&&!!x.texto);show('salvarMsg',false);
+   show('apagarMsg',acoesAnteriores&&(!grupoAtual||x.minha&&podeEnviar||(canal==='geral'?(adm||modLivre):!!window.mrgSalasGerente?.())));
    const menu=$('menuGrupo');menu.replaceChildren();
    if(grupoAtual){
     $('menuLegenda').textContent='Escolha uma ação';
@@ -1319,7 +1322,7 @@ function ativarMenuMensagem(card,row,direta){
 }
 $('editarMsg').onclick=()=>{
  if(!menuMsg)return;$('menuGrupo').replaceChildren();show('infoMsg',false);$('editarTexto').value=menuMsg.x.texto;$('menuLegenda').textContent='Editar o texto da mensagem.';
- show('editarTexto',true);show('editarMsg',false);show('apagarMsg',false);show('salvarMsg',true);$('editarTexto').focus();
+ show('editarTexto',true);show('editarMsg',false);show('apagarMsg',false);show('apagarSoMim',false);show('salvarMsg',true);$('editarTexto').focus();
 };
 $('acoesMsg').addEventListener('close',()=>{menuMsg=null;});
 async function aplicarMensagem(acao){
@@ -1340,7 +1343,8 @@ async function aplicarMensagem(acao){
  }catch(err){$('menuLegenda').textContent=error(err);}
  finally{$('salvarMsg').disabled=false;$('apagarMsg').disabled=false;}
 }
-$('apagarMsg').onclick=()=>{if(menuMsg?.x?.apagada){ocultarAvisoApagado(menuMsg);return;}if(confirm('Apagar esta mensagem?'))aplicarMensagem('apagar_uma');};
+$('apagarSoMim').onclick=()=>ocultarAvisoApagado(menuMsg);
+$('apagarMsg').onclick=()=>{if(menuMsg?.x&&!menuMsg.x.apagada&&confirm('Apagar esta mensagem?'))aplicarMensagem('apagar_uma');};
 $('salvarMsg').onclick=()=>aplicarMensagem('editar_minha');
 
 let directAtual=null,directRodando=false,directGeracao=0,directAntigas=[],directRecentes=[],directAssinatura='';
@@ -1378,7 +1382,7 @@ function pintarDireto(rows){
    const meta=markup('small',(m.editada&&!m.apagada?'Editada · ':'')+dtime(m.hora));meta.className='metaMsg';
    if(m.minha){const c=markup('span',m.recibo>1?'✓✓':'✓');c.className='recibo';c.dataset.estado=m.recibo;c.title=m.recibo===3?(m.arquivo?(m.tipo==='audio'?'Reproduzida':'Visualizada'):'Lida'):m.recibo===2?'Entregue':'Enviada';c.setAttribute('aria-label',c.title);meta.append(c)}
    card.append(texto,meta);window.mrgTools?.decorate(card,m,true);el.insertBefore(card,cursor);if(old===cursor&&old){cursor=old.nextElementSibling;old.remove()}
-   if(m.apagada||m.minha&&podeEnviar)ativarMenuMensagem(card,()=>m,true);
+   ativarMenuMensagem(card,()=>m,true);
    if(m.apagada)botaoAvisoApagado(card);
  }
  while(cursor){const next=cursor.nextElementSibling;cursor.remove();cursor=next}el.scrollTop=fundo?el.scrollHeight:scroll;
