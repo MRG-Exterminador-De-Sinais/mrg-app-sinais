@@ -347,7 +347,17 @@ function criarMensagem(x){
  }
  autor.append(nome);card.append(autor);if(email)card.append(email);
  const e={card,check,nome,email,avatar,hora:time,row:x,url:null,autoFoto:(canal==='geral'||canal==='privado-grupo')&&x.tipo==='image'&&!!x.arquivo};rotulo(e,x);
- if(x.texto)card.append(markup('p',x.texto));if(x.apagada){const aviso=markup('p',x.por_adm?'Mensagem apagada pelo administrador':'Mensagem apagada');aviso.className='muted';card.append(aviso);}else if(x.editada)header.prepend('Editada · ');
+ if(x.texto){
+   const corpo=markup('p',x.texto);card.append(corpo);
+   const marca='🔴 ACOMPANHAMENTO AO VIVO';
+   if(!x.apagada && (canal==='geral'||canal==='privado-grupo') &&
+      /^MRG \| Análise e Integrações\n(?:Lista Pancada · )?(?:1WIN|Aposta Boom)\n🔴 ACOMPANHAMENTO AO VIVO\n/.test(x.texto)
+      && corpo.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+     const pos=x.texto.indexOf(marca),ponto=markup('span','🔴');
+     corpo.replaceChildren(x.texto.slice(0,pos),ponto,x.texto.slice(pos+'🔴'.length));
+     ponto.animate([{opacity:1},{opacity:0.42},{opacity:1}],{duration:2200,iterations:Infinity});
+   }
+ }if(x.apagada){const aviso=markup('p',x.por_adm?'Mensagem apagada pelo administrador':'Mensagem apagada');aviso.className='muted';card.append(aviso);}else if(x.editada)header.prepend('Editada · ');
  if(x.arquivo){
    const line=markup('p'),b=markup('button',x.tipo==='audio'?'Abrir áudio':x.tipo==='image'?'Ver foto':'Abrir vídeo');
    b.type='button';if(x.tipo==='audio'){b.textContent='▶ Ouvir áudio';b.className='vozAbrir';}
