@@ -1247,7 +1247,7 @@ let infoSeq=0;
 function fecharInfo(){infoSeq++;$('listaEnvio').replaceChildren();if($('infoEnvio').open)$('infoEnvio').close();}
 $('infoEnvio').addEventListener('close',()=>{if(!$('infoEnvio').open)fecharInfo();});
 $('infoMsg').onclick=async()=>{
- const m=menuMsg;if(!m||!m.x.minha||m.ver!==version||(m.direta?directAtual?.id!==m.idDireto:!grupoDeInfo()))return;
+ const m=menuMsg;if(!m||!(m.x.minha||(!m.direta&&m.x.extras?.info_lista===true))||m.ver!==version||(m.direta?directAtual?.id!==m.idDireto:!grupoDeInfo()))return;
  const sala=m.direta?null:scopeData().sala||null,seq=++infoSeq,box=$('listaEnvio');
  const valido=()=>seq===infoSeq&&(!m.direta||directAtual?.id===m.idDireto)&&m.ver===version&&ativo&&$('infoEnvio').open;
  fecharMenuMsg();box.textContent='Consultando…';$('infoEnvio').showModal();
@@ -1260,6 +1260,11 @@ $('infoMsg').onclick=async()=>{
   if(!data.length){box.textContent='Nenhuma confirmação disponível para esta mensagem.';return;}
   const grupos=[{estado:3,titulo:label,icone:'✓✓'},{estado:2,titulo:'Entregue, ainda não lida',icone:'✓✓'},{estado:1,titulo:'Aguardando confirmação de entrega',icone:'✓'}];
   const estadoItem=item=>Number(item.estado)||(item.visto?3:item.entregue?2:1);
+  if(!m.direta&&m.x.extras?.info_lista===true){
+   const lidos=data.filter(i=>i.visto).length,entregues=data.filter(i=>i.entregue).length;
+   box.append(markup('strong','Visualizações: '+lidos+' · Entregas confirmadas: '+entregues),markup('p','Somente recibos registrados, sem sua própria conta.'));
+   grupos.pop();
+  }
   for(const g of grupos){
     const itens=data.filter(item=>estadoItem(item)===g.estado);
     const sec=markup('div');sec.className='info-recibo-grupo';sec.dataset.estado=String(g.estado);
@@ -1316,7 +1321,7 @@ function ativarMenuMensagem(card,row,direta){
      }
     }
    }
-   show('infoMsg',x.minha&&(direta||grupoDeInfo()));
+   show('infoMsg',x.minha&&(direta||grupoDeInfo())||grupoAtual&&x.extras?.info_lista===true);
    if(!$('acoesMsg').open)$('acoesMsg').showModal();
  };
  card.addEventListener('pointerdown',e=>{
