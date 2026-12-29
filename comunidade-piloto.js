@@ -151,6 +151,38 @@ const say=(s,autoCloseMs=0)=>{
  if(autoCloseMs>0&&s)infoTimer=setTimeout(()=>{if(el.textContent===s)el.textContent='';},autoCloseMs);
 };
 const show=(id,on)=>{$(id).hidden=!on};
+function mrgLinksChat(corpo){
+ for(const node of Array.from(corpo.childNodes)){
+   if(node.nodeType!==3)continue;
+   const txt=node.data,parts=[];
+   let last=0;
+   for(const hit of txt.matchAll(/https?:\/\/[^\s<>"\x60\\]+/gi)){
+     if(hit.index && /[\w@]/.test(txt[hit.index-1]))continue;
+     let raw=hit[0].replace(/[.,;:!?'…“”‘’]+$/u,'');
+     while(/[)\]}]$/.test(raw)){
+       const end=raw.slice(-1),open={')':'(',']':'[','}':'{'}[end];
+       if(raw.split(end).length<=raw.split(open).length)break;
+       raw=raw.slice(0,-1);
+     }
+     let url;
+     try{url=new URL(raw)}catch{continue}
+     if(!['https:','http:'].includes(url.protocol)||url.username||url.password||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(raw))continue;
+     const a=markup('a',raw);
+   a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';
+   a.style.cssText='color:#99eaff;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere';
+   let start=null,skip=false;
+   a.addEventListener('pointerdown',e=>{start=[e.clientX,e.clientY];skip=false});
+   a.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)skip=true});
+   a.addEventListener('pointercancel',()=>{skip=true;start=null});
+   a.addEventListener('pointerup',()=>{start=null});
+   a.addEventListener('contextmenu',()=>{skip=true});
+   a.addEventListener('click',e=>{if(skip&&e.detail)e.preventDefault();e.stopPropagation()});
+
+     parts.push(txt.slice(last,hit.index),a);last=hit.index+raw.length;
+   }
+   if(parts.length)node.replaceWith(...parts,txt.slice(last));
+ }
+}
 const markup=(tag,t)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;return x};
 const error=(e)=>String(e?.message||e||'Falha de conexão.').replace('Comunidade ativa em outro celular','Comunidade ativa em outro aparelho').replace('Sessão móvel inválida','Sessão da Comunidade inválida');
 const deny=(e)=>/Sem acesso ao piloto|Entre no MRG/i.test(error(e));
@@ -357,6 +389,7 @@ function criarMensagem(x){
      corpo.replaceChildren(x.texto.slice(0,pos),ponto,x.texto.slice(pos+'🔴'.length));
      ponto.animate([{opacity:1},{opacity:0.42},{opacity:1}],{duration:2200,iterations:Infinity});
    }
+   if(!x.apagada)mrgLinksChat(corpo);
  }if(x.apagada){const aviso=markup('p',x.por_adm?'Mensagem apagada pelo administrador':'Mensagem apagada');aviso.className='muted';card.append(aviso);}else if(x.editada)header.prepend('Editada · ');
  if(x.arquivo){
    const line=markup('p'),b=markup('button',x.tipo==='audio'?'Abrir áudio':x.tipo==='image'?'Ver foto':'Abrir vídeo');
@@ -1401,7 +1434,7 @@ function pintarDireto(rows){
     window.mrgTools?.decorate(old,m,true);cursor=old.nextElementSibling;continue
    }
    const card=markup('div');card._tag=tag;card.className='message'+(m.minha?' mine':'');card.dataset.dmsg=m.id;
-   const texto=markup('p',m.apagada?'Mensagem apagada':m.texto);if(m.apagada)texto.className='muted';
+   const texto=markup('p',m.apagada?'Mensagem apagada':m.texto);if(m.apagada)texto.className='muted';else mrgLinksChat(texto);
    const meta=markup('small',(m.editada&&!m.apagada?'Editada · ':'')+dtime(m.hora));meta.className='metaMsg';
    if(m.minha){const c=markup('span',m.recibo>1?'✓✓':'✓');c.className='recibo';c.dataset.estado=m.recibo;c.title=m.recibo===3?(m.arquivo?(m.tipo==='audio'?'Reproduzida':'Visualizada'):'Lida'):m.recibo===2?'Entregue':'Enviada';c.setAttribute('aria-label',c.title);meta.append(c)}
    card.append(texto,meta);window.mrgTools?.decorate(card,m,true);el.insertBefore(card,cursor);if(old===cursor&&old){cursor=old.nextElementSibling;old.remove()}
