@@ -486,6 +486,63 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
  </div>
  </section>
  <section id="secaoListasFuturas" class="secao-adm escondido">
+<details class="card" id="visListas" hidden>
+<summary style="cursor:pointer;font-size:16px;font-weight:800;padding:10px 0">Proibição de visualização</summary>
+<p>Oculte avisos, listas e resultados automáticos por plataforma, inclusive no histórico. O associado não recebe aviso da alteração.</p>
+<form id="visBusca"><label for="visTermo">Nome ou e-mail de login</label>
+<input type="search" id="visTermo" minlength="2" maxlength="180" required autocomplete="off" placeholder="Pesquisar associado">
+<button type="submit">Buscar</button></form>
+<div id="visEncontrados"></div>
+<div id="visEditor" hidden style="padding:14px 0">
+<strong id="visNome" style="overflow-wrap:anywhere"></strong>
+<label><input type="checkbox" id="visWin" style="width:auto"> Proibir 1WIN</label>
+<label><input type="checkbox" id="visBoom" style="width:auto"> Proibir Aposta Boom</label>
+<button type="button" id="visSalvar">Salvar restrição</button>
+<button type="button" id="visLiberar">Liberar ambas</button>
+<button type="button" id="visFechar">Cancelar</button></div>
+<p role="status" id="visStatus"></p>
+<h3>Associados com restrições</h3><div id="visRestritos"></div>
+</details>
+<script>
+(()=>{
+const el=id=>document.getElementById('vis'+id),box=el('Listas');
+let atual=null,versao=0,ocupado=false;
+function limpar(){atual=null;el('Editor').hidden=true;el('Nome').textContent='';el('Win').checked=el('Boom').checked=false}
+function render(id,rows){
+ const lista=el(id);lista.replaceChildren();
+ if(!rows.length)lista.textContent=id==='Restritos'?'Nenhuma restrição cadastrada.':'Nenhum associado encontrado.';
+ for(const x of rows){
+ const b=document.createElement('button');b.type='button';b.style.cssText='display:block;text-align:left;width:100%;padding:12px;margin:7px 0;overflow-wrap:anywhere;white-space:normal';
+ const nome=(x.nome||'Associado')+' · '+x.email;
+ const linha=document.createElement('div');linha.textContent=nome;b.append(linha);
+ const info=document.createElement('small');info.textContent='1WIN '+(x.win?'proibida':'liberada')+' · Aposta Boom '+(x.boom?'proibida':'liberada');b.append(info);
+ b.onclick=()=>{if(ocupado)return;atual=x;el('Nome').textContent=nome;el('Win').checked=x.win;el('Boom').checked=x.boom;el('Editor').hidden=false;el('Status').textContent='';el('Editor').scrollIntoView({block:'nearest'})};lista.append(b)
+ }}
+async function pedir(acao,args={}){
+ if(ocupado)return;
+ const v=++versao;ocupado=true;el('Status').textContent='Aguarde…';
+ try{
+ const {data,error}=await db.rpc('mrg_adm_visibilidade_v1',{acao,...args});if(v!==versao)return;
+ if(error||!Array.isArray(data))throw Error();
+ box.hidden=false;limpar();render(acao==='buscar'?'Encontrados':'Restritos',data);
+ if(acao!=='buscar')el('Encontrados').replaceChildren();
+ el('Status').textContent=acao==='salvar'?'Alteração salva.':acao==='buscar'&&data.length===40?'Exibindo 40 resultados. Refine a busca.':'';
+ }catch{if(v===versao)el('Status').textContent='Não foi possível confirmar a operação. Reabra a seção para conferir.'}
+ finally{if(v===versao)ocupado=false}
+}
+function salvar(liberar){if(!atual||ocupado)return;const win=!liberar&&el('Win').checked,boom=!liberar&&el('Boom').checked;
+ if(!confirm('Confirmar para '+atual.email+'? 1WIN '+(win?'proibida':'liberada')+' · Aposta Boom '+(boom?'proibida':'liberada')))return;
+ pedir('salvar',{alvo:atual.id,bloq_win:win,bloq_boom:boom})}
+el('Busca').onsubmit=e=>{e.preventDefault();pedir('buscar',{busca:el('Termo').value.trim()})};
+el('Salvar').onclick=()=>salvar(false);el('Liberar').onclick=()=>salvar(true);el('Fechar').onclick=limpar;
+const sec=document.getElementById('secaoListasFuturas');
+function sync(){if(sec.classList.contains('escondido')||document.getElementById('adminBox').classList.contains('escondido')){
+ ++versao;ocupado=false;box.hidden=true;box.open=false;limpar();el('Encontrados').replaceChildren();el('Restritos').replaceChildren();el('Termo').value='';return}
+ box.hidden=false;pedir('listar')}
+for(const n of [sec,document.getElementById('adminBox')])new MutationObserver(sync).observe(n,{attributes:true,attributeFilter:['class']});
+document.getElementById('menuListasFuturas').addEventListener('click',()=>setTimeout(sync,0));
+})();
+</script>
   <div class="card">
     <div class="titulo">LISTAS FUTURAS — ESCOLHER GRÁFICO</div>
     <div class="lista-futura-tabs" role="group" aria-label="Gráfico da lista">
