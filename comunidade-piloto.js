@@ -248,6 +248,28 @@ function reset(){mrgLimparUsoAdmin();disciplina.sair();
 const prazos={'0':'Manter','1':'24 horas','7':'7 dias','30':'30 dias'};
 let dias=0;
 function setPrazo(d){dias=Number(d)||0;$('prazo').value=String(dias);$('prazoAtual').textContent=prazos[dias];}
+function ajustarTopoGrupo(){
+ const ativoGrupo=grupoDeInfo()&&!$('fio').hidden;
+ const salaGrupo=ativoGrupo&&canal==='privado-grupo';
+ document.body.classList.toggle('grupoCompacto',ativoGrupo);
+ const menu=$('menuFioItens'),roster=$('mrgSalaRIntegrantes'),gestao=$('mrgSalaMembros');
+ for(const el of [roster,gestao]){
+   if(salaGrupo&&el.parentNode!==menu){
+    el._retorno=document.createComment('grupo');el.before(el._retorno);menu.prepend(el)
+   }else if(!salaGrupo&&el._retorno){
+    el.open=false;el._retorno.replaceWith(el);el._retorno=null
+   }
+ }
+ if(!ativoGrupo)return;
+ show('fotoGrupoBarra',false);show('verLivre',false);show('titulo',true);show('menuFio',true);
+ $('titulo').textContent=salaGrupo?$('mrgSalaNome').textContent:'Grupo Livre';
+ $('voltarConversas').textContent='‹';
+ if(!$('buscarGrupoMenu')){
+  const b=markup('button','Buscar mensagens');b.type='button';b.id='buscarGrupoMenu';
+  b.onclick=()=>{$('menuFio').open=false;$('fio').querySelector('.search7')?.click()};
+  menu.prepend(b)
+ }
+}
 function nav(){
  const lista=canal==='lista', g=canal==='geral', pv=canal==='adm', dir=canal==='direto', sala=canal==='privado-grupo'&&!!window.mrgSalasUsaFio?.(), fio=g||pv&&(!adm||!!pessoa)||sala;
  show('privDireto',dir);show('ajustesChat',lista);$('direto').disabled=!grupo;
@@ -266,7 +288,7 @@ function nav(){
  const volta=adm&&pv&&pessoa?(retornoSuporte==='geral'?'‹ Grupo Livre':'‹ Caixa de suporte'):'‹ Conversas';
  $('voltarConversas').textContent=document.body.classList.contains('mrg-fio')?'‹':volta;
  $('voltarConversas').setAttribute('aria-label',volta.replace(/^‹\s*/,''));
- window.mrgSalasNav?.();window.mrgAlertasPintar?.();
+ window.mrgSalasNav?.();ajustarTopoGrupo();window.mrgAlertasPintar?.();
 }
 function notify(){
  if($('mute').checked||document.visibilityState!=='visible')return;
@@ -576,6 +598,8 @@ function renderCaixa(){
 const disciplina=(()=>{
  const lote=new Set(),area=markup('div'),priv=markup('div'),dlg=markup('dialog'),miolo=markup('div');
  let estado={},geracao=0,ultima=0,seq=0,consulta=0;
+ const ops=markup('div');ops.id='acoesGrupoCompactas';$('menuFioItens').append(ops);
+ ops.addEventListener('click',()=>{$('menuFio').open=false});
  area.hidden=priv.hidden=true;
  area.style.cssText=priv.style.cssText='max-height:22vh;overflow:auto;flex:none;background:#152c40;color:white;padding:5px;border-radius:8px';
  $('anteriores').before(area);$('comBarra').after(priv);
@@ -593,7 +617,7 @@ const disciplina=(()=>{
   return data;
  }
  function limpar(){
-  fecharZerarGrupo();geracao++;estado={};lote.clear();area.replaceChildren();area.hidden=true;
+  fecharZerarGrupo();geracao++;estado={};lote.clear();ops.replaceChildren();area.replaceChildren();area.hidden=true;
   if(dlg.open)dlg.close();miolo.replaceChildren();
   $('stream').style.removeProperty('display');
   $('env').inert=false;
@@ -643,18 +667,18 @@ const disciplina=(()=>{
   if(!dlg.open)dlg.showModal();
  }
  function pintar(){
-  area.replaceChildren();
+  ops.replaceChildren();area.replaceChildren();
   const f=estado.fase||0;
   if(f)area.append(markup('p',(f===3?'Sem acesso':'Envio suspenso')+' até '+new Date(estado.fim).toLocaleString('pt-BR')));
   for(const a of estado.publicos||[])area.append(markup('p','Sistema · '+a.corpo));
-  if(estado.zerar&&podeEnviar)area.append(botao('Zerar grupo',()=>{
+  if(estado.zerar&&podeEnviar)ops.append(botao('Zerar grupo',()=>{
    if(!grupoDeInfo()||!ativo||zerandoGrupo)return;
    alvoLimpeza={g:grupo(),ver:version,marca:estado.limpeza};
    $('tituloZerarGrupo').textContent='Zerar '+estado.nomeGrupo+' para todos?';
    $('confirmacaoGrupo').value='';$('erroZerarGrupo').textContent='';
    $('confirmarZerarGrupo').disabled=true;$('dialogZerarGrupo').showModal();
   }));
-  if(estado.gestor)area.append(botao('Moderação',()=>historico()));
+  if(estado.gestor)ops.append(botao('Moderação',()=>historico()));
   if(lote.size)area.append(botao('Registrar lote ('+lote.size+')',()=>historico(true)),botao('Limpar seleção',()=>{lote.clear();pintar()}));
   area.hidden=!area.childElementCount;
   $('env').inert=f>0;

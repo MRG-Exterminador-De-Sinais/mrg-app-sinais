@@ -126,7 +126,23 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
 @media(max-width:420px){#convLista .linhaConversa,#directList .directItem,#mrgAtendimentoCaixa .conv-linha{gap:6px;padding:10px 8px}.mrg-badges{gap:3px}}
 .mrg-apagada-acoes{display:block;margin:4px 0 0 auto;background:#23465b;color:#eef6ff;font-size:16px;padding:3px 10px;min-height:32px;min-width:40px;border-radius:10px}
 </style>
-<body><main><header><a id="voltarP1" href="/p1.html" style="display:inline-flex;align-items:center;min-height:44px;padding:6px 11px;border:1px solid #526d86;border-radius:9px;text-decoration:none">‹ Voltar à P1</a><h1>Comunidade MRG</h1><p class="muted" id="subtitulo">Grupo da Comunidade em teste. Suporte interno disponível para associados.</p></header>
+<style>body.grupoCompacto #mrgSalaNome,body.grupoCompacto #fio .search7,body:not(.grupoCompacto) #buscarGrupoMenu,body:not(.grupoCompacto) #acoesGrupoCompactas{display:none!important}
+body.grupoCompacto #mrgSala:not(:has(#mrgSalaAviso:not(:empty),#mrgSalaDescricao:not([hidden]),#mrgSalaSomente:not([hidden]),#mrgSalaMais:not([hidden]))){display:none}
+body.grupoCompacto #comBarra{z-index:12;min-height:48px;gap:4px}
+body.grupoCompacto #titulo{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:left}
+#acoesGrupoCompactas button{display:block;width:100%;padding:11px;text-align:left;margin:3px 0}
+#acoesGrupoCompactas button:first-child:not(:last-child){background:#482630;color:#ffcece}
+#menuFioItens .mrg-integrantes{max-height:42dvh;overflow:auto}
+:is(#stream,#directStream) .message{background:#fafbf9;color:#172227;padding:8px 11px;border-radius:15px;box-shadow:0 1px 2px #0002}
+:is(#stream,#directStream) .message.mine{background:#daf8d1;color:#14291c}
+:is(#stream,#directStream) .message :is(small,.muted,.emailAdm,.metaMsg,.recibo){color:#475b59}
+:is(#stream,#directStream) .message .recibo[data-estado="3"]{color:#076139}
+:is(#stream,#directStream) .message a{color:#005a83!important}
+:is(#stream,#directStream) .message>a{background:#0000000a!important}
+:is(#stream,#directStream) .message p{font-weight:400;line-height:1.35}
+:is(#stream,#directStream) .message strong{color:#075755}
+:is(#stream,#directStream) .message button{color:#fff;background:#22435a}
+:is(#stream,#directStream) .message button strong{color:inherit}</style><body><main><header><a id="voltarP1" href="/p1.html" style="display:inline-flex;align-items:center;min-height:44px;padding:6px 11px;border:1px solid #526d86;border-radius:9px;text-decoration:none">‹ Voltar à P1</a><h1>Comunidade MRG</h1><p class="muted" id="subtitulo">Grupo da Comunidade em teste. Suporte interno disponível para associados.</p></header>
 <form id="login" hidden><h2 style="margin:0 0 12px">Já tenho cadastro MRG</h2><label>E-mail do MRG<input id="email" type="email" autocomplete="username" required></label><label>Senha<input id="senha" type="password" autocomplete="current-password" required></label><button>Entrar na Comunidade</button><p style="margin:8px 0 0"><a href="/p1.html">Esqueci a senha · Recuperar pela P1</a></p></form>
 <section id="cadastroPorta" hidden style="padding:12px;margin:8px 0 12px"><p class="muted" style="margin:0 0 9px">Ainda não tem uma conta MRG?</p><a href="/cadastro-mrg.html?origem=comunidade" style="display:block;background:#76e4a8;color:#102517;text-align:center;padding:12px;border-radius:9px;text-decoration:none;font-weight:700">Criar cadastro gratuito</a><a href="/p1.html" style="display:block;text-align:center;margin:9px 0 0">Acessar Página P1</a></section>
 <section id="mrgInstalarPC" hidden aria-label="Comunidade no computador">
@@ -214,4 +230,4 @@ main header h1{font-size:22px;margin:8px 0}.linhaConversa,.directItem{flex-direc
 const SUPABASE_URL="https://bflptqejltvwfjhixwpj.supabase.co";
 const SUPABASE_KEY="sb_publishable_b2JbHd6f4drsWQIFgKEyRQ_QEDi4ODO";
 </script>
-<script src="/comunidade-piloto.js?v=48" defer></script><script src="/mrg-comunidade-salas-v1.js?v=10" defer></script><script src="/mrg-comunidade-alertas-v3.js?v=4" defer></script><script src="/mrg-comunidade-push.js?v=19" defer></script><script defer src="/mrg-comunidade-ferramentas.js?v=5"></script><script defer src="/mrg-festas-2026.js?v=2"></script><script defer src="/mrg-live.js?v=6"></script></body></html>
+<script src="/comunidade-piloto.js?v=49" defer></script><script src="/mrg-comunidade-salas-v1.js?v=10" defer></script><script src="/mrg-comunidade-alertas-v3.js?v=4" defer></script><script src="/mrg-comunidade-push.js?v=19" defer></script><script defer src="/mrg-comunidade-ferramentas.js?v=5"></script><script defer src="/mrg-festas-2026.js?v=2"></script><script defer src="/mrg-live.js?v=6"></script></body></html>
