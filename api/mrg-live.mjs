@@ -3,6 +3,43 @@ import { AccessToken, RoomServiceClient, TrackSource } from 'livekit-server-sdk'
 const uuid=/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
 const viewerSources=[TrackSource.MICROPHONE,TrackSource.CAMERA];
 const hostSources=[...viewerSources,TrackSource.SCREEN_SHARE,TrackSource.SCREEN_SHARE_AUDIO];
+const policyKey='mrgMediaV1';
+const policyFor=(mic=false,cam=false)=>({mic,cam,individual:{}});
+function metadataOf(room){try{const v=JSON.parse(room?.metadata||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return {}}}
+function policyOf(room){
+ const p=metadataOf(room)[policyKey];
+ return p&&typeof p.mic==='boolean'&&typeof p.cam==='boolean'&&p.individual&&typeof p.individual==='object'?p:null;
+}
+const sourcesFor=(p,id)=>{
+ const i=p.individual[id]||{};
+ return [((i.mic??p.mic)===true)?TrackSource.MICROPHONE:null,((i.cam??p.cam)===true)?TrackSource.CAMERA:null].filter(x=>x!==null);
+};
+const rights=sources=>({permission:{canSubscribe:true,canPublish:sources.length>0,canPublishSources:sources,canPublishData:false,canUpdateMetadata:false}});
+const matches=(p,sources)=>!!p&&p.canPublish===(sources.length>0)&&p.canSubscribe&&!p.canPublishData&&!p.canUpdateMetadata&&
+ (!sources.length||(p.canPublishSources?.length===sources.length&&sources.every(t=>p.canPublishSources.includes(t))));
+const currentSources=x=>x.permission?.canPublish?viewerSources.filter(t=>x.permission.canPublishSources?.includes(t)):[];
+async function applyRights(api,room,x,sources){
+ const result=matches(x.permission,sources)?x:await api.updateParticipant(room,x.identity,rights(sources));
+ if(result?.identity!==x.identity||!matches(result.permission,sources)){
+  await api.updateParticipant(room,x.identity,rights([]));
+  throw Error('Permissão não confirmada');
+ }
+ // Também interrompe uma faixa já publicada se o servidor ainda a apresentar.
+ for(const t of result.tracks||[]){
+  if(viewerSources.includes(t.source)&&!sources.includes(t.source)&&!t.muted&&t.sid){
+   try{
+    const muted=await api.mutePublishedTrack(room,x.identity,t.sid,true);
+    if(!muted?.muted)throw Error('Faixa ainda ativa');
+   }catch(err){
+    const current=await api.getParticipant(room,x.identity);
+    if(current.tracks?.some(track=>track.sid===t.sid&&!track.muted))throw err;
+   }
+  }
+ }
+}
+async function batch(items,fn){
+ for(let i=0;i<items.length;i+=8)await Promise.all(items.slice(i,i+8).map(fn));
+}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const fail=(status,error)=>res.status(status).json({error});
@@ -25,8 +62,8 @@ export default async function handler(req,res){
  }
  const bearer=req.headers.authorization||'';
  if(!/^Bearer [a-zA-Z0-9._-]{20,6000}$/.test(bearer))return fail(401,'Entre no MRG');
- const {acao,codigo,alvo}=req.body||{};
- if(!uuid.test(codigo)||!['entrar','liberar','silenciar','silenciarTodos','revisar','encerrar'].includes(acao))return fail(400,'Ação inválida');
+ const {acao,codigo,alvo,midia,permitir}=req.body||{};
+ if(!uuid.test(codigo)||!['entrar','liberar','silenciar','silenciarTodos','midia','revisar','encerrar'].includes(acao))return fail(400,'Ação inválida');
  const {LIVEKIT_URL:url,LIVEKIT_API_KEY:key,LIVEKIT_API_SECRET:secret,SUPABASE_PUBLISHABLE_KEY:apikey}=env;
  const max=Number(env.MRG_LIVE_MAX||3);
  if(!/^wss:\/\/[a-z0-9-]+\.livekit\.cloud$/.test(url)||!key||!secret||!apikey||!Number.isInteger(max)||max<2||max>100)return fail(503,'Piloto ainda não configurado');
@@ -45,13 +82,14 @@ export default async function handler(req,res){
   const room='mrg-'+codigo;
   const api=new RoomServiceClient(url.replace('wss:','https:'),key,secret);
   if(acao==='entrar'){
-   const rooms=await api.listRooms([room]);
+   let rooms=await api.listRooms([room]);
    if(!rooms.length){
     if(!host)return fail(409,'Aguardando o apresentador');
-    await api.createRoom({name:room,maxParticipants:max,emptyTimeout:60,departureTimeout:15});
+    rooms=[await api.createRoom({name:room,maxParticipants:max,emptyTimeout:60,departureTimeout:15,metadata:JSON.stringify({[policyKey]:policyFor(true,true)})})];
    }else if(rooms[0].maxParticipants!==max)return fail(409,'Limite da sala divergente');
    const token=new AccessToken(key,secret,{identity:s.id,name:String(s.nome||'Associado').slice(0,48),ttl:Math.min(90,Math.max(1,Math.floor((Date.parse(s.fim)-Date.now())/1000)))});
-   token.addGrant({room,roomJoin:true,canSubscribe:true,canPublish:host,canPublishData:false,canUpdateOwnMetadata:false,...(host?{canPublishSources:hostSources}:{})});
+   const sources=host?hostSources:sourcesFor(policyOf(rooms[0])||policyFor(),s.id);
+   token.addGrant({room,roomJoin:true,canSubscribe:true,canPublish:sources.length>0,canPublishData:false,canUpdateOwnMetadata:false,canPublishSources:sources});
    return res.status(200).json({url,token:await token.toJwt()});
   }
   if(acao==='encerrar'){
@@ -60,27 +98,45 @@ export default async function handler(req,res){
   }else{
    const online=(await api.listParticipants(room)).filter(x=>x.identity!==s.id);
    const allowed=new Map((s.autorizados||[]).map(x=>[x.id,x]));
+   const authorized=online.filter(x=>allowed.has(x.identity));
+   const rooms=await api.listRooms([room]);
+   if(!rooms.length)return fail(409,'Sala indisponível');
+   const actual=rooms[0],existing=policyOf(actual);
    if(acao==='revisar'){
     for(const x of online)if(!allowed.has(x.identity))await api.removeParticipant(room,x.identity);
+    // Reaplica as permissões após reconexões e tokens emitidos antes da moderação.
+    if(existing)await batch(authorized,x=>applyRights(api,room,x,sourcesFor(existing,x.identity)));
    }else{
-    const grant=acao==='liberar';
-    const selected=acao==='silenciarTodos'?online:online.filter(x=>x.identity===alvo);
-    if(acao!=='silenciarTodos'&&(!selected.length||!uuid.test(alvo)))return fail(400,'Participante indisponível');
-    if(grant&&!allowed.get(alvo)?.mao)return fail(403,'Aguarde o pedido de palavra');
-    const rights=publish=>({permission:{
-     canSubscribe:true,canPublish:publish,canPublishSources:publish?viewerSources:[],canPublishData:false,canUpdateMetadata:false
-    }});
-    await Promise.all(selected.map(async x=>{
-     const result=await api.updateParticipant(room,x.identity,rights(grant));
-     const p=result?.permission, sources=p?.canPublishSources||[];
-     const valid=result?.identity===x.identity&&p?.canPublish===grant&&(!grant||
-      (p.canSubscribe&&!p.canPublishData&&!p.canUpdateMetadata&&sources.length===viewerSources.length&&viewerSources.every(t=>sources.includes(t))));
-     if(!valid){
-      if(grant)await api.updateParticipant(room,x.identity,rights(false));
-      throw Error('Permissão não confirmada');
+    const legacy=acao!=='midia';
+    const all=legacy?acao==='silenciarTodos':alvo==='todos';
+    const fields=legacy?['mic','cam']:[midia];
+    const grant=legacy?acao==='liberar':permitir;
+    if(fields.some(f=>f!=='mic'&&f!=='cam')||typeof grant!=='boolean')return fail(400,'Controle inválido');
+    if(!all&&(!uuid.test(alvo)||alvo===s.id||!authorized.some(x=>x.identity===alvo)))return fail(400,'Participante indisponível');
+    const p=existing||policyFor();
+    if(!existing){
+     for(const x of authorized){const src=currentSources(x);p.individual[x.identity]={mic:src.includes(TrackSource.MICROPHONE),cam:src.includes(TrackSource.CAMERA)}}
+    }
+    // A configuração dura somente nesta sala, inclusive para quem entrar novamente.
+    for(const f of fields){
+     if(all){
+      p[f]=grant;
+      for(const [id,v] of Object.entries(p.individual)){delete v[f];if(!Object.keys(v).length)delete p.individual[id]}
+     }else{
+      const v=p.individual[alvo]||{};
+      if(p[f]===grant)delete v[f];else v[f]=grant;
+      if(Object.keys(v).length)p.individual[alvo]=v;else delete p.individual[alvo];
      }
-    }));
-    if(grant)await rpc('atender',{codigo,alvo});
+    }
+    const metadata=JSON.stringify({...metadataOf(actual),[policyKey]:p});
+    if(metadata.length>16000)return fail(409,'Limite de controles da sala');
+    const updated=await api.updateRoomMetadata(room,metadata);
+    if(updated?.metadata!==metadata)return fail(503,'Controle não confirmado');
+    const selected=all?authorized:authorized.filter(x=>x.identity===alvo);
+    await batch(selected,x=>applyRights(api,room,x,sourcesFor(p,x.identity)));
+    if(grant&&fields.includes('mic')){
+     await batch(selected.filter(x=>allowed.get(x.identity)?.mao),x=>rpc('atender',{codigo,alvo:x.identity}));
+    }
    }
   }
   return res.status(200).json({ok:true});
