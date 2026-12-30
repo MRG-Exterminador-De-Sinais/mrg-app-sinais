@@ -238,7 +238,7 @@ async function ativarNesteCelular(nova){
  if(error){voltarParaLoginMobile(error);throw error;}
 }
 function scopeData(){return {canal,pessoa,...(canal==='privado-grupo'?window.mrgSalasContext?.()||{}:{})}}
-function erase(){disciplina.limpar();limparPin();fecharMenuMsg();fecharInfo();window.mrgTools?.reset();window.mrgMencoesReset?.();mrgJumpPrev=null;version++;limparVozDoChat();visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
+function erase(){window.mrgEventosLimpar?.();disciplina.limpar();limparPin();fecharMenuMsg();fecharInfo();window.mrgTools?.reset();window.mrgMencoesReset?.();mrgJumpPrev=null;version++;limparVozDoChat();visto?.disconnect();cards.clear();filaRec.clear();clearTimeout(confirmaTimer);last=null;sig='';prev=[];novas=[];mais=false;show('anteriores',false);revoke();$('stream').replaceChildren()}
 function reset(){mrgLimparUsoAdmin();disciplina.sair();
  $('perfilInicial').close();$('formInicial').reset();$('avisoInicial').textContent='';
  window.mrgAlertasLogout?.();window.mrgSalasReset?.();
@@ -288,7 +288,7 @@ function nav(){
  const volta=adm&&pv&&pessoa?(retornoSuporte==='geral'?'‹ Grupo Livre':'‹ Caixa de suporte'):'‹ Conversas';
  $('voltarConversas').textContent=document.body.classList.contains('mrg-fio')?'‹':volta;
  $('voltarConversas').setAttribute('aria-label',volta.replace(/^‹\s*/,''));
- window.mrgSalasNav?.();ajustarTopoGrupo();window.mrgAlertasPintar?.();
+ window.mrgSalasNav?.();ajustarTopoGrupo();window.mrgEventosNav?.();window.mrgAlertasPintar?.();
 }
 function notify(){
  if($('mute').checked||document.visibilityState!=='visible')return;
