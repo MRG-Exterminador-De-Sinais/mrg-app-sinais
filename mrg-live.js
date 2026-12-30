@@ -246,6 +246,8 @@ function setup(s,e,R,T){
  const style=make('style',`
  .tools,.more{display:flex;gap:4px;flex-wrap:wrap;padding:5px;background:#152f3d}
  .tools button,.more button{font-size:12px;min-height:32px}
+ .tools .mrg-mic-viewer{background:#137553;font-weight:750}
+ .tools .mrg-mic-viewer[aria-pressed=true]{background:#832e40}
  .more{max-height:33dvh;overflow:auto;display:block;flex:none}
  .more form{display:flex;gap:4px}.more input{min-width:0;flex:1;color:white;background:#0c1927;border:1px solid #628396;border-radius:7px;padding:6px}
  .people>div,.lines p{overflow-wrap:anywhere;margin:5px 0}
@@ -263,32 +265,43 @@ function setup(s,e,R,T){
  tools.className='tools';more.className='more';thumbs.className='thumbs';people.className='people';lines.className='lines';
  more.hidden=comments.hidden=people.hidden=true;more.append(people,comments);
  ui.panel.append(thumbs,tools,more,audios);
+ let raised=false,screen;
  const draw=()=>{
   if(s.closed)return;
   const list=[me,...room.remoteParticipants.values()];
   people.replaceChildren();count.textContent='Online · '+list.length;
   for(const v of list){
-   const row=make('div'),raised=current.autorizados?.some(x=>x.id===v.identity&&x.mao);
-   row.append(make('span',(raised?'✋ ':'')+(v.name||'Associado')+(v===me?' · você':'')+(speaker===v?' · falando':'')));
+   const row=make('div'),requesting=current.autorizados?.some(x=>x.id===v.identity&&x.mao);
+   row.append(make('span',(requesting?'✋ ':'')+(v.name||'Associado')+(v===me?' · você':'')+(speaker===v?' · falando':'')+(host&&v!==me&&v.permissions?.canPublish?(v.isMicrophoneEnabled?' · microfone conectado':' · palavra liberada'):'')));
    if(host&&v!==me){
-    if(raised)btn('Liberar',async()=>{await api('liberar',codigo,v.identity);refresh()},row);
+    if(requesting&&!v.permissions?.canPublish)btn('Liberar microfone',async()=>{await api('liberar',codigo,v.identity);ui.status('Palavra liberada. O associado deve tocar em Ligar microfone.');refresh()},row);
     if(v.permissions?.canPublish)btn('Silenciar',()=>api('silenciar',codigo,v.identity),row);
    }
    people.append(row);
   }
-  mic.hidden=cam.hidden=!host&&!me.permissions?.canPublish;
-  if(hand)hand.hidden=!!me.permissions?.canPublish;
-  mic.textContent=me.isMicrophoneEnabled?'Desligar microfone':'Ligar microfone';
+  const allowed=host||!!me.permissions?.canPublish;
+  mic.hidden=false;cam.hidden=!allowed;
+  mic.textContent=allowed?(me.isMicrophoneEnabled?'🎙 Desligar microfone':'🎙 Ligar microfone'):(raised?'✋ Aguardando liberação · cancelar':'🎙 Pedir para falar');
+  mic.setAttribute('aria-pressed',String(allowed&&me.isMicrophoneEnabled));
+  mic.title=allowed?'Liga ou desliga seu microfone':raised?'Cancelar pedido de fala':'Solicitar ao apresentador permissão para falar';
   cam.textContent=me.isCameraEnabled?'Desligar câmera':'Ligar câmera';
   if(screen)screen.textContent=me.isScreenShareEnabled?'Parar tela':'Compartilhar tela';
  };
  const open=panel=>{const hide=!more.hidden&&!panel.hidden;more.hidden=hide;people.hidden=hide||panel!==people;comments.hidden=hide||panel!==comments;ui.resize()};
  const count=btn('Online',()=>{draw();open(people)},tools);
- const mic=btn('Ligar microfone',async()=>{
+ const mic=btn('🎙 Ligar microfone',async()=>{
+  if(!host&&!me.permissions?.canPublish){
+   const pedir=!raised;
+   await live('mao',{codigo,pedir});
+   // Solicitar a palavra não ativa o microfone nem altera a reprodução.
+   raised=pedir&&!me.permissions?.canPublish;
+   ui.status(me.permissions?.canPublish?'Palavra liberada. Toque em Ligar microfone.':raised?'Pedido enviado. Aguarde a liberação do apresentador.':'Pedido de fala cancelado.');
+   draw();return;
+  }
   const enable=!me.isMicrophoneEnabled;
   try{
    await me.setMicrophoneEnabled(enable);
-   ui.status(me.isMicrophoneEnabled?'Microfone ligado.':enable?'Microfone sem publicação. Confira a entrada.':'Microfone desligado.');
+   ui.status(me.isMicrophoneEnabled?'Microfone ligado. Você pode falar.':enable?'Microfone sem publicação. Confira a entrada.':'Microfone desligado.');
   }catch(err){
    const reason={
     NotAllowedError:'Permita o microfone no navegador e no sistema.',
@@ -300,8 +313,8 @@ function setup(s,e,R,T){
    ui.status(!enable?'Falha ao desligar. Confira o microfone.':reason||'Falha no microfone. Verifique entrada e permissão para falar.');
   }finally{draw()}
  },tools);
+ if(!host)mic.classList.add('mrg-mic-viewer');
  const cam=btn('Ligar câmera',async()=>{await me.setCameraEnabled(!me.isCameraEnabled);draw()},tools);
- let screen,hand;
  if(host){
   const help=make('div');help.hidden=true;help.style.cssText='flex-basis:100%;padding:4px';
   const link=make('input');link.type='text';link.readOnly=true;link.value=liveLink(codigo);
@@ -342,10 +355,6 @@ function setup(s,e,R,T){
   },tools);
   btn('Silenciar todos',()=>api('silenciarTodos',codigo),tools);
   btn('Encerrar live',async()=>{if(confirm('Encerrar a live para todos?')){await api('encerrar',codigo);closeLive();refresh()}},tools);
- }else{
-  let raised=false;
-  hand=btn('✋ Pedir a palavra',async b=>{await live('mao',{codigo,pedir:!raised});raised=!raised;b.textContent=raised?'Cancelar pedido':'✋ Pedir a palavra'},tools);
-  s.granted=()=>{raised=false;hand.textContent='✋ Pedir a palavra'};
  }
  const pending=new Set();
  function playbackState(){
@@ -353,16 +362,16 @@ function setup(s,e,R,T){
  }
  function playRemote(a){
   return a.play().then(()=>{pending.delete(a);playbackState()},()=>{
-   if(!s.closed&&a.isConnected){pending.add(a);playbackState();ui.status('Toque em Ativar som.')}
+   if(!s.closed&&a.isConnected){pending.add(a);playbackState();ui.status(host?'Toque em Ouvir participantes para liberar o áudio.':'Toque em Ouvir live para liberar o áudio. Para falar, use o microfone.')}
   });
  }
- const audioButton=btn('Ativar som',async b=>{
+ const audioButton=btn(host?'🔊 Ouvir participantes':'🔊 Ouvir live',async b=>{
   const resume=room.startAudio();
   const tracks=Array.from(audios.querySelectorAll('audio'));
   const results=await Promise.allSettled([resume,...tracks.map(playRemote)]);
   playbackState();
   if(results[0].status==='rejected'||!b.hidden){b.hidden=false;ui.status('Som bloqueado. Toque novamente e confira o navegador.')}
-  else ui.status(tracks.length?'Reprodução liberada.':'Aguardando áudio do apresentador.');
+  else ui.status(tracks.length?'Reprodução liberada.':host?'Aguardando áudio dos associados.':'Aguardando áudio do apresentador.');
  },tools);
  const visible=btn('Ocultar câmeras',b=>{thumbs.hidden=!thumbs.hidden;b.textContent=thumbs.hidden?'Mostrar câmeras':'Ocultar câmeras'},tools);
  const width=make('input');width.type='range';width.min='210';width.max=String(Math.max(210,innerWidth-20));width.value=String(Math.min(500,innerWidth-24));width.setAttribute('aria-label','Largura da live');width.style.width='85px';width.oninput=()=>{ui.host.style.width=width.value+'px';ui.panel.style.width='100%';ui.resize()};tools.append(width);
@@ -458,12 +467,12 @@ function setup(s,e,R,T){
  function permission(){
   if(s.closed||host)return;
   if(me.permissions?.canPublish){
-   s.granted();ui.status('Palavra liberada. Toque em Ligar microfone para falar.');
+   raised=false;ui.status('Palavra liberada. Toque em Ligar microfone para falar.');
   }else{
-   me.setMicrophoneEnabled(false).catch(()=>{});me.setCameraEnabled(false).catch(()=>{});
+   raised=false;me.setMicrophoneEnabled(false).catch(()=>{});me.setCameraEnabled(false).catch(()=>{});
    ui.status('Participação encerrada.');
   }
-  draw();
+  draw();playbackState();
  }
  const event=window.LivekitClient.ParticipantEvent.ParticipantPermissionsChanged;
  me.on(event,permission);
@@ -525,6 +534,6 @@ function setup(s,e,R,T){
   };
   btn('Comentários',()=>{open(comments);read()},tools);s.poll=setInterval(read,5000);
  }else tools.append(make('small','Comentários reservados aos integrantes do grupo.'));
- draw();
+ draw();playbackState();
 }
 })();
