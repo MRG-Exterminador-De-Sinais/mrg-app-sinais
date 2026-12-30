@@ -598,7 +598,20 @@ function atualizarStatusCabecalhoP1(email="",estado="",sessaoAtiva=false){
     else {texto="STATUS EM ANÁLISE";classe="publico"}
   }
   if(statusEl){statusEl.textContent=texto;statusEl.className=`header-status-tipo ${classe}`.trim()}
-  if(emailLinha){emailLinha.textContent=sessaoAtiva?(email||""):"";emailLinha.classList.toggle("escondido",!sessaoAtiva)}
+  if(emailLinha){
+    const chave=Symbol();emailLinha.mrgExibicao=chave;
+    emailLinha.classList.toggle("escondido",!sessaoAtiva);
+    emailLinha.textContent="";
+    if(sessaoAtiva){
+      const conta=String(email||"").trim().toLowerCase();
+      (async()=>{
+        const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(conta));
+        if(emailLinha.mrgExibicao!==chave)return;
+        const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+        emailLinha.textContent=["e5eba79ceaaa51afb2061b830e18a18384b5abb60517516e41de10e5597b2703","ebd906b3e8da5a2dd9b392cec311e02d2d33eba0e4be78914c768e25f5f2cb82"].includes(hash)?"MRG Exterminador de Sinais Administrador":email||"";
+      })().catch(()=>{});
+    }
+  }
   if(box)box.classList.remove("escondido");
 }
 function atualizarRelogioCabecalhoP1(){

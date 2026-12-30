@@ -95,14 +95,45 @@ function notify(e){
   return r.showNotification('Comunidade MRG',{body:e.aberta?'🔴 Live em andamento':'Live logo mais · '+dateFmt.format(new Date(e.inicio))+' Brasília',tag:'mrg-live-'+e.codigo,data:{live:e.codigo},icon:'/comunidade-chat-192.png'});
  }).catch(()=>{});
 }
+let okAtual='';
+if(!comunidade){
+ box.id='mrgFaixaLive';
+ const css=make('style',`
+ #mrgFaixaLive{position:relative;z-index:2147482000;width:max-content;max-width:100%;margin:0 0 0 max(2px,env(safe-area-inset-left));flex:none}
+ html.mrg-a5-p3 #mrgFaixaLive{position:fixed;top:1px;left:0}
+ html.mrg-a5-p3:has(#mrgFaixaLive:not([hidden])) #mrgA5Panel{padding-top:max(17px,env(safe-area-inset-top,0px))!important}
+ `);
+ document.head.append(css);
+ root.append(make('style',`
+ nav{display:block;margin:0;padding:0;border:0;border-radius:5px;background:#102d39;font:600 10px/15px system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+ nav>small:first-child{display:none}
+ nav>small,nav>button.join{display:block;font:inherit;line-height:15px;padding:0 4px;border:0;white-space:nowrap}
+ nav>small[role=status]:empty{display:none}
+ nav>small[role=status]{position:fixed;top:40%;left:8%;width:84%;white-space:normal;background:#122838;font-size:14px;padding:8px}
+ .aviso{position:fixed;left:50%;top:max(22px,env(safe-area-inset-top,0px));transform:translateX(-50%);max-height:min(155px,65vh);overflow:auto;width:min(310px,85vw);padding:14px;background:#122838;color:white;border:1px solid #5796a9;border-radius:14px;box-shadow:0 5px 26px #0009;text-align:center;overflow-wrap:anywhere;white-space:normal;font:14px/1.4 system-ui}
+ .aviso button{margin-top:10px;width:100%;background:#137553;font-weight:bold}
+ `));
+}
+function faixa(e,title){
+ const app=document.getElementById('mrgApp');
+ const host=document.documentElement.classList.contains('mrg-a5-p3')?document.body:app||document.body;
+ if(box.parentNode!==host||host.firstElementChild!==box)host.prepend(box);
+ if(e.aberta)return;
+ const key='mrg.live.ok.1:'+user+':'+e.codigo+':'+e.inicio;
+ if(okAtual===key)return;
+ try{if(localStorage.getItem(key)==='1')return}catch{}
+ const aviso=make('section');aviso.className='aviso';aviso.setAttribute('role','dialog');aviso.setAttribute('aria-label','Live logo mais');
+ aviso.append(make('strong','Live logo mais'),make('div',title.textContent));
+ btn('OK',()=>{okAtual=key;try{localStorage.setItem(key,'1')}catch{}aviso.remove()},aviso);
+ nav.append(aviso);
+}
 function render(){
  const e=current;
  const agendar=e.gestor&&comunidade&&window.top===window;
  nav.replaceChildren();box.hidden=!!session||(!agendar&&!e.codigo);
  if(box.hidden)return;
- if(!comunidade){box.style.cssText='position:fixed;top:6px;right:8px;width:max-content;max-width:min(350px,92vw);z-index:2147482000';}
  if(e.codigo){
-  const title=make('small',e.titulo+' · '+e.publico.toUpperCase()+' · '+dateFmt.format(new Date(e.inicio))+' Brasília');nav.append(title);
+  const title=make('small',e.titulo+' · '+e.publico.toUpperCase()+' · '+dateFmt.format(new Date(e.inicio))+' Brasília');nav.append(title);if(!comunidade)faixa(e,title);
   const remaining=Date.parse(e.inicio)-Date.now()-clock;
   if(!e.aberta){
    const n=Math.max(0,Math.ceil(remaining/1000));

@@ -3186,7 +3186,21 @@ function mrgLiberarApp(email){
   MRG_AVISOS_ATIVOS=true;
   document.getElementById("mrgLoginOverlay").classList.add("escondido");
   document.getElementById("mrgApp").classList.add("mrg-logado");
-  const p1e=document.getElementById("p1Email"); if(p1e)p1e.textContent=email||"--";
+  const p1e=document.getElementById("p1Email");
+  if(p1e){
+    const rotulo=p1e.previousSibling;
+    const conta=String(email||"").trim().toLowerCase();
+    const chave=Symbol();p1e.mrgExibicao=chave;
+    rotulo.textContent="";p1e.textContent="--";
+    (async()=>{
+      const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(conta));
+      if(p1e.mrgExibicao!==chave)return;
+      const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+      const adm=["e5eba79ceaaa51afb2061b830e18a18384b5abb60517516e41de10e5597b2703","ebd906b3e8da5a2dd9b392cec311e02d2d33eba0e4be78914c768e25f5f2cb82"].includes(hash);
+      rotulo.textContent=adm?"":"E-MAIL LOGADO · ";
+      p1e.textContent=adm?"MRG Exterminador de Sinais Administrador":email||"--";
+    })().catch(()=>{});
+  }
   mrgAplicarPermissoesVisuais();
   mrgSetLoginMsg("Acesso liberado.","ok");
   carregarTudo();
@@ -7395,5 +7409,5 @@ function mrgP3DestaqueHistorico(limite){
   for(const botao of barra.querySelectorAll("[data-mrg-destaque]"))botao.setAttribute("aria-pressed",String(Number(botao.dataset.mrgDestaque)===limite));
 }
 </script>
-<script defer src="/mrg-copy-feedback.js?v=1"></script><script defer src="/mrg-live.js?v=6"></script></body>
+<script defer src="/mrg-copy-feedback.js?v=1"></script><script defer src="/mrg-live.js?v=7"></script></body>
 </html>
