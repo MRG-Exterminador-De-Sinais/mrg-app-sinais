@@ -192,6 +192,7 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <div class="menu-adm">
   <button id="menuResumo" class="ativo" onclick="mostrarSecaoAdm('resumo')">📊 RESUMO</button>
   <button id="menuComunidade" onclick="mostrarSecaoAdm('comunidade')">💬 CONTROLE DA COMUNIDADE</button>
+  <button id="menuAuditoria" onclick="mostrarSecaoAdm('auditoria')">🔎 UTILIZAÇÃO <span id="mrgAuditoriaQtd" hidden aria-live="polite" style="display:none;border-radius:999px;background:#ffcf6a;color:#171717;font-weight:900;padding:2px 7px"></span></button>
   <button id="menuClientes" onclick="mostrarSecaoAdm('clientes')">👥 CLIENTES <span id="mrgCadastroPendentesMenuV1" hidden aria-live="polite" style="display:none;border-radius:999px;background:#ffcf6a;color:#171717;font-weight:900;padding:2px 7px"></span></button>
   <button id="menuVencimentos" onclick="mostrarSecaoAdm('vencimentos')">📅 VENCIMENTOS / GRUPOS</button>
   <button id="menuFinanceiro" onclick="mostrarSecaoAdm('financeiro')">💰 FINANCEIRO</button>
@@ -216,6 +217,14 @@ body.mrg-pago-aberto{position:fixed;top:var(--mrg-pago-top,0px);left:0;right:0;w
 <p id="mrgUsoInfo" class="linha" aria-live="polite"></p><div id="mrgUsoUsuarios"></div>
 </div></section>
 
+<section id="secaoAuditoria" class="secao-adm escondido"><div class="card">
+<div class="titulo">AUDITORIA DE UTILIZAÇÃO MRG</div>
+<p class="linha">Somente para revisão do administrador. Não bloqueia, modifica planos nem comprova utilização irregular. Registros de conexão do próprio MRG, por até 30 dias.</p>
+<select id="mrgAuditoriaFiltro" aria-label="Filtrar associados"><option value="pendentes">Com alertas pendentes</option><option value="alertas">Todos com alertas</option><option value="todos">Todos os associados</option></select>
+<input id="mrgAuditoriaBusca" type="search" placeholder="Buscar nome ou e-mail">
+<button id="mrgAuditoriaAtualizar" type="button">ATUALIZAR AUDITORIA</button>
+<p id="mrgAuditoriaInfo" class="linha" aria-live="polite"></p><div id="mrgAuditoriaDetalhe" hidden></div><div id="mrgAuditoriaLista"></div>
+</div></section>
 <section id="secaoResumo" class="secao-adm">
   <div class="card">
     <div class="titulo">RESUMO FINANCEIRO DO MÊS</div>
@@ -844,12 +853,13 @@ async function mrgTesteFreeAdmAlternar(){
 }
 
 function mostrarSecaoAdm(nome){
-  ["Resumo","Comunidade","Clientes","Vencimentos","Elite","Financeiro","Avisos","Conteudos","Contato","Operacional","ListasFuturas","ProjecoesAcesso"].forEach(n=>{
+  ["Resumo","Comunidade","Auditoria","Clientes","Vencimentos","Elite","Financeiro","Avisos","Conteudos","Contato","Operacional","ListasFuturas","ProjecoesAcesso"].forEach(n=>{
     const sec=$("secao"+n),btn=$("menu"+n);
     if(sec)sec.classList.toggle("escondido",n.toLowerCase()!==nome);
     if(btn)btn.classList.toggle("ativo",n.toLowerCase()===nome);
   });
   if(nome==="comunidade")mrgUsoAdmCarregar();
+  if(nome==="auditoria")window.mrgAuditoriaUsoAbrir?.();
   if(nome==="conteudos"){carregarContratosAdm();carregarConteudosAdm();}
   if(nome==="contato"){carregarContatoAdm();}
   if(nome==="operacional"){carregarPlataformasAdm();mrgP4CarregarControle(true);}
@@ -1040,7 +1050,7 @@ async function salvarContatoAdm(){
 }
 
 async function entrar(){const email=$("loginEmail").value.trim(),password=$("loginSenha").value.trim();if(!email||!password){$("loginMsg").innerHTML="<span class='erro'>Informe e-mail e senha.</span>";return}if(email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){$("loginMsg").innerHTML="<span class='erro'>Este e-mail não é administrador.</span>";return}const{error}=await db.auth.signInWithPassword({email,password});if(error){$("loginMsg").innerHTML="<span class='erro'>Login inválido ou e-mail não confirmado.</span>";return}verificarAdmin()}
-async function verificarAdmin(){const{data}=await db.auth.getSession();const u=data?.session?.user;if(!u){$("loginBox").classList.remove("escondido");$("adminBox").classList.add("escondido");return}if(String(u.email).toLowerCase()!==ADMIN_EMAIL.toLowerCase()){await db.auth.signOut();return}$("loginBox").classList.add("escondido");$("adminBox").classList.remove("escondido");window.mrgProgramacao?.(db,$("menuListasFuturas"));$("adminEmail").innerText=u.email;await carregarUsuarios();await mrgTesteFreeAdmConsultar();await carregarEstadoManutencao();await carregarModelosFinanceiros();await carregarAvisosAdmin();await carregarNovosCadastros();await carregarContatoAdm();await carregarPlataformasAdm();try{await carregarListaFuturaAdm(true)}catch(e){console.warn("Listas Futuras ainda não disponíveis:",e)}}
+async function verificarAdmin(){const{data}=await db.auth.getSession();const u=data?.session?.user;if(!u){$("loginBox").classList.remove("escondido");$("adminBox").classList.add("escondido");return}if(String(u.email).toLowerCase()!==ADMIN_EMAIL.toLowerCase()){await db.auth.signOut();return}$("loginBox").classList.add("escondido");$("adminBox").classList.remove("escondido");window.mrgProgramacao?.(db,$("menuListasFuturas"));$("adminEmail").innerText=u.email;window.mrgAuditoriaUsoResumo?.();await carregarUsuarios();await mrgTesteFreeAdmConsultar();await carregarEstadoManutencao();await carregarModelosFinanceiros();await carregarAvisosAdmin();await carregarNovosCadastros();await carregarContatoAdm();await carregarPlataformasAdm();try{await carregarListaFuturaAdm(true)}catch(e){console.warn("Listas Futuras ainda não disponíveis:",e)}}
 async function carregarControleEnvio(){const{data,error}=await db.from("controle_envio").select("*").eq("id",1).single();if(error||!data){$("statusControleEnvio").innerText="Erro ao carregar controle operacional.";return}window.CONTROLE_ENVIO=data;$("mensagemControleEnvio").value=data.mensagem||"";atualizarBotoesControle()}
 function atualizarBotoesControle(){const c=window.CONTROLE_ENVIO,s=c.snarpy_ativo===true,h=c.hyper_ativo===true,t=s&&h;[["btnSnarpy",s,"SNARPY"],["btnHyper",h,"HYPER"],["btnTodos",t,"TODOS"]].forEach(([id,on,n])=>{const b=$(id);b.innerText=(on?"🟢 ":"🔴 ")+n;b.className="btn-toggle "+(on?"ativo":"pausado")});$("statusControleEnvio").innerText=t?"Envio de novos sinais liberado.":!s&&!h?"Novos sinais pausados para SNARPY e HYPER.":!s?"Novos sinais SNARPY pausados. HYPER liberado.":"Novos sinais HYPER pausados. SNARPY liberado."}
 async function salvarControleEnvio(s,h,m=null){const p={snarpy_ativo:s,hyper_ativo:h,atualizado_em:agoraISO()};if(m!==null)p.mensagem=m;const{error}=await db.from("controle_envio").update(p).eq("id",1);if(error){alert(error.message);return false}Object.assign(window.CONTROLE_ENVIO,p);atualizarBotoesControle();return true}
@@ -1448,7 +1458,7 @@ function renderizarUsuarios(lista){
       :"";
     return `<div class="usuario-card"><div class="nome">${n}</div><div class="linha"><b>E-mail:</b> ${e}</div><div class="linha"><b>Telefone:</b> ${t}</div><div class="linha"><b>Acesso:</b> ${badgeNivelAcesso(u)}</div>${cortesiaInicialAtivaAdm(u)?`<div class="linha"><b>Cortesia até:</b> ${formatarDataHoraBR(u._cortesiaInicial.fim_em)}</div>`:""}${extraFree}<div class="linha"><b>Financeiro:</b> ${badgeFinanceiro(st)}</div><div class="linha"><b>Último pagamento:</b> ${formatarDataBR(u.data_ultimo_pagamento)}</div><div class="linha"><b>Validade paga:</b> ${formatarDataBR(u.validade_fim)}</div><div class="linha"><b>Carência até:</b> ${formatarDataBR(u.carencia_ate)}</div><div class="linha"><b>Plano financeiro:</b> ${mrgPlanoRotulo(u)}</div>${beneficioMentoriaAdm(u)}<div class="linha"><b>P3 e P4 (PRO):</b> ${statusP4Usuario(u)}</div>${mrgP4BotoesUsuario(u)}<div class="acoes"><button class="pequeno pago" onclick="abrirModalPago('${u.id}')">PAGO</button><button class="pequeno free" onclick="abrirModalFree('${u.id}')">FREE</button>${(u.bloqueio_administrativo===true || String(u.nivel_acesso||"").toUpperCase()==="BLOQUEADO")
 ?`<button class="pequeno free" onclick="desbloquearUsuario('${u.id}')">DESBLOQUEAR</button>`
-:`<button class="pequeno bloquear" onclick="bloquearUsuario('${u.id}')">BLOQUEAR</button>`}${btnReativar}</div><div class="acoes"><button class="pequeno whats" onclick="abrirWhatsapp('${esc(t)}','${esc(n)}','${esc(e)}')">WHATSAPP</button><button class="pequeno cobranca" onclick="abrirCobranca('${u.id}','${esc(t)}','${esc(n)}','${esc(e)}')">COBRANÇA</button><button class="pequeno hist" onclick="abrirHistorico('${u.id}','${esc(n)}')">HISTÓRICO</button><button class="pequeno hist" id="mrgRecBtn-${u.id}" type="button" onclick="mrgRecuperarAssociado('${u.id}')">RECUPERAR SENHA</button></div></div>`;
+:`<button class="pequeno bloquear" onclick="bloquearUsuario('${u.id}')">BLOQUEAR</button>`}${btnReativar}</div><div class="acoes"><button class="pequeno whats" onclick="abrirWhatsapp('${esc(t)}','${esc(n)}','${esc(e)}')">WHATSAPP</button><button class="pequeno cobranca" onclick="abrirCobranca('${u.id}','${esc(t)}','${esc(n)}','${esc(e)}')">COBRANÇA</button><button class="pequeno hist" onclick="abrirHistorico('${u.id}','${esc(n)}')">HISTÓRICO</button><button class="pequeno hist" id="mrgRecBtn-${u.id}" type="button" onclick="mrgRecuperarAssociado('${u.id}')">RECUPERAR SENHA</button><button type="button" class="pequeno hist" onclick="window.mrgAuditoriaUsoAssociado?.('${u.id}')">HISTÓRICO DE UTILIZAÇÃO</button></div></div>`;
   }).join("")
   Array.from($("listaUsuarios").querySelectorAll(".usuario-card")).forEach(card=>{
     const bruto=card.innerText||"";
@@ -2658,5 +2668,6 @@ limparFormularioAviso();
 })();
 </script>
 <script src="/mrg-controle-comunidade.js?v=1"></script>
+<script src="/mrg-uso-auditoria.js?v=1"></script>
 </body>
 </html>
