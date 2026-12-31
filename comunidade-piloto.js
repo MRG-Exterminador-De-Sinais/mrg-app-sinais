@@ -704,7 +704,7 @@ const disciplina=(()=>{
    estado=novo;pintar();return novo.fase!==3;
   }catch{return g===geracao&&estado.fase!==3}
  }
- return {opcoes,limpar,sair,verificar};
+ return {opcoes,limpar,sair,verificar,total31:()=>!!estado.zerar&&podeEnviar};
 })();
 
 let mrgUsoUltimo=0,mrgUsoIdentidade='',mrgUsoEmCurso=false,mrgEntradaUltimo=0,mrgEntradaIds=[],mrgEntradaEmCurso=false;
@@ -1388,9 +1388,12 @@ function ativarMenuMensagem(card,row,direta){
  const abrir=()=>{
    clearTimeout(timer);const x=row();if(!x||!card.isConnected)return;
    menuMsg={x,direta,idDireto:directAtual?.id,ver:version};
+   const total=!direta&&grupoDeInfo()&&disciplina.total31()&&scopeData().sala!=='df902bbc-2fdf-4938-b598-c8785f51c5bc';
+   if(total)menuMsg.alvo31={c:canal==='geral'?'chat':'sala',g:scopeData().sala||null,m:x.id};
+   show('apagarTotal31',!!total);
    $('apagarMsg').textContent='Apagar para todos';show('apagarSoMim',true);
    if(x.apagada){
-    $('menuLegenda').textContent='Remove este aviso apenas da sua tela neste aparelho.';
+    $('menuLegenda').textContent=total?'Retirar este aviso só neste aparelho ou para todo o grupo?':'Remove este aviso apenas da sua tela neste aparelho.';
     $('menuGrupo').replaceChildren();
     for(const id of ['editarTexto','editarMsg','salvarMsg','infoMsg'])show(id,false);
     show('apagarMsg',false);
@@ -1431,7 +1434,7 @@ function ativarMenuMensagem(card,row,direta){
 }
 $('editarMsg').onclick=()=>{
  if(!menuMsg)return;$('menuGrupo').replaceChildren();show('infoMsg',false);$('editarTexto').value=menuMsg.x.texto;$('menuLegenda').textContent='Editar o texto da mensagem.';
- show('editarTexto',true);show('editarMsg',false);show('apagarMsg',false);show('apagarSoMim',false);show('salvarMsg',true);$('editarTexto').focus();
+ show('editarTexto',true);show('editarMsg',false);show('apagarMsg',false);show('apagarSoMim',false);show('apagarTotal31',false);show('salvarMsg',true);$('editarTexto').focus();
 };
 $('acoesMsg').addEventListener('close',()=>{menuMsg=null;});
 async function aplicarMensagem(acao){
@@ -1452,8 +1455,24 @@ async function aplicarMensagem(acao){
  }catch(err){$('menuLegenda').textContent=error(err);}
  finally{$('salvarMsg').disabled=false;$('apagarMsg').disabled=false;}
 }
+$('apagarTotal31').onclick=async()=>{
+ const item=menuMsg,a=item?.alvo31,b=$('apagarTotal31');
+ if(!a||b.disabled||item.ver!==version||!ativo||!grupoDeInfo()||!disciplina.total31()||a.g!==(scopeData().sala||null))return;
+ if(!confirm(item.x.apagada?'Retirar este aviso para todos do grupo?':'Apagar totalmente esta mensagem para todos do grupo, sem deixar aviso? Esta ação não pode ser desfeita.'))return;
+ b.disabled=true;
+ try{
+  const {data,error:err}=await chat.rpc('mrg_total31',{...a,confirmar:true});
+  if(err||data!==true)throw Error();
+  if(item.ver!==version)return;
+  if(item===menuMsg)fecharMenuMsg();
+  prev=prev.filter(x=>x.id!==a.m);novas=novas.filter(x=>x.id!==a.m);sig='';
+  if(pinEstado?.id===a.m)limparPin();
+  renderAtual();void tick(true);
+ }catch{if(item===menuMsg)$('menuLegenda').textContent='Não foi possível confirmar a exclusão. Atualize o grupo.';}
+ finally{b.disabled=false;}
+};
 $('apagarSoMim').onclick=()=>ocultarAvisoApagado(menuMsg);
-$('apagarMsg').onclick=()=>{if(menuMsg?.x&&!menuMsg.x.apagada&&confirm('Apagar esta mensagem?'))aplicarMensagem('apagar_uma');};
+$('apagarMsg').onclick=()=>{if(menuMsg?.x&&!menuMsg.x.apagada&&confirm('Apagar para todos e deixar o aviso de mensagem apagada?'))aplicarMensagem('apagar_uma');};
 $('salvarMsg').onclick=()=>aplicarMensagem('editar_minha');
 
 let directAtual=null,directRodando=false,directGeracao=0,directAntigas=[],directRecentes=[],directAssinatura='';
