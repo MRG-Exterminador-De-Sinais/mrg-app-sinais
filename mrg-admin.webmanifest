@@ -1,0 +1,25 @@
+{
+  "id": "/mrg-administrador",
+  "name": "MRG Administrador",
+  "short_name": "MRG ADM",
+  "start_url": "/admin.html",
+  "scope": "/admin.html",
+  "display": "standalone",
+  "background_color": "#060606",
+  "theme_color": "#101817",
+  "icons": [
+    {
+      "src": "/mrg-admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mrg-admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "description": "Acesso direto ao painel administrativo MRG."
+}

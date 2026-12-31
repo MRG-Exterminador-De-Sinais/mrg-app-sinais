@@ -1,0 +1,10 @@
+(()=>{'use strict';
+ const botao=document.getElementById('mrgInstalarAdm');
+ if(!botao||window.top!==window)return;
+ const instalado=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ let evento=null;
+ window.addEventListener('beforeinstallprompt',e=>{if(instalado())return;e.preventDefault();evento=e;botao.hidden=false;});
+ botao.addEventListener('click',async()=>{if(!evento)return;const e=evento;evento=null;botao.hidden=true;try{await e.prompt();await e.userChoice;}catch(_){}});
+ window.addEventListener('appinstalled',()=>{evento=null;botao.hidden=true;});
+ if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/mrg-admin-sw.js',{scope:'/admin.html'}).catch(()=>{});
+})();
