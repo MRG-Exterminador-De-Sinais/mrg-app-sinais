@@ -654,7 +654,7 @@ document.getElementById('menuListasFuturas').addEventListener('click',()=>setTim
 <div id="pagoPlanoFinanceiroStatus" class="aviso-modal" role="status"></div>
 <div id="pagoPlanoP4Status" class="aviso-modal">PRO: P1, P2, P3, P4 e P5.</div>
 <div class="aviso-modal">A validade é definida pelo ADM. PRO inclui P1 INÍCIO, P2 1WIN FREE, P3 1WIN PRO, P4 APOSTA BOOM PRO e P5 APOSTA BOOM FREE. ELITE inclui todos os acessos PRO, o grupo ELITE e direito a 15 dias de uso da janela 1K na P3 e na P4 conforme o rodízio vigente.</div></div>
-<div id="pagoCortesiaInicial" class="aviso-modal escondido" style="margin:10px 0;padding:10px;border:1px solid #42b879;border-radius:10px"><b>CORTESIA PRO+ GRATUITA</b><div class="linha">P1, P2, P3, P4 e P5 durante o prazo informado, conforme contrato de acesso. Sem cobrança e sem alterar a validade paga.</div><label for="pagoCortesiaDias" class="linha"><b>Quantidade de dias (ADM):</b></label><input id="pagoCortesiaDias" type="number" inputmode="numeric" min="1" step="1" placeholder="Digite a quantidade de dias" oninput="atualizarPreviaCortesia()"><div id="pagoCortesiaPrevia" class="linha"></div><div id="pagoCortesiaAtual" class="linha"></div><div class="linha"><b>Total recebido: R$ 0,00</b> · Histórico: CORTESIA</div><div class="linha">Ao terminar, volta à condição normal de acesso. O prazo começa na confirmação.</div></div>
+<div id="pagoCortesiaInicial" class="aviso-modal escondido" style="margin:10px 0;padding:10px;border:1px solid #42b879;border-radius:10px"><b>CORTESIA PRO+ GRATUITA</b><div class="linha">P1, P2, P3, P4 e P5 durante o prazo informado, conforme contrato de acesso. Sem cobrança e sem alterar a validade paga.</div><label for="pagoCortesiaUnidade" class="linha"><b>Unidade do prazo</b></label><select id="pagoCortesiaUnidade" onchange="trocarUnidadeCortesia()"><option value="dias">Dias</option><option value="horas">Horas</option></select><label for="pagoCortesiaDias" class="linha"><b id="pagoCortesiaRotulo">Quantidade de dias</b></label><input id="pagoCortesiaDias" type="number" inputmode="numeric" min="1" step="1" placeholder="Digite a quantidade de dias" oninput="atualizarPreviaCortesia()"><div id="pagoCortesiaPrevia" class="linha"></div><div id="pagoCortesiaAtual" class="linha"></div><div class="linha"><b>Total recebido: R$ 0,00</b> · Histórico: CORTESIA</div><div class="linha">Ao terminar, volta à condição normal de acesso. O prazo começa na confirmação.</div></div>
 <div class="linha"><b>Observação:</b></div><textarea id="pagoObservacao"></textarea>
 <details id="mrgParceriaPagamentoV3" style="margin:8px 0;border:1px solid #365b48;padding:8px;border-radius:8px"><summary>Bonificação da parceria · recebimento real</summary><div id="mrgParceriaPlanoInfo" class="linha" role="status"></div>
 <label style="display:block;margin:8px 0"><input id="mrgParceriaRealV3" type="checkbox" style="width:auto"> Confirmo que recebi dinheiro de verdade (não cortesia)</label>
@@ -1618,21 +1618,38 @@ async function salvarPagamentoTarifaV2(){
 }
 
 let mrgPagoScroll=0;
-function abrirModalPago(id){const u=usuario(id);if(!u)return;if(mrgTesteFreeAdmMinhaConta(u)&&mrgTesteFreeAdmAtivo){if(confirm("Você está em modo FREE de teste. Restaurar o plano real sem registrar pagamento?"))mrgTesteFreeAdmDefinir(false);return;}$("pagoPerfilId").value=id;$("pagoUsuario").innerText=`${u.nome} — ${u.email}`;$("pagoMensalidade").value="";$("pagoInscricao").value="0";$("pagoTotal").value="";$("pagoData").value=hojeISO();$("pagoValidade").value=fimMesSeguinte();$("pagoObservacao").value="";$("pagoPlanoP4").value="";$("pagoTipo").value="";$("pagoOperacaoV2").value="";$("pagoDescontoAdesaoV2").value="0";$("pagoDescontoMensalV2").value="0";mrgTarifasCarregarV2();$("mrgParceriaRealV3").checked=false;$("mrgParceriaPrimeiraV3").checked=false;$("mrgParceriaRefV3").value="";$("mrgParceriaRecebedorV3").value="";$("mrgParceriaCamposV3").hidden=true;$("mrgParceriaPagamentoV3").open=false;$("pagoCortesiaDias").value="";$("pagoCortesiaAtual").textContent=cortesiaInicialAtivaAdm(u)?"Cortesia vigente até "+formatarDataHoraBR(u._cortesiaInicial.fim_em)+". Nova concessão substituirá o prazo da cortesia atual.":"";mrgPlanoAtualizar(true);atualizarPreviaPlanoP4();atualizarTipoPago();mrgPagoScroll=window.scrollY||0;document.body.style.setProperty("--mrg-pago-top",(-mrgPagoScroll)+"px");document.body.classList.add("mrg-pago-aberto");$("modalPago").classList.remove("escondido");$("pagoConteudo").scrollTop=0}
+function abrirModalPago(id){const u=usuario(id);if(!u)return;if(mrgTesteFreeAdmMinhaConta(u)&&mrgTesteFreeAdmAtivo){if(confirm("Você está em modo FREE de teste. Restaurar o plano real sem registrar pagamento?"))mrgTesteFreeAdmDefinir(false);return;}$("pagoPerfilId").value=id;$("pagoUsuario").innerText=`${u.nome} — ${u.email}`;$("pagoMensalidade").value="";$("pagoInscricao").value="0";$("pagoTotal").value="";$("pagoData").value=hojeISO();$("pagoValidade").value=fimMesSeguinte();$("pagoObservacao").value="";$("pagoPlanoP4").value="";$("pagoTipo").value="";$("pagoOperacaoV2").value="";$("pagoDescontoAdesaoV2").value="0";$("pagoDescontoMensalV2").value="0";mrgTarifasCarregarV2();$("mrgParceriaRealV3").checked=false;$("mrgParceriaPrimeiraV3").checked=false;$("mrgParceriaRefV3").value="";$("mrgParceriaRecebedorV3").value="";$("mrgParceriaCamposV3").hidden=true;$("mrgParceriaPagamentoV3").open=false;$("pagoCortesiaUnidade").value="dias";$("pagoCortesiaDias").value="";$("pagoCortesiaAtual").textContent=cortesiaInicialAtivaAdm(u)?"Cortesia vigente até "+formatarDataHoraBR(u._cortesiaInicial.fim_em)+". Nova concessão substituirá o prazo da cortesia atual.":"";mrgPlanoAtualizar(true);atualizarPreviaPlanoP4();atualizarTipoPago();mrgPagoScroll=window.scrollY||0;document.body.style.setProperty("--mrg-pago-top",(-mrgPagoScroll)+"px");document.body.classList.add("mrg-pago-aberto");$("modalPago").classList.remove("escondido");$("pagoConteudo").scrollTop=0}
 function atualizarTipoPago(){const cortesia=$("pagoTipo").value==="CORTESIA";$("pagoCamposNormais").classList.toggle("escondido",cortesia);$("pagoCortesiaInicial").classList.toggle("escondido",!cortesia);$("pagoTitulo").textContent=cortesia?"REGISTRAR CORTESIA":"REGISTRAR PAGAMENTO";$("pagoSalvar").textContent=cortesia?"CONFIRMAR CORTESIA":"SALVAR PAGAMENTO";if(cortesia)atualizarPreviaCortesia();mrgTarifasRenderV2()}
-function atualizarPreviaCortesia(){const dias=Number($("pagoCortesiaDias").value);$("pagoCortesiaPrevia").textContent=Number.isSafeInteger(dias)&&dias>0&&dias<=2147483647?dias+" dia(s) · "+(dias*24)+" horas a partir da confirmação":"Informe um número inteiro positivo de dias."}
+function prazoCortesiaAdm(){
+  const unidade=$("pagoCortesiaUnidade").value, horas=unidade==="horas";
+  const valor=$("pagoCortesiaDias").value.trim(), qtd=Number(valor);
+  const valido=(horas||unidade==="dias")&&/^[0-9]+$/.test(valor)&&qtd>0&&qtd<=2147483647;
+  const texto=qtd+" "+(qtd===1?(horas?"hora":"dia"):unidade)+(horas?"":" ("+(qtd*24)+" horas)");
+  return {unidade,horas,qtd,valido,texto};
+}
+function trocarUnidadeCortesia(){
+  $("pagoCortesiaDias").value="";
+  atualizarPreviaCortesia();
+  $("pagoCortesiaDias").focus();
+}
+function atualizarPreviaCortesia(){
+  const p=prazoCortesiaAdm();
+  $("pagoCortesiaRotulo").textContent="Quantidade de "+p.unidade;
+  $("pagoCortesiaDias").placeholder="Digite a quantidade de "+p.unidade;
+  $("pagoCortesiaPrevia").textContent=p.valido?p.texto+" a partir da confirmação":"Informe um número inteiro positivo de "+p.unidade+".";
+}
 function salvarRegistroPago(){if($("pagoSalvar").disabled)return;if(!$("pagoTipo").value){alert("Selecione o tipo de registro.");return}if($("pagoTipo").value==="CORTESIA")return concederCortesiaAdm();if(mrgPagamentoNovoV2())return salvarPagamentoTarifaV2();return salvarPagamento()}
 function cortesiaInicialAtivaAdm(u){return u?._cortesiaInicial?.ativa===true&&Date.parse(u._cortesiaInicial.fim_em)>Date.now()&&!u.bloqueio_administrativo&&nivelAcessoReal(u)!=="BLOQUEADO"}
 function cortesiaInicialElegivelAdm(u){return !!u&&!u.bloqueio_administrativo&&nivelAcessoReal(u)!=="BLOQUEADO"}
 async function carregarCortesiasIniciaisAdm(){window.MRG_CORTESIAS_PRONTAS=false;try{const{data,error}=await db.rpc("admin_mrg_listar_cortesias_iniciais");if(error)throw error;const m=new Map((data||[]).map(t=>[String(t.perfil_id),t]));for(const u of window.USUARIOS_CACHE)u._cortesiaInicial=m.get(String(u.id))||null;window.MRG_CORTESIAS_PRONTAS=true}catch(e){console.warn("Controle de cortesias indisponível",e)}}
 async function concederCortesiaAdm(){
-  const id=$("pagoPerfilId").value,u=usuario(id),dias=Number($("pagoCortesiaDias").value),botao=$("pagoSalvar");
+  const id=$("pagoPerfilId").value,u=usuario(id),prazo=prazoCortesiaAdm(),botao=$("pagoSalvar");
   if(botao.disabled||!u)return;
   if(!cortesiaInicialElegivelAdm(u)){alert("Desbloqueie o associado antes de conceder cortesia.");return}
-  if(!Number.isSafeInteger(dias)||dias<1||dias>2147483647){alert("Informe a quantidade de dias em número inteiro positivo.");return}
-  if(!confirm("Liberar a cortesia P1–P5 conforme os acessos do plano por "+dias+" dia(s) ("+(dias*24)+" horas) para "+u.nome+"?"+(cortesiaInicialAtivaAdm(u)?"\n\nA cortesia atual será substituída pelo novo prazo.":"")+"\n\nO prazo começa agora; a validade paga será preservada. Registro: CORTESIA, R$ 0,00."))return;
+  if(!prazo.valido){alert("Informe um número inteiro positivo de "+prazo.unidade+".");return}
+  if(!confirm("Liberar a cortesia da P1 até a P5 conforme os acessos do plano por "+prazo.texto+" para "+u.nome+"?"+(cortesiaInicialAtivaAdm(u)?"\n\nA cortesia atual será substituída pelo novo prazo.":"")+"\n\nO prazo começa agora; a validade paga será preservada. Registro: CORTESIA, R$ 0,00."))return;
   botao.disabled=true;botao.textContent="REGISTRANDO...";
-  try{const{data,error}=await db.rpc("admin_mrg_conceder_cortesia",{p_perfil_id:id,p_dias:dias,p_observacao:$("pagoObservacao").value.trim()||null});if(error)throw error;if(data?.sucesso!==true)throw Error("Liberação não confirmada.");
+  try{const{data,error}=await db.rpc(prazo.horas?"admin_mrg_conceder_cortesia_horas":"admin_mrg_conceder_cortesia",{p_perfil_id:id,[prazo.horas?"p_horas":"p_dias"]:prazo.qtd,p_observacao:$("pagoObservacao").value.trim()||null});if(error)throw error;if(data?.sucesso!==true)throw Error("Liberação não confirmada.");
     fecharModalPago();await recarregarMantendoBusca();alert("Cortesia PRO+ registrada no histórico até "+formatarDataHoraBR(data.fim_em)+". Nenhum pagamento ou cobrança gerado.");
   }catch(e){alert("Cortesia não confirmada: "+String(e.message||e)+". Confira o histórico antes de tentar novamente.")}finally{botao.disabled=false;atualizarTipoPago()}
 }
