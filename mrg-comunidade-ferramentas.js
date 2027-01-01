@@ -15,6 +15,21 @@ window.mrgTools=(()=>{
  if(!limit||!f.size||f.size>limit){pending.click();return say('Limites de áudio, foto e vídeo de 1, 2 e 12 MiB, respectivamente.')}
  selected=f;pending.textContent='× '+f.name;pending.hidden=false;$('directFala').required=false};
  $('directCompose').before(file,pending);const clip=button('📎',()=>file.click());clip.ariaLabel='Anexar arquivo';$('directCompose').prepend(clip);
+ if(window.mrgCameraChat){
+  const camera=markup('button','📷');camera.type='button';camera.className='camDirectBtn';camera.setAttribute('aria-label','Câmera, vídeo ou galeria');
+  camera.onclick=()=>{const token=key();window.mrgCameraChat.open(async(f,pista)=>{
+   if(token!==key()||!ativo||!directAtual||!podeEnviar)return;
+   try{
+    const mime=tipoMimeMidia(f,pista),tipo=mime.split('/')[0];
+    if(tipo!==pista||!tamanho[tipo]||!f.size)throw Error('Escolha foto ou vídeo compatível.');
+    let a=mime!==f.type?new File([f],f.name,{type:mime}):f;
+    if(tipo==='image'&&(!fotos.includes(mime)||a.size>tamanho.image))a=await converterFoto(a);
+    if(token!==key()||!ativo||!directAtual||!podeEnviar)return;
+    if(a.size>tamanho[tipo]||(tipo==='video'&&!videos.includes(mime)))throw Error('Arquivo fora do limite da Comunidade.');
+    selected=a;pending.textContent='× '+a.name;pending.hidden=false;$('directFala').required=false;
+   }catch(e){if(token===key())say(error(e))}
+  });};$('directCompose').prepend(camera);
+ }
  async function upload(id,gen){const f=selected;if(!f)return;
  const r=await rpcDireto('reservar',{id,atalho:true,tipo:f.type.split('/')[0]});if(gen!==directGeracao)return;
  const up=await chat.storage.from(bucket).upload(r.chave,f,{contentType:f.type,upsert:false,cacheControl:'0'});if(up.error)throw Error('Falha ao enviar anexo.');return r.chave}
@@ -45,7 +60,8 @@ window.mrgTools=(()=>{
   el.onload=()=>{seen();if(window.IntersectionObserver){
    const ob=new IntersectionObserver(entries=>{if(entries.some(z=>z.isIntersecting))seen().then(()=>{if(ok||!el.isConnected)ob.disconnect()});else if(!el.isConnected)ob.disconnect()},{root:$('directStream')});ob.observe(el)
   }};
-  el.onclick=()=>{seen();menu('Foto',el.cloneNode())}
+  window.mrgFotoMensagem?.bind(el,seen);
+  el.addEventListener('load',()=>{if(token===key()&&el.isConnected)window.mrgFotoMensagem?.open(el)},{once:true});
  }else{
   el.onplaying=()=>document.querySelectorAll('audio,video').forEach(n=>{if(n!==el)n.pause()});
   el.ontimeupdate=seen;
