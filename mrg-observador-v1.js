@@ -93,9 +93,23 @@ function fit(){
  el.parentElement?.toggleAttribute('data-obs-purple',purple);
  const w=el.parentElement?.clientWidth;if(!w)continue;
  el.classList.add('mrg-inline-round');el.dataset.number=round;
- if(el.dataset.fitKey===w+'|'+round+'|'+el.textContent)continue;el.dataset.fitKey=w+'|'+round+'|'+el.textContent;el.style.removeProperty('font-size');
+ const box=el.parentElement;
+ const key=[w,round,el.textContent,window.innerWidth,box.parentElement?.dataset?.count].join('|');
+ if(el.dataset.fitKey===key)continue;
+ el.dataset.fitKey=key;
+ box.toggleAttribute('data-round-stack',false);
+ el.style.removeProperty('font-size');
  const max=el.clientWidth||w;
- for(let px=parseFloat(getComputedStyle(el).fontSize);px>7&&el.scrollWidth>max+1;)el.style.setProperty('font-size',(--px)+'px','important');
+ if(!round||el.scrollWidth<=max)continue;
+ const oldHeight=box.clientHeight;
+ box.toggleAttribute('data-round-stack',true);
+ let px=parseFloat(getComputedStyle(el).fontSize);
+ // Fit both unbroken values without growing the native panel.
+ while(px>5&&(el.scrollWidth>(el.clientWidth||w)||
+   (oldHeight&&box.scrollHeight>oldHeight+1))){
+   px-=0.5;
+   el.style.setProperty('font-size',px+'px','important');
+ }
  }
 }
 function reflect(){
@@ -120,6 +134,16 @@ window.addEventListener("resize",()=>{if(!frame)frame=requestAnimationFrame(fit)
 const style=document.createElement('style');
 style.textContent='.mrg-obs-dialog{background:#101017;color:#fff;border:1px solid #6c5288;border-radius:12px;padding:12px;width:min(92vw,410px);max-height:80dvh;overflow:auto}.mrg-obs-dialog::backdrop{background:#000a}[data-obs-button]{cursor:pointer}.mrg-inline-round{display:block!important;width:100%!important;white-space:nowrap!important;font-variant-numeric:tabular-nums}.mrg-inline-round:not([data-number=""])::after{content:attr(data-number);color:#fff!important;margin-left:.38em;font-size:.93em;letter-spacing:0}';
 style.textContent+='#mrgPagina3 .mrg-norte-grid .mrg-norte-cell[data-obs-purple],html.mrg-a5-p3 #mrgA5Panel .a5-metrics .a5-metric[data-obs-purple],[data-obs-purple][data-obs-purple]{background:#612596!important;box-shadow:inset 0 0 0 1px #cf9bff!important}[data-obs-purple] :is(b,span,small){color:white!important}';
+style.textContent+=`
+:is(#mrgA5Panel,#mrgPagina3) b.mrg-inline-round[data-number][data-fit-key]:is(#p3AnalistaUltima,#p3UltimaMobile,[data-source]){
+ display:block!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;min-width:0!important;box-sizing:border-box
+}
+.mrg-inline-round[data-number]::after{
+ display:inline-block;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important
+}
+:is(#mrgA5Panel,#mrgPagina3) [data-round-stack]:is(.a5-metric,.mrg-norte-cell)>:is(span,small){display:none!important}
+[data-round-stack]>.mrg-inline-round[data-number]::after{display:block!important;margin:0!important;font-size:1em}
+`;
 document.head.append(style);
 window.MRGObs={grant,reflect,setRound(s){round=String(s?.numero_rodada??s?.round_id??s?.roundId??s?.round??s?.rodada??s?.game_id??s?.gameId??'').trim().match(/^(?:1WIN_)?([0-9]+)$/i)?.[1]||'';if(!frame)frame=requestAnimationFrame(fit)}};
 })();
