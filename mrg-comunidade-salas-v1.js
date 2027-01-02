@@ -223,7 +223,7 @@
   form.hidden=!podeEnviar;
   $('mrgSalaSomente').hidden=podeEnviar;
   $('mrgSalaCancela').hidden=editando===null;
-  $('mrgSalaPublicar').textContent=editando===null?'Enviar':'Salvar';
+  $('mrgSalaPublicar').textContent=editando===null?'Enviar':'Salvar';window.mrgChatComposer?.refresh();
  }
  async function leAntigo(mais=false){
   if(!atual||!ativo)return;

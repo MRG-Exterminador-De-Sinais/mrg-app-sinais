@@ -1295,6 +1295,7 @@ function atualizarCompositor(){
  $('send').setAttribute('aria-label',gravando?'Finalizar e enviar gravação':'Enviar mensagem');
  show('maisMidia',!gravando);show('anexar',!gravando);show('emGrupoBotao',!gravando);
  if(gravando){show('botoesMidia',false);$('maisMidia').setAttribute('aria-expanded','false');fecharTecladosEmoji();}
+ window.mrgChatComposer?.refresh();
 }
 $('fala').addEventListener('input',atualizarCompositor);
 $('maisMidia').onclick=()=>{if(!window.mrgCameraChat)return menuCamera($('botoesMidia').hidden);menuCamera(false);const v=version;window.mrgCameraChat.open((file,pista)=>{if(ativo&&v===version&&podeEnviar)prepararAnexo(file,pista);});};
@@ -1485,7 +1486,7 @@ async function rpcDireto(acao,p={}){
 function diretoLimpar(){window.mrgCameraChat?.close();window.mrgFotoMensagem?.close();window.mrgTools?.reset();
  fecharTecladosEmoji();directGeracao++;directAtual=null;directAntigas=[];directRecentes=[];directAssinatura='';
  show('directHome',true);show('directFio',false);show('directMais',false);$('directStream').replaceChildren();
- $('directFala').value='';$('directFound').replaceChildren();$('directName').value='';
+ $('directFala').value='';window.mrgChatComposer?.refresh();$('directFound').replaceChildren();$('directName').value='';
 }
 function linhaDireta(nome,resumo,foto){
  const b=markup('button');b.type='button';b.className='conv-linha directItem';
@@ -1617,7 +1618,7 @@ $('directEnv').onsubmit=async ev=>{
  ev.preventDefault();if(!directAtual||!podeEnviar||directEnviando)return;
  const gen=directGeracao, texto=$('directFala').value.trim();if(!texto&&!window.mrgTools?.file())return;
  directEnviando=true;
- try{const id=directAtual.id,resposta=window.mrgTools?.reply(),arquivo=await window.mrgTools?.upload(id,gen);if(gen!==directGeracao)return;await rpcDireto('enviar',{id,texto,atalho:true,resposta,arquivo});if(gen===directGeracao){window.mrgTools?.clear();$('directFala').value='';diretoAtualizar();say('Mensagem enviada.',1500);}}
+ try{const id=directAtual.id,resposta=window.mrgTools?.reply(),arquivo=await window.mrgTools?.upload(id,gen);if(gen!==directGeracao)return;await rpcDireto('enviar',{id,texto,atalho:true,resposta,arquivo});if(gen===directGeracao){window.mrgTools?.clear();$('directFala').value='';window.mrgChatComposer?.refresh();diretoAtualizar();say('Mensagem enviada.',1500);}}
  catch(err){say(error(err))}finally{directEnviando=false;}
 };
 $('directMais').onclick=async()=>{
